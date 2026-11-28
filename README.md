@@ -152,7 +152,8 @@ until the first click or key. `M` mutes, and the pause menu toggles it.
 
 There is nothing to license: no images, fonts or audio files. Phaser is MIT. The
 margin comments in `src/core/art.ts` are the art direction; the palettes are the
-style guide.
+style guide. Code, procedural art and synthesised audio were built with OpenCode,
+using DeepSeek V4.1 Flash 1017, gpt-6-luna and claude-sonnet-5.5.
 
 ## Status
 
