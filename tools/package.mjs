@@ -14,7 +14,7 @@ if (!existsSync(join(dist, 'index.html'))) {
 }
 
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-const target = join(root, `half-light-${pkg.version}.zip`);
+const target = join(root, `astral-jump-${pkg.version}.zip`);
 rmSync(target, { force: true });
 
 if (process.platform === 'win32') {

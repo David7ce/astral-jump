@@ -1,664 +1,1045 @@
 import Phaser from 'phaser';
-import { CLOSING_LINE, COLS, ROWS, TILE, centre, parseLevel, type TileKind } from '../level';
-import { LEVELS } from '../level';
-import { consumeJump, consumeShift, touch } from '../touch';
-import { playSfx, setAudioMode, startAudio, toggleMute } from '../audio';
+import { ASTRAL, DEPTH, TILE, VIEW_H, VIEW_W } from '../config';
+import { lines, t } from '../content/strings';
+import { totalShards } from '../content/chapters';
+import { parseLevel, type ParsedLevel, type TileKind } from '../content/level';
+import { Emitter, type Bus, type GameEvents } from '../core/events';
+import { Input } from '../core/input';
+import { gamepad } from '../core/gamepad';
+import { loadSettings, saveSettings, writeSave } from '../core/save';
+import type { Run } from '../core/run';
+import { audio } from '../audio/engine';
+import { music } from '../audio/music';
+import { Backdrop } from '../core/backdrop';
+import { Vitals } from '../systems/vitals';
+import { AstralSystem } from '../systems/astral';
+import { Player } from '../entities/Player';
+import { Walker, Wisp } from '../entities/Enemy';
+import { MovingPlatform, Spinner } from '../entities/Platforms';
+import { Hud } from '../ui/hud';
+import { Dialogue } from '../ui/dialogue';
+import type { AllySpec, Lang, LevelObject } from '../types';
 
-type Mode = 'alive' | 'ghost';
-
-interface Palette {
-  bg: number;
-  floor: number;
-  floorTop: number;
-  wall: number;
-  wallTop: number;
-  furniture: number;
-  furnitureTop: number;
-  ghost: number;
-  ghostTop: number;
-  salt: number;
-  player: number;
-  echo: number;
-  door: number;
-  doorOpen: number;
+interface GameData {
+  run: Run;
+  /** True when coming back from a death: use the checkpoint, not the spawn. */
+  respawn?: boolean;
 }
 
-const PALETTE: Record<Mode, Palette> = {
-  alive: {
-    bg: 0x15110d,
-    floor: 0x2a241c,
-    floorTop: 0x3b3327,
-    wall: 0x4b4234,
-    wallTop: 0x645541,
-    furniture: 0x6a4a2e,
-    furnitureTop: 0x8f6639,
-    ghost: 0x6a5f9e,
-    ghostTop: 0x8a7fc4,
-    salt: 0xefe9dc,
-    player: 0xe8b06a,
-    echo: 0xffd166,
-    door: 0x5a6b4a,
-    doorOpen: 0xa8d58a,
-  },
-  ghost: {
-    bg: 0x070d14,
-    floor: 0x16232f,
-    floorTop: 0x1e3142,
-    wall: 0x2b5a78,
-    wallTop: 0x3f7ea3,
-    furniture: 0x244a63,
-    furnitureTop: 0x356f8f,
-    ghost: 0x9b8cff,
-    ghostTop: 0xc2b8ff,
-    salt: 0xbfe9ff,
-    player: 0x9fd8ff,
-    echo: 0x8ef2c0,
-    door: 0x274a3c,
-    doorOpen: 0x6fe0a0,
-  },
-};
+interface Pickup {
+  image: Phaser.GameObjects.Image;
+  kind: 'potion' | 'health' | 'shard';
+  id: string;
+  baseY: number;
+  phase: number;
+}
 
-const GHOST_ALPHA = 0.34;
-/** Coasting: the dead keep their speed for about three quarters of a second. */
-const GHOST_DRAG = 300;
-const WORLD_W = COLS * TILE;
-const WORLD_H = ROWS * TILE;
-const SPEED = { alive: 210, ghost: 220 };
-const JUMP = { alive: -520, ghost: -430 };
+interface AllyRuntime {
+  spec: AllySpec;
+  image: Phaser.GameObjects.Image;
+}
 
 export class GameScene extends Phaser.Scene {
-  private mode: Mode = 'alive';
-  private player!: Phaser.GameObjects.Rectangle;
-  private body!: Phaser.Physics.Arcade.Body;
-  private floorTiles: Phaser.GameObjects.Rectangle[] = [];
-  private wallTiles: Phaser.GameObjects.Rectangle[] = [];
-  private furnitureTiles: Phaser.GameObjects.Rectangle[] = [];
-  private ghostTiles: Phaser.GameObjects.Rectangle[] = [];
-  private saltTiles = new Set<string>();
-  private saltDecor: Phaser.GameObjects.Rectangle[] = [];
-  /** Wall and furniture tiles by "x,y": living matter blocks materialising. */
-  private livingSolid = new Set<string>();
-  private echoes: { zone: Phaser.GameObjects.Rectangle; orb: Phaser.GameObjects.Arc }[] = [];
-  private door!: Phaser.GameObjects.Rectangle;
-  private doorInner!: Phaser.GameObjects.Rectangle;
-  private doorFrame!: Phaser.GameObjects.Rectangle;
-  private doorGlow!: Phaser.GameObjects.Rectangle;
-  private vignetteAlive!: Phaser.GameObjects.Image;
-  private vignetteGhost!: Phaser.GameObjects.Image;
-  private hud!: Phaser.GameObjects.Text;
-  private spawn = new Phaser.Math.Vector2();
-  private wallCollider!: Phaser.Physics.Arcade.Collider;
-  private furnitureCollider!: Phaser.Physics.Arcade.Collider;
-  private ghostCollider!: Phaser.Physics.Arcade.Collider;
-  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
-  private keys!: Record<'A' | 'D' | 'W', Phaser.Input.Keyboard.Key>;
-  private shiftQueued = false;
-  private jumpQueued = false;
-  private lastTrail = 0;
+  private run!: Run;
+  private lang: Lang = 'es';
+  private bus!: Bus;
+  private keys!: Input;
+  private vitals!: Vitals;
+  private astral!: AstralSystem;
+  private player!: Player;
+  private hud!: Hud;
+  private dialogue!: Dialogue;
+  private backdrop!: Backdrop;
+  private level!: ParsedLevel;
+
+  private worldW = 0;
+  private worldH = 0;
+  private groundGroup!: Phaser.Physics.Arcade.StaticGroup;
+  private wallGroup!: Phaser.Physics.Arcade.StaticGroup;
+  private slabGroup!: Phaser.Physics.Arcade.StaticGroup;
+  private hazardGroup!: Phaser.Physics.Arcade.StaticGroup;
+
+  private wallTiles: Phaser.GameObjects.Image[] = [];
+  private slabTiles: Phaser.GameObjects.Image[] = [];
+  private cells = new Map<string, TileKind>();
+  private wallCells = new Set<string>();
+
+  private movers: MovingPlatform[] = [];
+  private spinners: Spinner[] = [];
+  private walkers: Walker[] = [];
+  private wisps: Wisp[] = [];
+  private pickups: Pickup[] = [];
+  private allies: AllyRuntime[] = [];
+  private door!: Phaser.GameObjects.Image;
+  private altar: Phaser.GameObjects.Image | null = null;
+
+  private motes!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private astralVeil!: Phaser.GameObjects.Rectangle;
+  private pausePanel: Phaser.GameObjects.Container | null = null;
+  private pauseItems: Phaser.GameObjects.Text[] = [];
+  private pauseLabels: string[] = [];
+  private pauseActions: Array<() => void> = [];
+  private pauseIndex = 0;
+
+  private invuln = 0;
+  private wasOnGround = true;
   private dead = false;
-  private won = false;
-  private doorHintShown = false;
-  private levelIndex = 0;
-  private levelName = '';
-  private totalEchoes = 3;
-  private hint = document.getElementById('hint')!;
+  private finishing = false;
+  private paused = false;
+  private altarArmed = true;
+  private taughtAstral = false;
+  private elapsed = 0;
 
   constructor() {
     super('game');
   }
 
-  init(data: { level?: number } = {}): void {
-    this.levelIndex = data.level ?? 0;
-  }
-
-  create(): void {
-    const definition = LEVELS[this.levelIndex];
-    const level = parseLevel(definition.rows);
-    this.levelName = definition.name;
-    this.totalEchoes = level.echoes.length;
-    this.spawn.set(centre(level.spawn).x, level.spawn.y * TILE + TILE - 15);
-    this.mode = 'alive';
+  create(data: GameData): void {
+    this.run = data.run;
+    this.lang = loadSettings().language;
     this.dead = false;
-    this.won = false;
-    this.doorHintShown = false;
-    this.floorTiles = [];
+    this.finishing = false;
+    this.paused = false;
+    this.taughtAstral = false;
+    this.invuln = 0;
+    this.elapsed = 0;
+    this.altarArmed = true;
     this.wallTiles = [];
-    this.furnitureTiles = [];
-    this.ghostTiles = [];
-    this.saltTiles = new Set();
-    this.saltDecor = [];
-    this.livingSolid = new Set();
-    this.echoes = [];
-    this.hint.hidden = false;
-    startAudio();
-    setAudioMode('alive');
+    this.slabTiles = [];
+    this.cells.clear();
+    this.wallCells.clear();
+    this.movers = [];
+    this.spinners = [];
+    this.walkers = [];
+    this.wisps = [];
+    this.pickups = [];
+    this.allies = [];
+    this.pausePanel = null;
+    this.pauseItems = [];
+    this.pauseLabels = [];
+    this.pauseActions = [];
+    this.pauseIndex = 0;
 
-    this.buildTiles(level.tiles);
-    this.buildPieces(level);
-    this.buildPlayer();
-    this.buildVignette();
-    this.buildColliders();
-    this.buildInput();
-    this.buildHud();
-    this.applyPalette();
-    this.updateHud();
-    this.physics.world.setBounds(0, 0, WORLD_W, WORLD_H + 200);
+    this.bus = new Emitter<GameEvents>();
+    this.vitals = new Vitals(this.run.character.stats, this.run.hp, this.run.energy);
+    this.astral = new AstralSystem(this.vitals, this.bus);
+
+    this.level = parseLevel(this.run.level);
+    this.worldW = this.level.width * TILE;
+    this.worldH = this.level.height * TILE;
+
+    this.cameras.main.setBackgroundColor('#080a1c');
+    this.cameras.main.setBounds(0, 0, this.worldW, this.worldH);
+    this.physics.world.setBounds(0, 0, this.worldW, this.worldH);
+
+    this.backdrop = new Backdrop(this, this.worldH);
+    this.buildTiles();
+    this.buildObjects();
+    this.buildSpawns(data.respawn === true);
+    this.buildUi();
+    this.wireEvents();
+
+    this.keys = new Input(this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.keys.destroy());
+
+    music.play(this.run.chapter.theme);
+    music.setAstral(false);
+    music.setVolume(0.9);
+
+    this.cameras.main.fadeIn(420, 5, 4, 12);
   }
 
-  private buildTiles(tiles: { kind: TileKind; x: number; y: number }[]): void {
-    const solid = new Set<string>();
-    for (const tile of tiles) {
-      if (
-        tile.kind === 'floor' ||
-        tile.kind === 'wall' ||
-        tile.kind === 'furniture' ||
-        tile.kind === 'ghost'
-      ) {
-        solid.add(`${tile.x},${tile.y}`);
+  // -------------------------------------------------------------------------
+  // Building
+  // -------------------------------------------------------------------------
+
+  private buildTiles(): void {
+    this.groundGroup = this.physics.add.staticGroup();
+    this.wallGroup = this.physics.add.staticGroup();
+    this.slabGroup = this.physics.add.staticGroup();
+    this.hazardGroup = this.physics.add.staticGroup();
+
+    for (const tile of this.level.tiles) {
+      const key = `${tile.tx},${tile.ty}`;
+      this.cells.set(key, tile.kind);
+      if (tile.kind === 'wall') this.wallCells.add(key);
+    }
+
+    for (const tile of this.level.tiles) {
+      const cx = tile.tx * TILE + TILE / 2;
+      switch (tile.kind) {
+        case 'ground': {
+          const above = this.cells.get(`${tile.tx},${tile.ty - 1}`);
+          const capped = above !== 'ground' && above !== 'wall';
+          const texture = capped
+            ? 'tile-ground-top'
+            : tile.tx % 3 === 0
+              ? 'tile-ground-1'
+              : 'tile-ground-0';
+          const image = this.groundGroup.create(cx, tile.ty * TILE + TILE / 2, texture) as
+            Phaser.Physics.Arcade.Image;
+          image.setDepth(DEPTH.tiles);
+          break;
+        }
+        case 'wall': {
+          const image = this.wallGroup.create(
+            cx,
+            tile.ty * TILE + TILE / 2,
+            'tile-wall'
+          ) as Phaser.Physics.Arcade.Image;
+          image.setDepth(DEPTH.tiles + 1);
+          this.wallTiles.push(image);
+          break;
+        }
+        case 'platform': {
+          const image = this.groundGroup.create(cx, tile.ty * TILE + 4, 'tile-platform') as
+            Phaser.Physics.Arcade.Image;
+          image.setDepth(DEPTH.platforms);
+          break;
+        }
+        case 'astral': {
+          const image = this.slabGroup.create(cx, tile.ty * TILE + 4, 'tile-astral') as
+            Phaser.Physics.Arcade.Image;
+          image.setDepth(DEPTH.astralOverlay).setAlpha(0.16);
+          this.slabTiles.push(image);
+          break;
+        }
+        case 'hazard': {
+          const image = this.hazardGroup.create(cx, tile.ty * TILE + TILE - 8, 'tile-hazard') as
+            Phaser.Physics.Arcade.Image;
+          image.setDepth(DEPTH.tiles + 1);
+          break;
+        }
+      }
+    }
+  }
+
+  private buildObjects(): void {
+    for (const object of this.run.level.objects as LevelObject[]) {
+      if (object.type === 'mover') this.movers.push(new MovingPlatform(this, object));
+      else if (object.type === 'spinner') this.spinners.push(new Spinner(this, object));
+    }
+  }
+
+  private buildSpawns(respawn: boolean): void {
+    const checkpoint =
+      respawn &&
+      this.run.checkpoint &&
+      this.run.checkpoint.chapterIndex === this.run.chapterIndex &&
+      this.run.checkpoint.levelIndex === this.run.levelIndex
+        ? this.run.checkpoint
+        : null;
+
+    const spawnX = checkpoint ? checkpoint.x : this.level.player.tx * TILE + TILE / 2;
+    const spawnY = checkpoint ? checkpoint.y : this.level.player.ty * TILE + TILE;
+
+    for (const spawn of this.level.spawns) {
+      const x = spawn.tx * TILE + TILE / 2;
+      const y = spawn.ty * TILE + TILE;
+
+      switch (spawn.kind) {
+        case 'potion':
+        case 'health': {
+          const image = this.add
+            .image(x, y - 6, spawn.kind === 'potion' ? 'pickup-energy' : 'pickup-health')
+            .setOrigin(0.5, 1)
+            .setDepth(DEPTH.actors);
+          this.tweens.add({
+            targets: image,
+            y: image.y - 6,
+            duration: 1300,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+          this.pickups.push({
+            image,
+            kind: spawn.kind,
+            id: spawn.id,
+            baseY: image.y,
+            phase: spawn.tx,
+          });
+          break;
+        }
+        case 'shard': {
+          if (this.run.shards.has(spawn.id)) break;
+          const glow = this.add
+            .image(x, y - 20, 'glow')
+            .setTint(0xffc46b)
+            .setAlpha(0.45)
+            .setScale(0.7)
+            .setBlendMode(Phaser.BlendModes.ADD)
+            .setDepth(DEPTH.astralGlow);
+          const image = this.add
+            .image(x, y - 20, 'shard')
+            .setScale(1.4)
+            .setDepth(DEPTH.actors)
+            .setData('glow', glow);
+          this.tweens.add({
+            targets: [image, glow],
+            y: { from: y - 24, to: y - 14 },
+            duration: 1600,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+          this.tweens.add({
+            targets: glow,
+            alpha: { from: 0.25, to: 0.6 },
+            duration: 1100,
+            yoyo: true,
+            repeat: -1,
+          });
+          this.pickups.push({
+            image,
+            kind: 'shard',
+            id: spawn.id,
+            baseY: image.y,
+            phase: spawn.tx,
+          });
+          break;
+        }
+        case 'walker':
+          this.walkers.push(new Walker(this, x, y, spawn.tx % 2 === 0 ? 1 : -1));
+          break;
+        case 'wisp':
+          this.wisps.push(new Wisp(this, x, y - TILE));
+          break;
+        case 'door':
+          break;
+        case 'altar': {
+          const glow = this.add
+            .image(x, y - 34, 'glow')
+            .setTint(0xffb44d)
+            .setAlpha(0.4)
+            .setScale(1.1)
+            .setBlendMode(Phaser.BlendModes.ADD)
+            .setDepth(DEPTH.astralGlow);
+          this.tweens.add({
+            targets: glow,
+            alpha: { from: 0.25, to: 0.55 },
+            duration: 1400,
+            yoyo: true,
+            repeat: -1,
+          });
+          this.altar = this.add.image(x, y, 'altar').setOrigin(0.5, 1).setDepth(DEPTH.platforms);
+          break;
+        }
+        case 'ally': {
+          const spec = this.run.level.objects.find(
+            (object): object is AllySpec =>
+              object.type === 'ally' && object.tx === spawn.tx && object.ty === spawn.ty
+          );
+          if (!spec) break;
+          this.add
+            .image(x, y - 34, 'glow')
+            .setTint(0x8fe6ff)
+            .setAlpha(0.32)
+            .setScale(1)
+            .setBlendMode(Phaser.BlendModes.ADD)
+            .setDepth(DEPTH.astralGlow);
+          this.allies.push({
+            spec,
+            image: this.add
+              .image(x, y, 'ally')
+              .setOrigin(0.5, 1)
+              .setScale(1.3)
+              .setDepth(DEPTH.actors),
+          });
+          break;
+        }
       }
     }
 
-    for (const tile of tiles) {
-      const x = tile.x * TILE + TILE / 2;
-      const y = tile.y * TILE + TILE / 2;
+    this.buildDoor();
 
-      if (tile.kind === 'salt') {
-        // Salt is decided by the player's centre, like materialising: brushing
-        // the edge of a curtain is not the same as walking into it.
-        this.saltTiles.add(`${tile.x},${tile.y}`);
-        const strand = this.add.rectangle(x + (tile.x % 2 === 0 ? -8 : 8), y, 3, TILE, 0xffffff);
-        strand.setData('kind', 'salt');
-        this.saltDecor.push(strand);
-        continue;
-      }
+    this.player = new Player(this, spawnX, spawnY, this.run.character);    this.player.body.setCollideWorldBounds(false);
+    this.player.setProjected(false);
 
-      const rect = this.add.rectangle(x, y, TILE, TILE, 0xffffff);
-      rect.setData('kind', tile.kind);
-      rect.setData('tx', tile.x);
-      rect.setData('ty', tile.y);
-      this.physics.add.existing(rect, true);
-      if (tile.kind === 'wall' || tile.kind === 'furniture') {
-        this.livingSolid.add(`${tile.x},${tile.y}`);
-      }
-
-      if (tile.kind === 'floor') this.floorTiles.push(rect);
-      if (tile.kind === 'wall') this.wallTiles.push(rect);
-      if (tile.kind === 'furniture') this.furnitureTiles.push(rect);
-      if (tile.kind === 'ghost') this.ghostTiles.push(rect);
-
-      // A lighter lip on every surface you can stand on: without it the
-      // monochrome tiles read as one slab at a glance.
-      if (!solid.has(`${tile.x},${tile.y - 1}`)) {
-        const lip = this.add.rectangle(x, y - TILE / 2 + 2, TILE, 4, 0xffffff);
-        lip.setData('kind', tile.kind === 'wall' ? 'wallTop' : tile.kind === 'ghost' ? 'ghostTop' : 'floorTop');
-        lip.setData('lip', true);
-      }
-    }
-  }
-
-  private buildPieces(level: ReturnType<typeof parseLevel>): void {
-    const doorPos = centre(level.door);
-    this.door = this.add.rectangle(doorPos.x, doorPos.y, 24, 44, 0xffffff);
-    this.doorInner = this.add.rectangle(doorPos.x, doorPos.y, 12, 30, 0x000000, 0.55);
-    this.door.setData('kind', 'door');
-    this.physics.add.existing(this.door, true);
-
-    // The frame is what tells you the room is done: it stays a dull outline
-    // while echoes are missing and breathes once every one of them is home.
-    this.doorGlow = this.add.rectangle(doorPos.x, doorPos.y, 46, 68).setDepth(1);
-    this.doorGlow.setStrokeStyle(8, 0xffffff, 0);
-    this.doorFrame = this.add.rectangle(doorPos.x, doorPos.y, 34, 54).setDepth(1);
-    this.doorFrame.setStrokeStyle(2, 0xffffff, 0.5);
-
-    for (const echo of level.echoes) {
-      const pos = centre(echo);
-      const orb = this.add.circle(pos.x, pos.y, 9, 0xffffff);
-      orb.setData('kind', 'echo');
-      // A 28px pickup zone around a 9px orb: the jump does not have to be
-      // pixel-perfect to count, which is what a puzzle should ask for, not a
-      // platforming test. The orb itself stays visual.
-      const zone = this.add.rectangle(pos.x, pos.y, 28, 28, 0xffffff, 0);
-      this.physics.add.existing(zone, true);
-      this.echoes.push({ zone, orb });
-      this.tweens.add({
-        targets: orb,
-        alpha: { from: 1, to: 0.45 },
-        scale: { from: 1, to: 1.25 },
-        duration: 900,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.InOut',
-      });
-    }
-  }
-
-  private buildPlayer(): void {
-    this.player = this.add.rectangle(this.spawn.x, this.spawn.y, 20, 28, 0xffffff);
-    this.player.setDepth(5);
-    this.physics.add.existing(this.player);
-    this.body = this.player.body as Phaser.Physics.Arcade.Body;
-    this.body.setSize(20, 28);
-    this.body.setMaxVelocity(420, 900);
-  }
-
-  private buildColliders(): void {
-    this.physics.add.collider(this.player, this.floorTiles);
-    this.wallCollider = this.physics.add.collider(this.player, this.wallTiles);
-    this.furnitureCollider = this.physics.add.collider(this.player, this.furnitureTiles);
-    this.ghostCollider = this.physics.add.collider(this.player, this.ghostTiles);
-
-    this.physics.add.overlap(this.player, this.echoes.map((echo) => echo.zone), (_player, zone) =>
-      this.collect(zone as Phaser.GameObjects.Rectangle)
+    this.physics.add.collider(this.player, this.groundGroup);
+    this.physics.add.collider(this.player, this.wallGroup, undefined, () =>
+      this.astral.active ? false : true
     );
+    this.physics.add.collider(this.player, this.slabGroup, undefined, () =>
+      this.astral.active
+    );
+    this.physics.add.overlap(this.player, this.hazardGroup, () => this.hurt(this.player.x));
 
-    this.physics.add.overlap(this.player, this.door, () => this.tryDoor());
+    for (const walker of this.walkers) {
+      this.physics.add.collider(walker.sprite, this.groundGroup);
+    }
+    for (const mover of this.movers) {
+      this.physics.add.collider(this.player, mover.image);
+    }
+    for (const spinner of this.spinners) {
+      for (const pad of spinner.pads) this.physics.add.collider(this.player, pad.image);
+    }
+
+    this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
+    this.cameras.main.setDeadzone(220, 110);
   }
 
-  private buildInput(): void {
-    const keyboard = this.input.keyboard!;
-    this.cursors = keyboard.createCursorKeys();
-    this.keys = keyboard.addKeys('A,D,W') as Record<'A' | 'D' | 'W', Phaser.Input.Keyboard.Key>;
-    this.shiftQueued = false;
-    this.jumpQueued = false;
+  private buildDoor(): void {
+    const x = this.level.door.tx * TILE + TILE / 2;
+    const y = this.level.door.ty * TILE + TILE;
+    const glow = this.add
+      .image(x, y - 34, 'glow')
+      .setTint(0xc9b6ff)
+      .setAlpha(0.4)
+      .setScale(1.6)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(DEPTH.astralGlow);
+    this.tweens.add({
+      targets: glow,
+      alpha: { from: 0.25, to: 0.6 },
+      duration: 1800,
+      yoyo: true,
+      repeat: -1,
+    });
+    this.door = this.add
+      .image(x, y, 'door')
+      .setOrigin(0.5, 1)
+      .setScale(1.7)
+      .setDepth(DEPTH.platforms);
+  }
 
-    // Queued on the event, not polled: a tap shorter than one frame still
-    // counts, which is what a quick Shift press on a keyboard actually is.
-    keyboard.on('keydown-SHIFT', () => {
-      this.shiftQueued = true;
+  private buildUi(): void {
+    this.hud = new Hud(this, this.lang);
+    this.dialogue = new Dialogue(this, this.lang);
+
+    this.hud.setChapter(
+      t(this.lang, 'hud.chapter', {
+        n: `${this.run.chapterIndex + 1}`,
+        name: this.run.chapter.name[this.lang],
+      }),
+      this.run.level.name[this.lang]
+    );
+    this.hud.setShards(this.run.shards.size);
+    this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
+    this.hud.setEnergy(this.vitals.ratio, false, this.astral.locked);
+    this.hud.setHint(true, false);
+
+    this.astralVeil = this.add
+      .rectangle(0, 0, VIEW_W, VIEW_H, 0x2f5fbf, 0)
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.fog - 1)
+      .setBlendMode(Phaser.BlendModes.ADD);
+
+    this.motes = this.add.particles(0, 0, 'spark', {
+      x: { min: 0, max: VIEW_W },
+      y: { min: 0, max: VIEW_H },
+      lifespan: 5200,
+      speedY: { min: -26, max: -8 },
+      speedX: { min: -8, max: 8 },
+      scale: { start: 0.5, end: 0 },
+      alpha: { start: 0.7, end: 0 },
+      quantity: 1,
+      frequency: 140,
+      blendMode: 'ADD',
     });
-    keyboard.on('keydown-SPACE', () => {
-      this.jumpQueued = true;
-    });
-    keyboard.on('keydown-UP', () => {
-      this.jumpQueued = true;
-    });
-    keyboard.on('keydown-W', () => {
-      this.jumpQueued = true;
-    });
-    keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R).on('down', () => this.restart());
-    keyboard.on('keydown-M', () => {
-      const nowMuted = toggleMute();
-      this.hudFlash(nowMuted ? '#9a9384' : '#e8e2d6', nowMuted ? 'Sound off (M)' : 'Sound on (M)');
+    this.motes.setScrollFactor(0).setDepth(DEPTH.fog);
+    this.motes.stop();
+
+    this.time.delayedCall(500, () => {
+      this.hud.toast(t(this.lang, 'toast.level', { name: this.run.level.name[this.lang] }), 'plain');
     });
   }
 
-  private buildHud(): void {
-    this.hud = this.add.text(14, 10, '', {
-      fontFamily: 'ui-monospace, Cascadia Mono, Consolas, monospace',
-      fontSize: '14px',
-      color: '#e8e2d6',
+  private wireEvents(): void {
+    this.bus.on('astral:enter', () => {
+      this.onAstral(true);
+      if (!this.taughtAstral) {
+        this.taughtAstral = true;
+        this.hud.toast(t(this.lang, 'toast.astral'), 'good');
+      }
     });
-    this.hud.setDepth(10);
-    this.hud.setAlpha(0.85);
+    this.bus.on('astral:exit', ({ reason }) => {
+      this.onAstral(false);
+      if (reason === 'empty') {
+        this.unstick();
+        this.hud.toast(t(this.lang, 'toast.empty'), 'bad');
+      }
+    });
+    this.bus.on('astral:denied', ({ reason }) => {
+      audio.sfx('denied');
+      if (reason === 'burnout') this.hud.toast(t(this.lang, 'toast.empty'), 'bad');
+    });
+    this.bus.on('potion:taken', ({ kind }) => {
+      this.hud.toast(t(this.lang, kind === 'energy' ? 'toast.energy' : 'toast.health'), 'good');
+    });
+    this.bus.on('shard:taken', ({ total }) => {
+      this.hud.setShards(total);
+      this.hud.toast(
+        t(this.lang, 'toast.shard', { n: `${total}/${totalShards()}` }),
+        'good'
+      );
+    });
+    this.bus.on('checkpoint:saved', () => {
+      this.hud.toast(t(this.lang, 'toast.saved'), 'good');
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Frame
+  // -------------------------------------------------------------------------
+
+  update(_time: number, delta: number): void {
+    const dt = Math.min(delta / 1000, 0.05);
+    this.elapsed += dt;
+    gamepad.update();
+    this.keys.poll(gamepad.state);
+    this.hud.update(dt);
+
+    if (this.paused) {
+      this.updatePause();
+      return;
+    }
+
+    if (this.dialogue.isOpen) {
+      const advance = this.keys.consume('interact') || this.keys.consume('jump');
+      this.dialogue.update(dt, advance);
+      return;
+    }
+
+    if (this.dead || this.finishing) return;
+
+    if (this.keys.consume('pause')) {
+      this.openPause();
+      return;
+    }
+    if (this.keys.consume('mute')) this.toggleMute();
+    // Drain the pause-menu key so it does not fire when the menu opens.
+    this.keys.consume('quit');
+    if (this.keys.consume('restart')) {
+      this.restartLevel(false);
+      return;
+    }
+
+    if (this.invuln > 0) {
+      this.invuln = Math.max(0, this.invuln - dt);
+      this.player.setAlpha(this.invuln > 0 && Math.floor(this.invuln * 12) % 2 === 0 ? 0.35 : 1);
+    }
+
+    this.astral.update(dt, this.keys.astralHeld, this.canMaterialise());
+    this.hud.setEnergy(this.vitals.ratio, this.astral.active, this.astral.locked);
+    this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
+    this.hud.setHint(!this.astral.active, this.astral.active);
+
+    const jump = this.keys.consume('jump');
+    const jumped = this.player.move(
+      dt,
+      this.keys.moveX,
+      jump,
+      this.keys.jumpHeld,
+      this.astral.speedScale,
+      this.astral.active
+    );
+    if (jumped) audio.sfx('jump');
+    if (!this.wasOnGround && this.player.onGround) audio.sfx('land');
+    this.wasOnGround = this.player.onGround;
+
+    this.updatePlatforms(dt);
+
+    // The world has a ceiling and walls of its own: flight must not leave the map.
+    const body = this.player.body;
+    if (body.top < 0) {
+      body.position.y = 0;
+      if (body.velocity.y < 0) this.player.setVelocityY(0);
+    }
+    if (body.left < 0) body.position.x = 0;
+    if (body.right > this.worldW) body.position.x = this.worldW - body.width;
+
+    for (const walker of this.walkers) {
+      walker.update((x, y) => this.solidAt(x, y));
+      if (!this.astral.active && this.overlapsWalker(walker)) this.hurt(walker.x);
+    }
+
+    for (const wisp of this.wisps) {
+      wisp.update(dt, this.astral.active);
+      if (this.astral.active && wisp.touches(this.player.x, this.player.y - 22)) {
+        this.hurt(wisp.sprite.x);
+      }
+    }
+
+    this.checkPickups();
+    this.checkAltar();
+    this.checkDoor();
+    this.checkAllies();
+
+    if (this.player.y > this.worldH + 90) this.die();
+
+    this.backdrop.update(this.elapsed * 1000, this.backdrop.astralAmount);
+  }
+
+  private updatePlatforms(dt: number): void {
+    for (const mover of this.movers) mover.update();
+    for (const spinner of this.spinners) spinner.update(dt);
+
+    const carried: Array<{ dx: number; dy: number; supports: boolean }> = [];
+    // Arcade already carries a body standing on a platform that moves by
+    // velocity, so only the pads we reposition by hand are carried here.
+    for (const spinner of this.spinners) {
+      for (const pad of spinner.pads) {
+        carried.push({ dx: pad.dx, dy: pad.dy, supports: pad.supports(this.player.body) });
+      }
+    }
+    for (const entry of carried) {
+      if (entry.supports) this.player.carryBy(entry.dx, entry.dy);
+    }
+    for (const mover of this.movers) mover.commit();
+    for (const spinner of this.spinners) {
+      for (const pad of spinner.pads) pad.commit();
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // World queries
+  // -------------------------------------------------------------------------
+
+  private solidAt(x: number, y: number): boolean {
+    const kind = this.cells.get(`${Math.floor(x / TILE)},${Math.floor(y / TILE)}`);
+    return kind === 'ground' || kind === 'wall' || kind === 'platform';
   }
 
   /**
-   * A soft border, one per state, so the two worlds differ in more than palette.
-   * Painted as a radial gradient into a canvas texture at runtime: an image file
-   * would be one more thing to license, and stacking strokes gives a hard frame
-   * instead of a falloff.
+   * You can only come back to the body with your feet on something that exists
+   * in the material world. Materialising in mid-air, inside a wall or on an
+   * astral slab would drop the player into the void, so it waits.
    */
-  private buildVignette(): void {
-    const make = (key: string, colour: string, edgeAlpha: number): Phaser.GameObjects.Image => {
-      if (this.textures.exists(key)) this.textures.remove(key);
-      const texture = this.textures.createCanvas(key, WORLD_W, WORLD_H)!;
-      const context = texture.getContext();
-      const centreX = WORLD_W / 2;
-      const centreY = WORLD_H / 2;
-      const gradient = context.createRadialGradient(
-        centreX,
-        centreY,
-        WORLD_H * 0.34,
-        centreX,
-        centreY,
-        WORLD_W * 0.62
-      );
-      gradient.addColorStop(0, `rgba(${colour}, 0)`);
-      gradient.addColorStop(0.55, `rgba(${colour}, ${edgeAlpha * 0.22})`);
-      gradient.addColorStop(1, `rgba(${colour}, ${edgeAlpha})`);
-      context.fillStyle = gradient;
-      context.fillRect(0, 0, WORLD_W, WORLD_H);
-      texture.refresh();
-      return this.add.image(0, 0, key).setOrigin(0, 0).setDepth(8).setAlpha(0);
-    };
-    this.vignetteAlive = make('vignette-alive', '18, 11, 4', 0.6);
-    this.vignetteGhost = make('vignette-ghost', '1, 6, 14', 0.66);
+  private canMaterialise(): boolean {
+    if (!this.player.onGround) return false;
+    const body = this.player.body;
+    const beneath = this.cells.get(
+      `${Math.floor(this.player.x / TILE)},${Math.floor((body.bottom + 2) / TILE)}`
+    );
+    if (beneath !== 'ground' && beneath !== 'platform') return false;
+
+    return !this.embeddedInWall();
   }
 
-  private applyPalette(): void {
-    const palette = PALETTE[this.mode];
-    this.cameras.main.setBackgroundColor(palette.bg);
-    const ghost = this.mode === 'ghost';
-
-    const paint = (tile: Phaser.GameObjects.Rectangle, colour: number, alpha = 1) => {
-      tile.setFillStyle(colour, alpha);
-    };
-
-    for (const tile of this.floorTiles) paint(tile, palette.floor);
-    for (const tile of this.wallTiles) paint(tile, palette.wall, ghost ? GHOST_ALPHA : 1);
-    for (const tile of this.furnitureTiles) paint(tile, palette.furniture, ghost ? GHOST_ALPHA * 0.8 : 1);
-    // Dead matter: barely there for the living, solid for the dead.
-    for (const tile of this.ghostTiles) paint(tile, palette.ghost, ghost ? 1 : 0.18);
-
-    this.children.list.forEach((child) => {
-      const rect = child as Phaser.GameObjects.Rectangle;
-      if (rect.getData?.('lip') !== true) return;
-      paint(rect, rect.getData('kind') === 'wallTop' ? palette.wallTop : rect.getData('kind') === 'ghostTop' ? palette.ghostTop : palette.floorTop, ghost ? GHOST_ALPHA : 1);
-    });
-
-    for (const strand of this.saltDecor) strand.setFillStyle(palette.salt, ghost ? 0.9 : 0.75);
-
-    this.player.setFillStyle(palette.player, ghost ? 0.78 : 1);
-    for (const echo of this.echoes) echo.orb.setFillStyle(palette.echo);
-    const open = this.echoes.length === 0;
-    this.door.setFillStyle(open ? palette.doorOpen : palette.door);
-    this.doorInner.setVisible(true);
-    this.doorFrame.setStrokeStyle(2, open ? palette.doorOpen : palette.door, open ? 0.95 : 0.5);
-    if (open) this.doorGlow.setStrokeStyle(8, palette.doorOpen, 0.35);
-    this.vignetteAlive.setAlpha(ghost ? 0 : 1);
-    this.vignetteGhost.setAlpha(ghost ? 1 : 0);
-
-    this.body.setAllowGravity(true);
-    this.wallCollider.active = !ghost;
-    this.furnitureCollider.active = !ghost;
-    this.ghostCollider.active = ghost;
-  }
-
-  private shift(): void {
-    if (this.dead || this.won) return;
-    const next: Mode = this.mode === 'alive' ? 'ghost' : 'alive';
-
-    if (next === 'alive') {
-      // Only the player's centre decides whether they materialise inside
-      // living matter: testing the whole body refused a shift whenever an
-      // elbow brushed the next tile over, which read as a broken key.
-      const tx = Math.floor(this.player.x / TILE);
-      const ty = Math.floor(this.player.y / TILE);
-      if (this.livingSolid.has(`${tx},${ty}`)) {
-        this.cameras.main.shake(120, 0.006);
-        this.hudFlash('#ff9a8a', 'Not here: you would materialise inside stone.');
-        return;
+  /** Is any part of the body inside a wall cell? */
+  private embeddedInWall(): boolean {
+    const body = this.player.body;
+    const x0 = Math.floor(body.left / TILE);
+    const x1 = Math.floor((body.right - 1) / TILE);
+    const y0 = Math.floor(body.top / TILE);
+    const y1 = Math.floor((body.bottom - 1) / TILE);
+    for (let y = y0; y <= y1; y += 1) {
+      for (let x = x0; x <= x1; x += 1) {
+        if (this.wallCells.has(`${x},${y}`)) return true;
       }
     }
-
-    this.mode = next;
-    this.applyPalette();
-    setAudioMode(next);
-    playSfx('shift');
-    this.burst(this.player.x, this.player.y, PALETTE[next].player, 8);
-    this.ring(this.player.x, this.player.y, PALETTE[next].player);
-    this.cameras.main.flash(110, next === 'ghost' ? 40 : 70, next === 'ghost' ? 90 : 40, next === 'ghost' ? 120 : 20);
-    this.updateHud();
+    return false;
   }
 
-  private collect(zone: Phaser.GameObjects.Rectangle): void {
-    if (this.dead || this.won) return;
-    const index = this.echoes.findIndex((echo) => echo.zone === zone);
-    if (index === -1) return;
-    const [{ orb }] = this.echoes.splice(index, 1);
-    zone.destroy();
-    this.tweens.killTweensOf(orb);
+  /** If the bar ran out inside a wall, find the nearest free tile. */
+  private unstick(): void {
+    if (this.canMaterialise()) return;
+    // Running dry in open air is not a trap: only a body wedged in masonry has
+    // to be pulled out, otherwise the rescue would teleport a player who was
+    // simply mid-flight when the energy hit zero.
+    if (!this.embeddedInWall()) return;
+    const body = this.player.body;
+    const originX = Math.floor(this.player.x / TILE);
+    const originY = Math.floor((body.top + body.height / 2) / TILE);
+    for (let step = 1; step <= 6; step += 1) {
+      for (const [dx, dy] of [
+        [0, -step],
+        [step, 0],
+        [-step, 0],
+        [0, step],
+      ]) {
+        const tx = originX + dx;
+        const ty = originY + dy;
+        if (!this.wallCells.has(`${tx},${ty}`) && !this.wallCells.has(`${tx},${ty - 1}`)) {
+          const x = tx * TILE + TILE / 2;
+          const y = ty * TILE + TILE;
+          this.player.body.reset(x, y);
+          this.player.setPosition(x, y);
+          return;
+        }
+      }
+    }
+  }
+
+  private overlapsWalker(walker: Walker): boolean {
+    const body = this.player.body;
+    const bounds = walker.bounds;
+    return (
+      body.right > bounds.left + 4 &&
+      body.left < bounds.right - 4 &&
+      body.bottom > bounds.top + 4 &&
+      body.top < bounds.bottom
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Interactions
+  // -------------------------------------------------------------------------
+
+  private checkPickups(): void {
+    const px = this.player.x;
+    const py = this.player.y - 22;
+    for (const pickup of this.pickups) {
+      if (!pickup.image.active) continue;
+      if (Phaser.Math.Distance.Between(px, py, pickup.image.x, pickup.image.y - 10) > 34) continue;
+
+      if (pickup.kind === 'shard') {
+        this.run.shards.add(pickup.id);
+        this.vitals.refillEnergy(ASTRAL.shardEnergy);
+        audio.sfx('shard');
+        this.bus.emit('shard:taken', { id: pickup.id, total: this.run.shards.size });
+        const glow = pickup.image.getData('glow') as Phaser.GameObjects.Image | undefined;
+        glow?.destroy();
+      } else if (pickup.kind === 'potion') {
+        this.vitals.refillEnergy(ASTRAL.potionEnergy);
+        audio.sfx('potion');
+        this.bus.emit('potion:taken', { kind: 'energy' });
+      } else {
+        this.vitals.heal(ASTRAL.potionHealth);
+        audio.sfx('potion');
+        this.bus.emit('potion:taken', { kind: 'health' });
+      }
+      pickup.image.destroy();
+    }
+  }
+
+  private checkAltar(): void {
+    if (!this.altar) return;
+    const near =
+      Phaser.Math.Distance.Between(
+        this.player.x,
+        this.player.y,
+        this.altar.x,
+        this.altar.y - 16
+      ) < 38;
+    if (!near) {
+      this.altarArmed = true;
+      return;
+    }
+    if (!this.altarArmed) return;
+    this.altarArmed = false;
+    this.run.checkpoint = {
+      chapterIndex: this.run.chapterIndex,
+      levelIndex: this.run.levelIndex,
+      x: this.player.x,
+      y: this.player.y,
+    };
+    this.run.hp = this.vitals.hp;
+    this.run.energy = this.vitals.energy;
+    writeSave(this.run.toSave());
+    audio.sfx('save');
+    this.bus.emit('checkpoint:saved', { label: this.run.level.id });
+    this.cameras.main.flash(180, 255, 200, 120, false);
+  }
+
+  private checkDoor(): void {
+    if (!this.door) return;
+    const near =
+      Phaser.Math.Distance.Between(this.player.x, this.player.y, this.door.x, this.door.y - 30) <
+      64;
+    if (near) this.finishLevel();
+  }
+
+  private checkAllies(): void {
+    for (const ally of this.allies) {
+      const near =
+        Phaser.Math.Distance.Between(
+          this.player.x,
+          this.player.y,
+          ally.image.x,
+          ally.image.y - 24
+        ) < 54;
+      if (!near) continue;
+      const key = `ally:${this.run.level.id}:${ally.spec.name}`;
+      if (this.run.seen.has(key)) continue;
+      this.run.seen.add(key);
+      if (ally.spec.gift) {
+        this.vitals.refillEnergy(ally.spec.gift);
+        audio.sfx('save');
+      }
+      this.talk(ally.spec);
+      return;
+    }
+  }
+
+  private talk(spec: AllySpec): void {
+    this.astral.forceExit('level');
+    this.physics.pause();
+    this.dialogue.show(spec.name, lines(this.lang, spec.lines), () => {
+      this.physics.resume();
+      this.keys.flush();
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Astral
+  // -------------------------------------------------------------------------
+
+  private onAstral(active: boolean): void {
+    this.physics.world.timeScale = active ? ASTRAL.worldTimeScale : 1;
+    this.time.timeScale = active ? ASTRAL.worldTimeScale : 1;
+    this.tweens.timeScale = active ? ASTRAL.worldTimeScale : 1;
+
+    this.player.setProjected(active);
+    this.backdrop.setAstral(active);
+    audio.setAstral(active);
+    music.setAstral(active);
+    audio.sfx(active ? 'astralIn' : 'astralOut');
+
     this.tweens.add({
-      targets: orb,
-      alpha: 0,
-      scale: 2,
+      targets: this.astralVeil,
+      alpha: active ? 0.16 : 0,
       duration: 220,
-      onComplete: () => orb.destroy(),
     });
-    this.door.setFillStyle(PALETTE[this.mode].doorOpen);
-    playSfx('echo');
-    this.burst(zone.x, zone.y, PALETTE[this.mode].echo, 10);
-    if (this.echoes.length === 0) {
-      this.tweens.add({ targets: this.door, scaleX: 1.18, scaleY: 1.08, duration: 220, yoyo: true, ease: 'Sine.Out' });
-      this.lightDoor();
+
+    for (const tile of this.wallTiles) {
+      tile.setTint(active ? 0xa8ecff : 0xffffff);
+      tile.setAlpha(active ? 0.5 : 1);
     }
-    this.updateHud();
+    for (const tile of this.slabTiles) {
+      tile.setAlpha(active ? 1 : 0.16);
+    }
+    for (const walker of this.walkers) walker.setAstral(active);
+
+    if (active) this.motes.start();
+    else this.motes.stop();
   }
 
-  private tryDoor(): void {
-    if (this.dead || this.won) return;
-    if (this.echoes.length > 0) {
-      if (!this.doorHintShown) {
-        this.doorHintShown = true;
-        playSfx('deny');
-        this.hudFlash('#ffd166', `The door wants every echo (${this.echoes.length} left).`);
-      }
-      return;
-    }
-    if (this.mode === 'ghost') {
-      if (!this.doorHintShown) {
-        this.doorHintShown = true;
-        playSfx('deny');
-        this.hudFlash('#9fd8ff', 'The dead cannot open it. Cross back.');
-      }
-      return;
-    }
-    this.win();
-  }
+  // -------------------------------------------------------------------------
+  // Damage and flow
+  // -------------------------------------------------------------------------
 
-  private win(): void {
-    this.won = true;
-    this.body.setVelocity(0, 0);
-    this.body.moves = false;
-    this.hint.hidden = true;
-    playSfx('win');
-    this.cameras.main.flash(400, 120, 220, 150);
-    this.tweens.add({ targets: this.door, scaleY: 1.7, alpha: 0, duration: 420, ease: 'Cubic.Out' });
-    this.burst(this.door.x, this.door.y, PALETTE[this.mode].doorOpen, 14);
-
-    const next = LEVELS[this.levelIndex + 1];
-    const font = 'ui-monospace, Cascadia Mono, Consolas, monospace';
-    const centreX = this.scale.width / 2;
-    const height = this.scale.height;
-    const title = next ? 'LEVEL CLEARED' : 'YOU CROSSED OVER';
-    const behind = next ? `${this.levelName} is behind you.` : 'The house has all of its echoes.';
-    // One line of the house's memory per room, on the card before the room.
-    const story = next ? next.line : CLOSING_LINE;
-    const promptLine = next
-      ? `Press Enter for ${next.name}.`
-      : 'Press Enter to walk it again from the hall.';
-
-    this.add
-      .rectangle(centreX, height * 0.53, 740, 260, 0x0b0d12, 0.96)
-      .setDepth(19)
-      .setStrokeStyle(1, next ? 0x5a5340 : 0x4a7a58, 0.9);
-
-    this.add
-      .text(centreX, height * 0.37, title, {
-        fontFamily: font,
-        fontSize: '34px',
-        color: next ? '#e8e2d6' : '#b6f0c2',
-        align: 'center',
-      })
-      .setOrigin(0.5)
-      .setDepth(20);
-    this.add
-      .text(centreX, height * 0.46, behind, {
-        fontFamily: font,
-        fontSize: '15px',
-        color: '#9a9384',
-        align: 'center',
-      })
-      .setOrigin(0.5)
-      .setDepth(20);
-    this.add
-      .text(centreX, height * 0.55, story, {
-        fontFamily: font,
-        fontSize: '17px',
-        color: '#b9ae9a',
-        align: 'center',
-        wordWrap: { width: 660 },
-        lineSpacing: 6,
-      })
-      .setOrigin(0.5)
-      .setDepth(20);
-    this.add
-      .text(centreX, height * 0.69, promptLine, {
-        fontFamily: font,
-        fontSize: '15px',
-        color: '#9fd8ff',
-        align: 'center',
-      })
-      .setOrigin(0.5)
-      .setDepth(20);
-
-    this.input.keyboard?.once('keydown-ENTER', () => this.continueRun());
-    this.input.keyboard?.once('keydown-SPACE', () => this.continueRun());
-    this.input.once('pointerdown', () => this.continueRun());
-  }
-
-  private continueRun(): void {
-    if (this.levelIndex === LEVELS.length - 1) {
-      this.scene.start('title');
-      return;
-    }
-    this.scene.start('game', { level: this.levelIndex + 1 });
-  }
-
-  private restart(): void {
-    this.scene.start('game', { level: this.levelIndex });
+  private hurt(fromX: number): void {
+    if (this.invuln > 0 || this.dead || this.finishing) return;
+    this.invuln = 1.05;
+    this.astral.forceExit('hurt');
+    const died = this.vitals.hurt(1);
+    audio.sfx('hurt');
+    this.cameras.main.shake(140, 0.008);
+    this.player.body.setVelocity(
+      this.player.x < fromX ? -PLAYER_KNOCK_X : PLAYER_KNOCK_X,
+      -PLAYER_KNOCK_Y
+    );
+    this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
+    if (died) this.die();
   }
 
   private die(): void {
     if (this.dead) return;
     this.dead = true;
-    this.body.setVelocity(0, 0);
-    this.body.moves = false;
-    playSfx('death');
-    this.burst(this.player.x, this.player.y, PALETTE[this.mode].player, 12);
-    this.player.setVisible(false);
-    this.cameras.main.flash(160, 120, 20, 20);
-    this.time.delayedCall(260, () => {
-      this.dead = false;
-      this.body.moves = true;
-      this.player.setVisible(true);
-      this.player.setPosition(this.spawn.x, this.spawn.y);
-      this.body.setVelocity(0, 0);
-      if (this.mode === 'ghost') {
-        this.mode = 'alive';
-        this.applyPalette();
-        setAudioMode('alive');
-        this.updateHud();
+    this.astral.forceExit('level');
+    audio.sfx('die');
+    this.player.kill();
+    this.cameras.main.shake(240, 0.012);
+    this.cameras.main.fadeOut(420, 5, 4, 12);
+    this.time.delayedCall(600, () => this.restartLevel(true));
+  }
+
+  private restartLevel(fromDeath: boolean): void {
+    this.run.hp = this.run.character.stats.maxHp;
+    this.run.energy = this.run.character.stats.maxEnergy;
+    this.scene.restart({ run: this.run, respawn: fromDeath });
+  }
+
+  private finishLevel(): void {
+    if (this.finishing) return;
+    this.finishing = true;
+    this.astral.forceExit('level');
+    audio.sfx('door');
+    this.player.body.setVelocity(0, 0);
+    this.cameras.main.fadeOut(520, 255, 240, 200);
+    this.time.delayedCall(560, () => {
+      if (!this.run.isLastLevelOfChapter) {
+        this.run.levelIndex += 1;
+        this.scene.restart({ run: this.run });
+      } else {
+        this.scene.start('story', {
+          run: this.run,
+          kind: 'outro',
+          chapterIndex: this.run.chapterIndex,
+        });
       }
     });
   }
 
-  /** A handful of squares thrown outwards; used for shift, echo, death and win. */
-  private burst(x: number, y: number, colour: number, count: number): void {
-    for (let i = 0; i < count; i += 1) {
-      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
-      const distance = 16 + Math.random() * 26;
-      const dot = this.add.rectangle(x, y, 3 + Math.random() * 3, 3 + Math.random() * 3, colour, 0.9);
-      dot.setDepth(6);
-      this.tweens.add({
-        targets: dot,
-        x: x + Math.cos(angle) * distance,
-        y: y + Math.sin(angle) * distance,
-        alpha: 0,
-        duration: 300 + Math.random() * 220,
-        ease: 'Cubic.Out',
-        onComplete: () => dot.destroy(),
-      });
-    }
+  // -------------------------------------------------------------------------
+  // Pause and settings
+  // -------------------------------------------------------------------------
+
+  private toggleMute(): void {
+    const muted = audio.toggleMute();
+    saveSettings({ ...loadSettings(), mute: muted });
+    if (this.paused) this.renderPause();
   }
 
-  /** An expanding ring on shift: the body changing state leaves a mark. */
-  private ring(x: number, y: number, colour: number): void {
-    const ring = this.add
-      .circle(x, y, 12, colour, 0)
-      .setStrokeStyle(2, colour, 0.9)
-      .setDepth(7);
-    this.tweens.add({
-      targets: ring,
-      scale: 3.2,
-      alpha: 0,
-      duration: 400,
-      ease: 'Cubic.Out',
-      onComplete: () => ring.destroy(),
-    });
+  private toggleLanguage(): void {
+    this.lang = this.lang === 'es' ? 'en' : 'es';
+    saveSettings({ ...loadSettings(), language: this.lang });
+    this.rebuildUi();
+    if (this.paused) this.renderPause();
   }
 
-  /** Every echo is home: the door frame starts breathing. */
-  private lightDoor(): void {
-    this.doorGlow.setStrokeStyle(8, PALETTE[this.mode].doorOpen, 0.35);
-    this.tweens.add({
-      targets: this.doorGlow,
-      alpha: { from: 1, to: 0.35 },
-      duration: 620,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.InOut',
-    });
-  }
-
-  private hudFlash(colour: string, message: string): void {
-    this.hud.setColor(colour);
-    this.hud.setText(message);
-    this.time.delayedCall(1400, () => this.updateHud());
-  }
-
-  private updateHud(): void {
-    const mode = this.mode === 'alive' ? 'LIVING' : 'DEAD';
-    this.hud.setColor(this.mode === 'alive' ? '#e8b06a' : '#9fd8ff');
-    this.hud.setText(
-      `${this.levelIndex + 1}/${LEVELS.length} ${this.levelName}   ·   ECHOES ` +
-        `${this.totalEchoes - this.echoes.length}/${this.totalEchoes}   ·   ${mode}`
+  /** Rebuilds the HUD and the dialogue with the current language. */
+  private rebuildUi(): void {
+    const ratio = this.vitals.ratio;
+    this.hud.destroy();
+    this.dialogue.destroy();
+    this.hud = new Hud(this, this.lang);
+    this.dialogue = new Dialogue(this, this.lang);
+    this.hud.setChapter(
+      t(this.lang, 'hud.chapter', {
+        n: `${this.run.chapterIndex + 1}`,
+        name: this.run.chapter.name[this.lang],
+      }),
+      this.run.level.name[this.lang]
     );
+    this.hud.setShards(this.run.shards.size);
+    this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
+    this.hud.setEnergy(ratio, this.astral.active, this.astral.locked);
+    this.hud.setHint(!this.astral.active, this.astral.active);
   }
 
-  update(): void {
-    if (this.won) return;
+  private pauseEntries(): Array<{ label: string; run: () => void }> {
+    return [
+      { label: t(this.lang, 'pause.resume'), run: () => this.closePause() },
+      { label: t(this.lang, 'pause.lang', { lang: this.lang.toUpperCase() }), run: () => this.toggleLanguage() },
+      {
+        label: t(this.lang, 'pause.mute', {
+          state: audio.isMuted ? t(this.lang, 'pause.on') : t(this.lang, 'pause.off'),
+        }),
+        run: () => this.toggleMute(),
+      },
+      {
+        label: t(this.lang, 'pause.restart'),
+        run: () => {
+          this.closePause();
+          this.restartLevel(false);
+        },
+      },
+      {
+        label: t(this.lang, 'pause.quit'),
+        run: () => {
+          this.closePause();
+          this.scene.start('title');
+        },
+      },
+    ];
+  }
 
-    const left = this.cursors.left.isDown || this.keys.A.isDown || touch.left;    const right = this.cursors.right.isDown || this.keys.D.isDown || touch.right;
-    const jump = this.jumpQueued || consumeJump();
-    const shiftPressed = this.shiftQueued || consumeShift();
-    this.jumpQueued = false;
-    this.shiftQueued = false;
+  private openPause(): void {
+    this.paused = true;
+    this.physics.pause();
+    this.keys.flush();
+    this.pauseIndex = 0;
+    this.renderPause();
+  }
 
-    if (shiftPressed) this.shift();
-    if (this.dead) return;
+  private renderPause(): void {
+    this.pausePanel?.destroy(true);
+    this.pauseItems = [];
+    this.pauseLabels = [];
+    this.pauseActions = [];
 
-    if (this.mode === 'ghost' && this.time.now > this.lastTrail + 90) {
-      this.lastTrail = this.time.now;
-      const trail = this.add.rectangle(this.player.x, this.player.y, 16, 24, PALETTE.ghost.player, 0.16);
-      trail.setDepth(4);
-      this.tweens.add({
-        targets: trail,
-        alpha: 0,
-        scaleX: 0.5,
-        scaleY: 0.5,
-        duration: 340,
-        ease: 'Cubic.Out',
-        onComplete: () => trail.destroy(),
+    const panel = this.add.graphics();
+    panel.fillStyle(0x05040c, 0.88);
+    panel.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    const title = this.add
+      .text(VIEW_W / 2, 150, t(this.lang, 'pause.title'), {
+        fontFamily: 'monospace',
+        fontSize: '38px',
+        color: '#f2e8d5',
+      })
+      .setOrigin(0.5)
+      .setLetterSpacing(10);
+
+    const entries = this.pauseEntries();
+    const objects: Phaser.GameObjects.GameObject[] = [panel, title];
+
+    entries.forEach((entry, index) => {
+      const text = this.add
+        .text(VIEW_W / 2, 238 + index * 46, '', {
+          fontFamily: 'monospace',
+          fontSize: '20px',
+          color: '#d9d2c4',
+        })
+        .setOrigin(0.5)
+        .setInteractive({ useHandCursor: true });
+      text.on('pointerover', () => {
+        this.pauseIndex = index;
+        this.refreshPause();
       });
+      text.on('pointerdown', () => {
+        this.pauseIndex = index;
+        entry.run();
+      });
+      objects.push(text);
+      this.pauseItems.push(text);
+      this.pauseLabels.push(entry.label);
+      this.pauseActions.push(entry.run);
+    });
+
+    const hint = this.add
+      .text(VIEW_W / 2, VIEW_H - 60, t(this.lang, 'pause.hint'), {
+        fontFamily: 'monospace',
+        fontSize: '13px',
+        color: '#7f93b8',
+      })
+      .setOrigin(0.5);
+    objects.push(hint);
+
+    this.pausePanel = this.add
+      .container(0, 0, objects)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud + 20);
+    this.refreshPause();
+  }
+
+  private refreshPause(): void {
+    this.pauseItems.forEach((text, index) => {
+      const selected = index === this.pauseIndex;
+      text
+        .setText(`${selected ? '› ' : '  '}${this.pauseLabels[index] ?? ''}`)
+        .setColor(selected ? '#8fe6ff' : '#d9d2c4');
+    });
+  }
+
+  private closePause(): void {
+    this.paused = false;
+    this.physics.resume();
+    this.pausePanel?.destroy(true);
+    this.pausePanel = null;
+    this.pauseItems = [];
+    this.pauseLabels = [];
+    this.pauseActions = [];
+    this.keys.flush();
+  }
+
+  private updatePause(): void {
+    if (this.keys.consume('pause') || this.keys.consume('back')) {
+      this.closePause();
+      return;
     }
-
-    if (!this.body.moves) return;
-    const speed = SPEED[this.mode];
-    if (this.mode === 'alive') {
-      // The living stop dead: their control is precise, which is what makes
-      // crossing back a brake and not just a collision change.
-      this.body.setDragX(0);
-      if (left && !right) this.body.setVelocityX(-speed);
-      else if (right && !left) this.body.setVelocityX(speed);
-      else this.body.setVelocityX(0);
-    } else {
-      // The dead do not brake. Let go and they coast; steer with the opposite
-      // key or cross back to stop.
-      this.body.setDragX(GHOST_DRAG);
-      if (left && !right) this.body.setVelocityX(-speed);
-      else if (right && !left) this.body.setVelocityX(speed);
+    if (this.keys.consume('mute')) this.toggleMute();
+    // Up, W, Space and the pad's A all queue `jump` next to a nav edge. The
+    // menu acts on the nav edges only; the jump is dropped here so it cannot
+    // be read as a second confirm one frame later and toggle the entry twice
+    // or jump the cursor to "quit".
+    this.keys.consume('jump');
+    const up = this.keys.consume('navUp');
+    const down = this.keys.consume('navDown');
+    if (up || down) {
+      const total = this.pauseActions.length;
+      this.pauseIndex = (this.pauseIndex + (down ? 1 : -1) + total) % total;
+      this.refreshPause();
     }
-
-    const onFloor = this.body.blocked.down || this.body.touching.down;
-    if (jump && onFloor) this.body.setVelocityY(JUMP[this.mode]);
-
-    if (this.player.y > WORLD_H + 48) this.die();
-    if (
-      this.mode === 'ghost' &&
-      this.saltTiles.has(`${Math.floor(this.player.x / TILE)},${Math.floor(this.player.y / TILE)}`)
-    ) {
-      this.die();
+    if (this.keys.consume('navConfirm')) {
+      this.pauseActions[this.pauseIndex]?.();
     }
   }
 }
+
+const PLAYER_KNOCK_X = 240;
+const PLAYER_KNOCK_Y = 300;

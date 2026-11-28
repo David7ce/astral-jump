@@ -60,8 +60,8 @@ export const PLAYER = {
   knockLift: 300,
 } as const;
 
-export const SAVE_KEY = 'game-itchio.save.v1';
-export const SETTINGS_KEY = 'game-itchio.settings.v1';
+export const SAVE_KEY = 'astral-jump.save.v1';
+export const SETTINGS_KEY = 'astral-jump.settings.v1';
 
 export const DEPTH = {
   sky: 0,

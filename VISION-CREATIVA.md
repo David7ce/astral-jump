@@ -1,4 +1,4 @@
-# Visión creativa de Game Itchio
+# Visión creativa de Astral Jump
 
 Notas de la conversación del 25 de noviembre de 2026 para retomar más adelante.
 Son dirección y propuestas de diseño, no funcionalidades implementadas ni un

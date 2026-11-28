@@ -1,83 +1,150 @@
-# Game Off 2026 — two entries
+# Astral Jump
 
-This repository holds two separate games for [Game Off 2026](https://itch.io/jam/game-off-2026),
-theme **SHIFT**:
+A pixel-art platformer about **astral projection**, made for
+[Game Off 2026](https://itch.io/jam/game-off-2026) (theme **SHIFT**).
 
-| Game | Folder | What it is |
-| --- | --- | --- |
-| **Half-Light** | repository root (`src/`, `index.html`) | one body, two states: the living cross gaps, the dead cross walls |
-| **Game Itchio** | [`game-itchio/`](game-itchio/README.md) | one body, two worlds: hold Shift to project, slow time and walk through walls |
-
-Each has its own `package.json` and its own itch.io page; they do not share a
-build. Everything below is Half-Light.
-
-# Half-Light
-
-A small puzzle platformer for [Game Off 2026](https://itch.io/jam/game-off-2026),
-theme **SHIFT**. You are one person with two states: the living and the dead. One
-crosses walls, the other crosses gaps. The house is built so that neither state
-gets through it alone.
+You are an oneironaut climbing a tower that stopped at midnight. Your body cannot
+cross its walls; your shadow can. Hold **Shift** to leave the body: the world
+slows to a crawl, the walls stop being walls, and a bar pays for every second.
 
 ## Play
 
-- `←` `→` or `A` `D` — walk
-- `Space`, `↑` or `W` — jump
-- `Shift` — cross over (living ↔ dead)
-- `R` — restart
-- `M` — mute
+- `←` `→` or `A` `D` — walk · `Space`, `↑` or `W` — jump (hold for height, tap for a short hop)
+- `Shift` — astral projection, **held** while you want it; in the astral, **hold jump to fly**
+- `Esc` — pause and settings (language, mute, restart, title) · `R` — restart the room · `M` — mute
+- `L` — language on the title
+- **Gamepad**: left stick or D-pad to move, A/✕ jump, B/○ or a trigger to project, Start to pause; the same buttons move through the menus.
+- On a phone the on-screen pad appears: left, right, jump, astral.
 
-On a phone the buttons appear on screen: left, right, jump and shift.
+## The two worlds
 
-## The rule
-
-| | Living | Dead |
+| | Material | Astral |
 | --- | --- | --- |
-| Walls (`#`) | solid | pass through |
-| Furniture (`=`) | solid, walk on it | pass through, fall |
-| Scaffold (`g`) | pass through (you see the outline) | solid, walk on it |
-| Floor (`F`) | solid | solid |
-| Salt (`X`) | harmless | burns you |
+| Ground, ledges (`#`, `=`) | solid | solid |
+| Walls (`W`) | solid | **pass through** |
+| Astral slabs (`~`) | you see a faint outline | solid, walk on them, drawn over the body |
+| Spikes (`^`) | hurt | hurt |
+| Shades (`e`) | hurt on touch | float past them, harmless |
+| Wisps (`w`) | harmless | **hurt on touch** |
+| Movement | walk and jump | **fly**: hold jump to rise, soft gravity when you let go |
+| Time | normal | ×2.5 slower, the avatar keeps 1.55× speed |
 
-You cannot materialise inside a wall or inside furniture. The door only opens for
-the living, and only with all the echoes.
+There are three hearts, for everyone. The astral bar drains while projected (24/s,
+characters vary) and refills after a short delay. Empty it and projection locks for
+a moment. Potions refill it; health potions restore a heart; shards are memory
+fragments that also give a little energy.
 
-**Movement is part of the rule.** The living stop the instant you let go. The dead
-do not brake: they coast, and the only way to stop is to cross back. Quick shifts
-are the skill; Shift is a brake as much as it is a key.
+You cannot come back to the body inside a wall, in mid-air, or standing on an
+astral slab: the projection holds until your feet are on something that exists in
+both worlds. If the bar runs out while you are somewhere impossible, the game
+nudges you to the nearest free tile.
 
-## The house
+## Chapters
 
-Four rooms, and each one leaves a line of the house's memory on the card before
-it. The echoes are not keys: they are what the house remembers of the people who
-lived in it, and the door wants them back before it lets the living through.
+1. **El umbral** — the wall, the first astral slab, the first spikes. *(1-1, 1-2)*
+2. **Las ruedas** — spinning wheels over the void, shades, potions. *(2-1, 2-2)*
+3. **La torre astral** — vertical climbs, wisps, and the allies who kept a lamp
+   on. *(3-1, 3-2)*
+
+Each chapter opens with a story card and closes with one; the flow between levels
+is continuous (you walk through the door). Altars are save points: they write the
+run to `localStorage`, and that is where you come back after dying.
+
+Three bodies, one story: **Iris** (balanced), **Nao** (fast and light, the bar
+drains faster) and **Vero** (slow and sturdy, cheaper projection). All of them have
+three hearts; their stats are multipliers in
+[`src/content/characters.ts`](src/content/characters.ts).
 
 ## Run it
 
 ```sh
 npm ci
 npm run dev      # http://localhost:5173
-npm run build    # dist/
-npm run zip      # half-light-<version>.zip, index.html at the root, for itch.io
+npm test         # level shape, allies, shard count
+npm run build    # tsc --noEmit && vite build -> dist/
+npm run zip      # astral-jump-<version>.zip, index.html at the root, for itch.io
 ```
 
-## Stack
+## Structure
 
-Phaser 3 + TypeScript + Vite. No image, audio or font assets: every visible thing
-is drawn at runtime and every sound is synthesised with Web Audio, so the
-repository is the whole game. Phaser is MIT; see [LICENSE](LICENSE) for this
-project's licence.
+```
+src/
+  config.ts              tuning in one place (physics, astral, player)
+  types.ts               the data model: chapters, levels, characters, save
+  content/
+    chapters.ts          the game as data: 3 chapters, 6 ASCII levels, allies, story
+    level.ts             ASCII parser + which tiles are solid in each world
+    characters.ts        the three bodies (palette + stat multipliers)
+    strings.ts           every UI string, ES and EN, side by side
+  core/
+    art.ts               every visible pixel, generated at boot
+    backdrop.ts          parallax sky and the astral sky that fades in
+    events.ts            typed emitter: systems talk without knowing each other
+    gamepad.ts           one poller for every pad, edges included
+    input.ts             keyboard + pad + gamepad, edges vs held
+    save.ts              localStorage save and settings
+    run.ts               progress: chapter, level, shards, checkpoint
+  systems/
+    vitals.ts            hp + astral energy, no Phaser
+    astral.ts            the projection state machine and its budget
+  entities/
+    Player.ts            movement, coyote time, jump buffer, poses
+    Enemy.ts             Walker (patrols) and Wisp (astral-only threat)
+    Platforms.ts         moving platforms and spinner wheels, with carry
+  audio/
+    engine.ts            Web Audio graph: compressor, generated reverb, SFX
+    music.ts             a 16th-note sequencer, one theme per chapter
+  scenes/
+    BootScene.ts         builds the textures
+    TitleScene.ts        character select, language, continue
+    StoryScene.ts        chapter cards and the ending
+    GameScene.ts         the level: tiles, spawns, HUD, astral, doors
+  ui/
+    hud.ts               chapter, level, energy, life, shards, toasts
+    dialogue.ts          typewriter box used by the allies
+    touch.ts             DOM pad -> the same input as the keyboard
+tests/levels.test.ts     guards the maps and the chapter shape
+```
 
-## Sound
+## Extending it
 
-The ambient bed is two slow chords (a warm fifth for the living, a cold tritone
-for the dead) that cross-fade when you shift; the one-shots are built from
-oscillators and a noise buffer. `M` mutes. Nothing is loaded from disk, so there
-is no audio licence to track — only the code in `src/audio.ts`.
+- **A chapter**: add an object to `CHAPTERS` in `src/content/chapters.ts` with
+  `story`, `outro`, `theme` and `levels`. Nothing in the scenes changes; the
+  story card, save point and music follow.
+- **A level**: one more entry with an ASCII `map` and `objects`. Tiles are
+  documented at the top of the file; `npm test` checks the spawn and the door
+  have floor under them, and that every ally marked `n` has an ally object.
+- **A tile or a pickup**: add the character to the parser in `level.ts`, draw it
+  in `art.ts` (or reuse one), and handle it in `buildSpawns`.
+- **A mechanic**: listen to the bus in `GameScene.wireEvents` and put the state
+  machine in `src/systems/`. The astral bar is the reference: `Vitals` holds the
+  numbers, `AstralSystem` the rules, the scene only reacts.
+- **A character**: one entry in `characters.ts`; the sprite, the card and the
+  stats all come from it.
+- **A music theme**: one entry in `THEMES` in `music.ts` (bpm, four chords, a bell
+  line).
+
+## Audio
+
+No files: the music is a step sequencer over chord progressions (pads, bass,
+arpeggio, bell, brush) — one theme for the menu and a different one for each
+chapter — and every sound is an oscillator or a noise buffer. A generated plate
+reverb and a low-pass filter sit on the music bus; the filter closes while
+projected, so the shift is audible. Browsers demand a gesture, so nothing plays
+until the first click or key. `M` mutes, and the pause menu toggles it.
+
+## Assets and licences
+
+There is nothing to license: no images, fonts or audio files. Phaser is MIT. The
+margin comments in `src/core/art.ts` are the art direction; the palettes are the
+style guide.
 
 ## Status
 
-Playable prototype: **four levels** (*The Hall*, *The Kitchen*, *The Cellar*, *The
-Scaffold*), a title screen, and a win card that moves to the next room. Each level
-teaches the rules above before it asks for them. All four have been played end to
-end in a browser, from the title screen back to the title. What is still missing is
-in the AgenticHub central roadmap (`AgenticHub/workspace-panel/working/ROADMAP.md`).
+Playable prototype, end to end: title → character → six rooms → three story
+cards → ending. The mechanics were checked in a browser (movement, jump, flight,
+wall phasing, the bar burning out, death and respawn, shards, the mover carry, the
+wheels, dialogue, doors, pause and settings, the ending) and the maps were
+redesigned for this pass — **the level difficulty is the owner's to playtest**, not
+something the code can prove. What comes next: tune the rooms with real runs, more
+enemy types, and a proper sound pass by ear.

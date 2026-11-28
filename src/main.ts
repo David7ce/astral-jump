@@ -1,15 +1,22 @@
 import Phaser from 'phaser';
 import './style.css';
+import { PHYSICS, VIEW_H, VIEW_W } from './config';
+import { audio } from './audio/engine';
+import { loadSettings } from './core/save';
+import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
+import { StoryScene } from './scenes/StoryScene';
 import { TitleScene } from './scenes/TitleScene';
-import { wireTouchPad } from './touch';
+import { wireTouchPad } from './ui/touch';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  width: 1024,
-  height: 576,
-  backgroundColor: '#15110d',
+  width: VIEW_W,
+  height: VIEW_H,
+  pixelArt: true,
+  roundPixels: true,
+  backgroundColor: '#080a1c',
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -17,27 +24,26 @@ const game = new Phaser.Game({
   physics: {
     default: 'arcade',
     arcade: {
-      gravity: { x: 0, y: 1400 },
+      gravity: { x: 0, y: PHYSICS.gravity },
       debug: false,
     },
   },
-  scene: [TitleScene, GameScene],
+  scene: [BootScene, TitleScene, StoryScene, GameScene],
 });
 
-// Dev-only hook so a browser session (or a Playwright run) can read the scene
-// without guessing from pixels. It is stripped from the production bundle.
-if (import.meta.env.DEV) {
-  (window as unknown as { __game: Phaser.Game }).__game = game;
-  void import('./audio').then(({ audioState }) => {
-    (window as unknown as { __audio: { state: typeof audioState } }).__audio = { state: audioState };
-  });
-}
+// Browsers only allow audio after a gesture, so the first one anywhere starts it.
+const unlock = () => {
+  audio.start();
+  audio.applyMute(loadSettings().mute);
+  window.removeEventListener('pointerdown', unlock);
+  window.removeEventListener('keydown', unlock);
+};
+window.addEventListener('pointerdown', unlock);
+window.addEventListener('keydown', unlock);
 
 const pad = document.getElementById('touch');
 if (pad) {
   wireTouchPad(pad);
-  // Coarse pointers are phones and tablets; anything else gets the pad on the
-  // first real touch anyway, which covers touchscreen laptops and emulators.
   if (window.matchMedia('(pointer: coarse)').matches) pad.hidden = false;
   window.addEventListener(
     'touchstart',
@@ -46,4 +52,11 @@ if (pad) {
     },
     { once: true, passive: true }
   );
+}
+
+// Dev hook: a browser session (or a Playwright run) can read the live scene
+// without guessing from pixels. Stripped from the production bundle.
+if (import.meta.env.DEV) {
+  (window as unknown as { __game: Phaser.Game }).__game = game;
+  (window as unknown as { __audio: typeof audio }).__audio = audio;
 }
