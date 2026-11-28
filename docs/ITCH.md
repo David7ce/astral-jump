@@ -19,46 +19,54 @@ fly, while the bar that pays for it runs out.
 
 ## Description (English)
 
-Astral Jump is a pixel-art platformer made for **Game Off 2026**, whose theme is
-**SHIFT**.
+Astral Jump is a pixel-art platformer about leaving your body, made for **Game
+Off 2026** (theme **SHIFT**).
 
-You are an oneironaut climbing a tower that stopped at midnight. Hold **Shift** to
-project: the world slows to a crawl, walls stop being walls, and the blue bar
-starts paying for every second.
+You are an oneironaut climbing a tower that stopped at midnight. Your body cannot
+cross its walls; your shadow can. Hold **Shift** to project: the world drops to a
+crawl, the walls stop being walls, and the blue bar starts paying for every second.
 
-- **Material world:** you walk and jump, and walls are solid.
-- **Astral world:** time runs ×2.5 slower, walls are open, and holding jump lets
-  you **fly** — but shades become harmless while wisps start to hurt.
-- Break line of sight with something solid before you come back; the projection
-  holds until your feet are on ground that exists in both worlds.
-
-Three chapters, six rooms, a story card at each door, and three bodies to choose
-from: **Iris** (balanced), **Nao** (fast and light, the bar drains faster) and
-**Vero** (slow and sturdy, cheaper projection). Altars save the run; shards are
-memory fragments that give a little energy back.
+- **Two worlds, one body.** The material body walks and jumps; the projection is
+  faster, sees time ×2.5 slower and **flies** while you hold jump.
+- **The threats swap sides.** Shades hurt the body and drift harmlessly past the
+  shadow; wisps ignore the body and burn the projection.
+- **Coming back has a rule.** The projection holds until your feet are on ground
+  that exists in both worlds: not inside a wall, not in mid-air, not on a slab
+  only the astral can touch.
+- **Six rooms in three chapters**, a story card at every door and an altar that
+  saves the run; shards are memory fragments that give a little energy back.
+- **Three bodies:** **Iris** (balanced), **Nao** (fast and light, the bar drains
+  faster) and **Vero** (slow and sturdy, cheaper projection).
+- Keyboard, gamepad and touch, in Spanish and English.
 
 The game is short on purpose: one verb beyond walking, taught in the first room
 and asked for by the last.
 
 ## Descripción (español)
 
-Astral Jump es un plataformas pixel art hecho para **Game Off 2026**, cuyo tema es
-**SHIFT**.
+Astral Jump es un plataformas pixel art sobre salir del propio cuerpo, hecho para
+**Game Off 2026** (tema **SHIFT**).
 
-Eres un onironauta que sube una torre que se detuvo a medianoche. Mantén
-**Shift** para proyectarte: el mundo va a cámara lenta, las paredes dejan de ser
-paredes y la barra azul empieza a cobrar cada segundo.
+Eres un onironauta que sube una torre que se detuvo a medianoche. Tu cuerpo no
+puede cruzar sus muros; tu sombra, sí. Mantén **Shift** para proyectarte: el mundo
+va a cámara lenta, las paredes dejan de ser paredes y la barra azul empieza a
+cobrar cada segundo.
 
-- **Mundo material:** caminas y saltas; las paredes son sólidas.
-- **Mundo astral:** el tiempo va ×2,5 más lento, las paredes se abren y, si
-  mantienes el salto, **vuelas**; las sombras dejan de hacer daño y los fuegos
-  fatuos empiezan a hacerlo.
-- Vuelve al cuerpo solo con los pies sobre algo que exista en los dos mundos.
+- **Dos mundos, un cuerpo.** El cuerpo material camina y salta; la proyección es
+  más rápida, ve el tiempo ×2,5 más lento y **vuela** mientras mantienes el salto.
+- **Las amenazas cambian de bando.** Las sombras dañan al cuerpo y pasan de largo
+  ante la proyección; los fuegos fatuos ignoran al cuerpo y queman la proyección.
+- **Volver tiene su regla.** La proyección se mantiene hasta que los pies pisan
+  suelo que existe en los dos mundos: ni dentro de un muro, ni en el aire, ni sobre
+  una losa que solo el astral toca.
+- **Seis salas en tres capítulos**, una tarjeta de historia en cada puerta y un
+  altar que guarda la partida; las esquirlas son recuerdos que devuelven energía.
+- **Tres cuerpos:** **Iris** (equilibrada), **Nao** (rápida y ligera, la barra se
+  gasta antes) y **Vero** (lenta y resistente, proyección más barata).
+- Teclado, mando y táctil, en español e inglés.
 
-Tres capítulos, seis salas, una tarjeta de historia en cada puerta y tres cuerpos:
-**Iris** (equilibrada), **Nao** (rápida y ligera, la barra se gasta antes) y
-**Vero** (lenta y resistente, proyección más barata). Los altares guardan la
-partida; las esquirlas son recuerdos que devuelven algo de energía.
+El juego es corto a propósito: un verbo más que caminar, enseñado en la primera
+sala y exigido en la última.
 
 ## Controls
 
@@ -69,11 +77,33 @@ partida; las esquirlas son recuerdos que devuelven algo de energía.
 - **Gamepad:** left stick or D-pad to move, A/✕ jump, B/○ or a trigger to project, Start to pause
 - On a phone the on-screen pad appears: left, right, jump, astral
 
-## Theme
+## Theme interpretation — SHIFT
 
-"SHIFT" is the whole game: one key moves you into the other world, and the room
-design changes which laws apply while you are there. The bar is the cost of
-shifting; the flight is what shifting buys.
+SHIFT is not a gimmick bolted on: it is the only verb besides walking.
+
+One key takes you out of your body and the room changes its laws — time runs
+×2.5 slower, walls stop being walls, the body flies, threats swap sides. The bar
+is what the shift costs, and the way back is another rule to learn: you can only
+land where the ground exists in both worlds.
+
+The story shifts too. The tower stopped at midnight, so the whole place is caught
+between two times, and its inhabitants remember a world that is no longer
+happening. You are always deciding not whether to shift, but when, for how long
+and where you can afford to come back.
+
+## Lectura del tema — SHIFT
+
+SHIFT no es un añadido: es el único verbo además de caminar.
+
+Una tecla te saca del cuerpo y la sala cambia sus leyes —el tiempo va ×2,5 más
+lento, las paredes dejan de serlo, el cuerpo vuela y las amenazas cambian de
+bando. La barra es lo que cuesta el cambio, y la vuelta es otra regla que
+aprender: solo puedes aterrizar donde el suelo existe en los dos mundos.
+
+La historia también cambia: la torre se detuvo a medianoche, así que el lugar
+entero está atrapado entre dos tiempos y sus habitantes recuerdan un mundo que ya
+no ocurre. Siempre decides no si proyectarte, sino cuándo, cuánto y dónde puedes
+permitirte volver.
 
 ## Credits
 
