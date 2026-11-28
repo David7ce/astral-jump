@@ -92,7 +92,8 @@ shifting; the flight is what shifting buys.
 1. Create the itch project for **Astral Jump** (HTML, played in the browser).
 2. Upload `astral-jump-<version>.zip`; keep `index.html` at the root.
 3. Set the viewport to 640×360 or 1280×720, and enable fullscreen.
-4. Paste the description, add the tags, pick the cover, upload the screenshots.
+4. Paste the description, add the tags, upload the cover
+   (`docs/itch-screens/astral-jump-cover-630x500.png`) and the screenshots.
 5. Submit the project to [Game Off 2026](https://itch.io/jam/game-off-2026) before
    **1 December, 21:37 Canary Islands time** (13:37 PST).
 
