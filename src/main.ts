@@ -4,6 +4,7 @@ import { PHYSICS, VIEW_H, VIEW_W } from './config';
 import { audio } from './audio/engine';
 import { loadSettings } from './core/save';
 import { BootScene } from './scenes/BootScene';
+import { CreditsScene } from './scenes/CreditsScene';
 import { GameScene } from './scenes/GameScene';
 import { StoryScene } from './scenes/StoryScene';
 import { TitleScene } from './scenes/TitleScene';
@@ -28,7 +29,7 @@ const game = new Phaser.Game({
       debug: false,
     },
   },
-  scene: [BootScene, TitleScene, StoryScene, GameScene],
+  scene: [BootScene, TitleScene, StoryScene, GameScene, CreditsScene],
 });
 
 // Browsers only allow audio after a gesture, so the first one anywhere starts it.

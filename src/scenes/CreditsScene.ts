@@ -1,0 +1,152 @@
+import Phaser from 'phaser';
+import { totalShards } from '../content/chapters';
+import { t } from '../content/strings';
+import { music } from '../audio/music';
+import { loadSettings } from '../core/save';
+import { gamepad } from '../core/gamepad';
+import { VIEW_H, VIEW_W } from '../config';
+import type { Run } from '../core/run';
+import type { Lang } from '../types';
+
+interface CreditsData {
+  run?: Run;
+}
+
+/**
+ * The card after the ending. It owns nothing but the roll of names and the
+ * run the player finished with; the story card hands over and goes away.
+ */
+export class CreditsScene extends Phaser.Scene {
+  private run?: Run;
+  private lang: Lang = 'es';
+  private ready = false;
+
+  constructor() {
+    super('credits');
+  }
+
+  init(data: CreditsData = {}): void {
+    this.run = data.run;
+    this.lang = loadSettings().language;
+  }
+
+  create(): void {
+    this.ready = false;
+
+    this.add.image(-240, 0, 'bg-sky').setOrigin(0, 0).setAlpha(0.55);
+    const veil = this.add.graphics();
+    veil.fillStyle(0x05040c, 0.82);
+    veil.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    this.add
+      .text(VIEW_W / 2, 92, t(this.lang, 'credits.title'), {
+        fontFamily: 'monospace',
+        fontSize: '40px',
+        color: '#f2e8d5',
+      })
+      .setOrigin(0.5)
+      .setLetterSpacing(6)
+      .setShadow(4, 4, '#0a0812', 6);
+
+    this.add
+      .text(VIEW_W / 2, 136, t(this.lang, 'credits.by'), {
+        fontFamily: 'monospace',
+        fontSize: '15px',
+        color: '#98a6c4',
+      })
+      .setOrigin(0.5);
+
+    const rows: Array<[string, string]> = [
+      [t(this.lang, 'credits.role.design'), 'David7ce'],
+      [t(this.lang, 'credits.role.music'), 'David7ce'],
+      [t(this.lang, 'credits.role.engine'), 'Phaser 3 (MIT)'],
+      [t(this.lang, 'credits.role.tools'), 'TypeScript · Vite'],
+      [t(this.lang, 'credits.role.jam'), 'Game Off 2026 · SHIFT'],
+    ];
+
+    const top = 168;
+    const step = 38;
+    rows.forEach(([role, value], index) => {
+      const y = top + index * step;
+      this.add
+        .text(VIEW_W / 2 - 14, y, role.toUpperCase(), {
+          fontFamily: 'monospace',
+          fontSize: '12px',
+          color: '#7f8798',
+        })
+        .setOrigin(1, 0.5)
+        .setLetterSpacing(2);
+      this.add
+        .text(VIEW_W / 2 + 14, y, value, {
+          fontFamily: 'monospace',
+          fontSize: '16px',
+          color: '#e8e2d6',
+        })
+        .setOrigin(0, 0.5);
+    });
+
+    if (this.run) {
+      this.add
+        .text(
+          VIEW_W / 2,
+          top + rows.length * step + 16,
+          t(this.lang, 'credits.run', {
+            body: this.run.character.name,
+            shards: this.run.shards.size,
+            total: totalShards(),
+          }),
+          {
+            fontFamily: 'monospace',
+            fontSize: '14px',
+            color: '#8fe6ff',
+          }
+        )
+        .setOrigin(0.5);
+    }
+
+    this.add
+      .text(VIEW_W / 2, 430, t(this.lang, 'credits.thanks'), {
+        fontFamily: 'monospace',
+        fontSize: '21px',
+        color: '#f2c46b',
+      })
+      .setOrigin(0.5)
+      .setLetterSpacing(3);
+
+    const prompt = this.add
+      .text(VIEW_W / 2, VIEW_H - 42, t(this.lang, 'credits.back'), {
+        fontFamily: 'monospace',
+        fontSize: '15px',
+        color: '#8fe6ff',
+      })
+      .setOrigin(0.5)
+      .setAlpha(0);
+    this.tweens.add({ targets: prompt, alpha: 1, duration: 420, delay: 900 });
+
+    music.play('finale');
+    music.setAstral(false);
+    music.setVolume(0.8);
+
+    this.input.on('pointerdown', () => this.back());
+    const kb = this.input.keyboard;
+    kb?.on('keydown-SPACE', () => this.back());
+    kb?.on('keydown-ENTER', () => this.back());
+    kb?.on('keydown-ESC', () => this.back());
+
+    this.time.delayedCall(400, () => {
+      this.ready = true;
+    });
+  }
+
+  private back(): void {
+    if (!this.ready) return;
+    this.ready = false;
+    this.scene.start('title');
+  }
+
+  update(): void {
+    gamepad.update();
+    const pressed = gamepad.pressed;
+    if (pressed.jump || pressed.astral || pressed.back) this.back();
+  }
+}

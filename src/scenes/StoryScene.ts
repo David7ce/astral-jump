@@ -82,7 +82,7 @@ export class StoryScene extends Phaser.Scene {
     }
 
     const body = isEnding
-      ? { es: [...ENDING.es, '', t(this.lang, 'story.thanks')], en: [...ENDING.en, '', t(this.lang, 'story.thanks')] }
+      ? ENDING
       : this.kind === 'story'
         ? chapter.story
         : chapter.outro;
@@ -181,7 +181,7 @@ export class StoryScene extends Phaser.Scene {
     const run = this.run;
     if (this.kind === 'ending') {
       eraseSave();
-      this.scene.start('title');
+      this.scene.start('credits', { run });
       return;
     }
 

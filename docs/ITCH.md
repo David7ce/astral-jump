@@ -136,3 +136,4 @@ GitHub: `https://github.com/David7ce/astral-jump` · release with the same zip:
 2. Story card (`astral-jump-02-story.png`).
 3. Room 1-1 in the material world (`astral-jump-03-level.png`).
 4. The same wall, projected (`astral-jump-04-astral.png`).
+5. Credits (`astral-jump-05-credits.png`).

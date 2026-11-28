@@ -55,6 +55,17 @@ const ES = {
   'story.thanks':
     'Gracias por jugar. Lo siguiente: más capítulos, más aliados y una torre entera que recordar.',
 
+  'credits.title': 'ASTRAL JUMP',
+  'credits.by': 'Un juego de David7ce',
+  'credits.role.design': 'Diseño, código y arte',
+  'credits.role.music': 'Música y sonido',
+  'credits.role.engine': 'Motor',
+  'credits.role.tools': 'Herramientas',
+  'credits.role.jam': 'Jam',
+  'credits.thanks': 'Gracias por jugar',
+  'credits.run': '{body} · {shards}/{total} esquirlas',
+  'credits.back': 'ESPACIO o ENTER para volver',
+
   'dialogue.more': 'ESPACIO / clic para seguir',
   'dialogue.close': 'ESPACIO / clic para cerrar',
 
@@ -117,6 +128,17 @@ const EN: Record<keyof typeof ES, string> = {
   'story.ending': 'END OF THE PROTOTYPE',
   'story.thanks':
     'Thanks for playing. Next: more chapters, more allies, and a whole tower to remember.',
+
+  'credits.title': 'ASTRAL JUMP',
+  'credits.by': 'A game by David7ce',
+  'credits.role.design': 'Design, code and art',
+  'credits.role.music': 'Music and sound',
+  'credits.role.engine': 'Engine',
+  'credits.role.tools': 'Tools',
+  'credits.role.jam': 'Jam',
+  'credits.thanks': 'Thanks for playing',
+  'credits.run': '{body} · {shards}/{total} shards',
+  'credits.back': 'SPACE or ENTER to return',
 
   'dialogue.more': 'SPACE / click to continue',
   'dialogue.close': 'SPACE / click to close',
