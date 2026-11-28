@@ -7,6 +7,8 @@ You are an oneironaut climbing a tower that stopped at midnight. Your body canno
 cross its walls; your shadow can. Hold **Shift** to leave the body: the world
 slows to a crawl, the walls stop being walls, and a bar pays for every second.
 
+[Download the latest build](https://github.com/David7ce/astral-jump/releases/latest).
+
 ## Play
 
 - `←` `→` or `A` `D` — walk · `Space`, `↑` or `W` — jump (hold for height, tap for a short hop)

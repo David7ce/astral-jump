@@ -97,6 +97,9 @@ shifting; the flight is what shifting buys.
 5. Submit the project to [Game Off 2026](https://itch.io/jam/game-off-2026) before
    **1 December, 21:37 Canary Islands time** (13:37 PST).
 
+GitHub: `https://github.com/David7ce/astral-jump` · release with the same zip:
+`https://github.com/David7ce/astral-jump/releases/latest`. Link both on the page.
+
 ## Screenshots to upload
 
 1. Title and character select (`docs/itch-screens/astral-jump-01-title.png`).
