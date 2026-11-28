@@ -127,7 +127,7 @@ export class StoryScene extends Phaser.Scene {
     }
 
     const prompt = this.add
-      .text(VIEW_W / 2, VIEW_H - 72, t(this.lang, 'story.next'), {
+      .text(VIEW_W / 2, VIEW_H - 72, t(this.lang, isEnding ? 'story.credits' : 'story.next'), {
         fontFamily: 'monospace',
         fontSize: '17px',
         color: '#8fe6ff',

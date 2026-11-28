@@ -52,6 +52,7 @@ const ES = {
   'story.chapter': 'CAPÍTULO {n}',
   'story.next': 'CONTINUAR',
   'story.ending': 'FIN DEL PROTOTIPO',
+  'story.credits': 'VER CRÉDITOS',
   'story.thanks':
     'Gracias por jugar. Lo siguiente: más capítulos, más aliados y una torre entera que recordar.',
 
@@ -126,6 +127,7 @@ const EN: Record<keyof typeof ES, string> = {
   'story.chapter': 'CHAPTER {n}',
   'story.next': 'CONTINUE',
   'story.ending': 'END OF THE PROTOTYPE',
+  'story.credits': 'CREDITS',
   'story.thanks':
     'Thanks for playing. Next: more chapters, more allies, and a whole tower to remember.',
 
