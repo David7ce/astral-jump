@@ -119,11 +119,15 @@ export interface SaveData {
   shards: string[];
   seenStory: string[];
   savedAt: number;
+  /** Play time so far, in milliseconds. Optional so 0.1 saves still load. */
+  timeMs?: number;
 }
 
 export interface Settings {
   mute: boolean;
   language: Lang;
+  /** Fastest finished run, in milliseconds. */
+  bestTimeMs?: number;
 }
 
 export type Lang = 'es' | 'en';

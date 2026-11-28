@@ -415,6 +415,7 @@ export class GameScene extends Phaser.Scene {
       this.run.level.name[this.lang]
     );
     this.hud.setShards(this.run.shards.size);
+    this.hud.setTime(this.run.timeMs);
     this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
     this.hud.setEnergy(this.vitals.ratio, false, this.astral.locked);
     this.hud.setHint(true, false);
@@ -503,6 +504,9 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (this.dead || this.finishing) return;
+
+    this.run.timeMs += dt * 1000;
+    this.hud.setTime(this.run.timeMs);
 
     if (this.keys.consume('pause')) {
       this.openPause();
@@ -896,6 +900,7 @@ export class GameScene extends Phaser.Scene {
       this.run.level.name[this.lang]
     );
     this.hud.setShards(this.run.shards.size);
+    this.hud.setTime(this.run.timeMs);
     this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
     this.hud.setEnergy(ratio, this.astral.active, this.astral.locked);
     this.hud.setHint(!this.astral.active, this.astral.active);

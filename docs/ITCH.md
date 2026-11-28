@@ -37,6 +37,8 @@ crawl, the walls stop being walls, and the blue bar starts paying for every seco
   saves the run; shards are memory fragments that give a little energy back.
 - **Three bodies:** **Iris** (balanced), **Nao** (fast and light, the bar drains
   faster) and **Vero** (slow and sturdy, cheaper projection).
+- **A clock and a personal best.** The HUD counts only the time you play; the
+  credits compare the run with your best and the title keeps the record.
 - Keyboard, gamepad and touch, in Spanish and English.
 
 The game is short on purpose: one verb beyond walking, taught in the first room
@@ -63,6 +65,8 @@ cobrar cada segundo.
   altar que guarda la partida; las esquirlas son recuerdos que devuelven energía.
 - **Tres cuerpos:** **Iris** (equilibrada), **Nao** (rápida y ligera, la barra se
   gasta antes) y **Vero** (lenta y resistente, proyección más barata).
+- **Un reloj y un récord personal.** El HUD cuenta solo el tiempo que juegas; los
+  créditos comparan la partida con tu récord y el título lo guarda.
 - Teclado, mando y táctil, en español e inglés.
 
 El juego es corto a propósito: un verbo más que caminar, enseñado en la primera

@@ -5,6 +5,7 @@ import { audio } from '../audio/engine';
 import { music } from '../audio/music';
 import { characterKey } from '../core/art';
 import { loadSave, eraseSave, loadSettings, saveSettings } from '../core/save';
+import { formatTime } from '../core/time';
 import { Run } from '../core/run';
 import { gamepad } from '../core/gamepad';
 import { VIEW_H, VIEW_W } from '../config';
@@ -24,6 +25,7 @@ export class TitleScene extends Phaser.Scene {
   private selected = 0;
   private cards: Phaser.GameObjects.Container[] = [];
   private save: SaveData | null = null;
+  private bestMs = 0;
   private starting = false;
 
   constructor() {
@@ -35,6 +37,7 @@ export class TitleScene extends Phaser.Scene {
     this.lang = settings.language;
     this.selected = Math.min(data.selected ?? 0, CHARACTERS.length - 1);
     this.save = loadSave();
+    this.bestMs = settings.bestTimeMs ?? 0;
     this.cards = [];
     this.starting = false;
   }
@@ -137,6 +140,16 @@ export class TitleScene extends Phaser.Scene {
         color: '#6f7f9e',
       })
       .setOrigin(1, 0);
+
+    if (this.bestMs > 0) {
+      this.add
+        .text(VIEW_W - 24, 58, t(this.lang, 'title.best', { time: formatTime(this.bestMs) }), {
+          fontFamily: 'monospace',
+          fontSize: '12px',
+          color: '#f2c46b',
+        })
+        .setOrigin(1, 0);
+    }
 
     if (this.save) {
       const chapter = this.save.chapterIndex + 1;

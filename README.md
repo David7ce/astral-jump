@@ -52,6 +52,9 @@ Each chapter opens with a story card and closes with one; the flow between level
 is continuous (you walk through the door). Altars are save points: they write the
 run to `localStorage`, and that is where you come back after dying.
 
+Every run is on a clock. The HUD counts the time you actually play (the pause menu
+does not), the credits compare it with your best, and the title keeps the record.
+
 Three bodies, one story: **Iris** (balanced), **Nao** (fast and light, the bar
 drains faster) and **Vero** (slow and sturdy, cheaper projection). All of them have
 three hearts; their stats are multipliers in
@@ -85,7 +88,8 @@ src/
     gamepad.ts           one poller for every pad, edges included
     input.ts             keyboard + pad + gamepad, edges vs held
     save.ts              localStorage save and settings
-    run.ts               progress: chapter, level, shards, checkpoint
+    run.ts               progress: chapter, level, shards, checkpoint, clock
+    time.ts              m:ss formatting for the HUD, the credits and the title
   systems/
     vitals.ts            hp + astral energy, no Phaser
     astral.ts            the projection state machine and its budget
@@ -100,12 +104,15 @@ src/
     BootScene.ts         builds the textures
     TitleScene.ts        character select, language, continue
     StoryScene.ts        chapter cards and the ending
+    CreditsScene.ts      the roll of names, the run summary and the record
     GameScene.ts         the level: tiles, spawns, HUD, astral, doors
   ui/
-    hud.ts               chapter, level, energy, life, shards, toasts
+    hud.ts               chapter, level, energy, life, shards, clock, toasts
     dialogue.ts          typewriter box used by the allies
     touch.ts             DOM pad -> the same input as the keyboard
-tests/levels.test.ts     guards the maps and the chapter shape
+tests/
+  levels.test.ts         guards the maps and the chapter shape
+  time.test.ts           guards the clock format and the saved time
 ```
 
 ## Extending it
@@ -144,9 +151,9 @@ style guide.
 ## Status
 
 Playable prototype, end to end: title → character → six rooms → three story
-cards → ending. The mechanics were checked in a browser (movement, jump, flight,
-wall phasing, the bar burning out, death and respawn, shards, the mover carry, the
-wheels, dialogue, doors, pause and settings, the ending) and the maps were
-redesigned for this pass — **the level difficulty is the owner's to playtest**, not
-something the code can prove. What comes next: tune the rooms with real runs, more
-enemy types, and a proper sound pass by ear.
+cards → ending → credits. The mechanics were checked in a browser (movement, jump,
+flight, wall phasing, the bar burning out, death and respawn, shards, the mover
+carry, the wheels, dialogue, doors, pause and settings, the clock and the record,
+the ending) and the maps were redesigned for this pass — **the level difficulty is
+the owner's to playtest**, not something the code can prove. What comes next: tune
+the rooms with real runs, more enemy types, and a proper sound pass by ear.

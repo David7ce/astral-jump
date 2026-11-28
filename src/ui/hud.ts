@@ -3,6 +3,7 @@ import { VIEW_H, VIEW_W, DEPTH } from '../config';
 import type { Lang } from '../types';
 import { t } from '../content/strings';
 import { totalShards } from '../content/chapters';
+import { formatTime } from '../core/time';
 
 const CREAM = '#f2e8d5';
 const CYAN = '#8fe6ff';
@@ -24,6 +25,7 @@ export class Hud {
   private readonly chapterText: Phaser.GameObjects.Text;
   private readonly levelText: Phaser.GameObjects.Text;
   private readonly shardText: Phaser.GameObjects.Text;
+  private readonly timeText: Phaser.GameObjects.Text;
   private readonly hint: Phaser.GameObjects.Text;
   private readonly toastText: Phaser.GameObjects.Text;
   private readonly energyBar: Phaser.GameObjects.Graphics;
@@ -36,6 +38,7 @@ export class Hud {
   private hp = -1;
   private maxHp = -1;
   private toastTimer = 0;
+  private shownSecond = -1;
 
   constructor(scene: Phaser.Scene, lang: Lang) {
     this.lang = lang;
@@ -89,6 +92,17 @@ export class Hud {
       .setDepth(DEPTH.hud)
       .setShadow(2, 2, '#000000', 2);
 
+    this.timeText = scene.add
+      .text(BAR_X + 204, VIEW_H - 30, '', {
+        fontFamily: 'monospace',
+        fontSize: '13px',
+        color: CREAM,
+      })
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud)
+      .setAlpha(0.85)
+      .setShadow(2, 2, '#000000', 2);
+
     this.hint = scene.add
       .text(VIEW_W - BAR_X, VIEW_H - 34, t(lang, 'hud.hint'), {
         fontFamily: 'monospace',
@@ -123,6 +137,14 @@ export class Hud {
 
   setShards(count: number): void {
     this.shardText.setText(t(this.lang, 'hud.shards', { n: `${count}/${totalShards()}` }));
+  }
+
+  /** Only rewrites the label when the visible second changes. */
+  setTime(ms: number): void {
+    const second = Math.floor(ms / 1000);
+    if (second === this.shownSecond) return;
+    this.shownSecond = second;
+    this.timeText.setText(formatTime(ms));
   }
 
   setHp(hp: number, max: number): void {
@@ -225,6 +247,7 @@ export class Hud {
     this.energyBar.destroy();
     this.energyLabel.destroy();
     this.shardText.destroy();
+    this.timeText.destroy();
     this.hint.destroy();
     this.toastText.destroy();
     for (const heart of this.hearts) heart.destroy();

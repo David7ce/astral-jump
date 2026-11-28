@@ -2,8 +2,9 @@ import Phaser from 'phaser';
 import { totalShards } from '../content/chapters';
 import { t } from '../content/strings';
 import { music } from '../audio/music';
-import { loadSettings } from '../core/save';
+import { loadSettings, saveSettings } from '../core/save';
 import { gamepad } from '../core/gamepad';
+import { formatTime } from '../core/time';
 import { VIEW_H, VIEW_W } from '../config';
 import type { Run } from '../core/run';
 import type { Lang } from '../types';
@@ -20,6 +21,8 @@ export class CreditsScene extends Phaser.Scene {
   private run?: Run;
   private lang: Lang = 'es';
   private ready = false;
+  private bestMs = 0;
+  private newRecord = false;
 
   constructor() {
     super('credits');
@@ -27,7 +30,17 @@ export class CreditsScene extends Phaser.Scene {
 
   init(data: CreditsData = {}): void {
     this.run = data.run;
-    this.lang = loadSettings().language;
+    const settings = loadSettings();
+    this.lang = settings.language;
+    this.bestMs = settings.bestTimeMs ?? 0;
+    this.newRecord = false;
+
+    const time = Math.round(this.run?.timeMs ?? 0);
+    if (time > 0 && (this.bestMs === 0 || time < this.bestMs)) {
+      this.newRecord = this.bestMs > 0;
+      this.bestMs = time;
+      saveSettings({ ...settings, bestTimeMs: time });
+    }
   }
 
   create(): void {
@@ -86,14 +99,16 @@ export class CreditsScene extends Phaser.Scene {
     });
 
     if (this.run) {
+      const runY = top + rows.length * step + 16;
       this.add
         .text(
           VIEW_W / 2,
-          top + rows.length * step + 16,
+          runY,
           t(this.lang, 'credits.run', {
             body: this.run.character.name,
             shards: this.run.shards.size,
             total: totalShards(),
+            time: formatTime(this.run.timeMs),
           }),
           {
             fontFamily: 'monospace',
@@ -102,6 +117,24 @@ export class CreditsScene extends Phaser.Scene {
           }
         )
         .setOrigin(0.5);
+
+      if (this.bestMs > 0) {
+        this.add
+          .text(
+            VIEW_W / 2,
+            runY + 24,
+            t(this.lang, this.newRecord ? 'credits.record.new' : 'credits.record', {
+              time: formatTime(this.bestMs),
+            }),
+            {
+              fontFamily: 'monospace',
+              fontSize: '13px',
+              color: '#f2c46b',
+            }
+          )
+          .setOrigin(0.5)
+          .setLetterSpacing(1);
+      }
     }
 
     this.add

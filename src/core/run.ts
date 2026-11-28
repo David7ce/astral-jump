@@ -24,6 +24,8 @@ export class Run {
   shards = new Set<string>();
   seen = new Set<string>();
   checkpoint: Checkpoint | null = null;
+  /** Milliseconds actually played, across levels and deaths. Pauses do not count. */
+  timeMs = 0;
 
   constructor(characterId: string, save?: SaveData | null) {
     this.character = characterById(characterId);
@@ -40,6 +42,7 @@ export class Run {
     this.shards = new Set(save.shards);
     this.seen = new Set(save.seenStory);
     this.checkpoint = save.checkpoint;
+    this.timeMs = Math.max(0, save.timeMs ?? 0);
   }
 
   get chapter(): ChapterDef {
@@ -87,6 +90,7 @@ export class Run {
       shards: [...this.shards],
       seenStory: [...this.seen],
       savedAt: now,
+      timeMs: Math.round(this.timeMs),
     };
   }
 }

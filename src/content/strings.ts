@@ -13,6 +13,7 @@ const ES = {
   'title.choose': 'ELIGE CUERPO · CLIC O ← →',
   'title.enter': 'ENTRAR',
   'title.jam': 'Game Off 2026 · tema SHIFT',
+  'title.best': 'Récord {time}',
   'title.controls':
     '← → o A D moverse · ESPACIO saltar · SHIFT proyección astral · R reiniciar · ESC pausa · M silencio',
   'title.tip':
@@ -64,7 +65,9 @@ const ES = {
   'credits.role.tools': 'Herramientas',
   'credits.role.jam': 'Jam',
   'credits.thanks': 'Gracias por jugar',
-  'credits.run': '{body} · {shards}/{total} esquirlas',
+  'credits.run': '{body} · {shards}/{total} esquirlas · {time}',
+  'credits.record': 'Récord {time}',
+  'credits.record.new': '¡Nuevo récord! {time}',
   'credits.back': 'ESPACIO o ENTER para volver',
 
   'dialogue.more': 'ESPACIO / clic para seguir',
@@ -88,6 +91,7 @@ const EN: Record<keyof typeof ES, string> = {
   'title.choose': 'CHOOSE A BODY · CLICK OR ← →',
   'title.enter': 'ENTER',
   'title.jam': 'Game Off 2026 · theme SHIFT',
+  'title.best': 'Best {time}',
   'title.controls':
     '← → or A D move · SPACE jump · SHIFT astral projection · R restart · ESC pause · M mute',
   'title.tip':
@@ -139,7 +143,9 @@ const EN: Record<keyof typeof ES, string> = {
   'credits.role.tools': 'Tools',
   'credits.role.jam': 'Jam',
   'credits.thanks': 'Thanks for playing',
-  'credits.run': '{body} · {shards}/{total} shards',
+  'credits.run': '{body} · {shards}/{total} shards · {time}',
+  'credits.record': 'Best {time}',
+  'credits.record.new': 'New best! {time}',
   'credits.back': 'SPACE or ENTER to return',
 
   'dialogue.more': 'SPACE / click to continue',
