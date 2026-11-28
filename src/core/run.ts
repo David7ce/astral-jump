@@ -2,7 +2,7 @@
  * The run: where the player is, what they carry and what the last altar saw.
  * Scenes read and mutate this; it is the only progress that gets persisted.
  */
-import { CHAPTERS, ENDING } from '../content/chapters';
+import { CHAPTERS, ENDING, shardIds } from '../content/chapters';
 import { characterById } from '../content/characters';
 import type {
   ChapterDef,
@@ -63,13 +63,33 @@ export class Run {
       this.levelIndex += 1;
       return 'level';
     }
-    if (this.chapterIndex < CHAPTERS.length - 1) {
+    const next = this.chapterIndex + 1;
+    // The bonus chapter is reached from the title, never by finishing the tower.
+    if (next < CHAPTERS.length && !CHAPTERS[next].bonus) {
       this.chapterIndex += 1;
       this.levelIndex = 0;
       this.checkpoint = null;
       return 'chapter';
     }
     return 'end';
+  }
+
+  get isBonus(): boolean {
+    return this.chapter.bonus === true;
+  }
+
+  /** Starts the hidden chapter from scratch, on the body already chosen. */
+  startBonus(): void {
+    const index = CHAPTERS.findIndex((chapter) => chapter.bonus === true);
+    if (index < 0) return;
+    this.chapterIndex = index;
+    this.levelIndex = 0;
+    this.checkpoint = null;
+    this.hp = this.character.stats.maxHp;
+    this.energy = this.character.stats.maxEnergy;
+    this.timeMs = 0;
+    // The attic opens for the run that carried all nine, so it starts with them.
+    this.shards = new Set(shardIds());
   }
 
   /** Restart the current room without touching progress. */

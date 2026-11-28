@@ -9,7 +9,7 @@
  * `w` wisp · `n` ally.
  */
 import type { ChapterDef, LevelDef, Localized } from '../types';
-import { parseTemplate } from './level';
+import { parseLevel, parseTemplate } from './level';
 
 const map = parseTemplate;
 const name = (es: string, en: string): Localized => ({ es, en });
@@ -322,6 +322,105 @@ export const CHAPTERS: readonly ChapterDef[] = [
       },
     ],
   },
+  {
+    id: 'attic',
+    name: name('El ático', 'The attic'),
+    subtitle: name('donde la torre guarda lo que olvidó', 'where the tower keeps what it forgot'),
+    bonus: true,
+    story: {
+      es: [
+        'La puerta del ático solo se abre para quien vuelve con las nueve esquirlas.',
+        'Aquí no hay escaleras: la torre guarda lo que olvidó de sí misma.',
+        'Dos voces siguen despiertas. Ninguna es la tuya.',
+      ],
+      en: [
+        'The attic door only opens for the one who returns with all nine shards.',
+        'There are no stairs here: the tower keeps what it forgot about itself.',
+        'Two voices are still awake. Neither of them is yours.',
+      ],
+    },
+    outro: {
+      es: [
+        'El ático no guarda objetos: guarda nombres.',
+        'El tuyo estaba escrito desde antes de que subieras.',
+        'La torre ya puede dormir. Tú también.',
+      ],
+      en: [
+        'The attic does not keep objects: it keeps names.',
+        'Yours was written before you climbed.',
+        'The tower can sleep now. So can you.',
+      ],
+    },
+    theme: 'finale',
+    levels: [
+      {
+        id: '4-1',
+        name: name('La habitación de los nombres', 'The room of names'),
+        map: map(`
+          ........................................................
+          ........................................................
+          ........................................................
+          ........................................................
+          ........................................................
+          ..................................................+.D...
+          ...........................................n...=========
+          ..........................................====..........
+          ....................................w...................
+          .................WW..................====...............
+          .................WW.....................................
+          .................WW.............====....................
+          .................WW.....................................
+          .................WW........====.........................
+          .................WW.....................................
+          ...P...S...n.....WW.....^^^....p........................
+          ########################################################
+          ########################################################
+          ########################################################
+          ########################################################
+        `),
+        objects: [
+          {
+            type: 'ally',
+            tx: 11,
+            ty: 15,
+            name: 'El Archivista',
+            gift: 35,
+            lines: {
+              es: [
+                'Soy el Archivista. Anoto a quien sube, no a quien llega.',
+                'La torre se paró porque alguien olvidó su nombre a medianoche. Los demás seguimos aquí por no soltar el nuestro.',
+                'Trajiste las nueve esquirlas: son tus recuerdos. Escríbelos antes de cruzar ese muro.',
+              ],
+              en: [
+                'I am the Archivist. I write down who climbs, not who arrives.',
+                'The tower stopped because someone forgot their name at midnight. The rest of us stay by not letting go of ours.',
+                'You brought the nine shards: they are your memories. Write them down before you cross that wall.',
+              ],
+            },
+          },
+          {
+            type: 'ally',
+            tx: 43,
+            ty: 6,
+            name: 'Nadir',
+            gift: 60,
+            lines: {
+              es: [
+                'Llegaste. Yo subí primero, hace tanto que ya no recuerdo mi cuerpo.',
+                'El ático no es una sala: es la torre recordándose.',
+                'Deja algo tuyo aquí y la puerta de abajo se abrirá para el siguiente.',
+              ],
+              en: [
+                'You made it. I climbed first, so long ago that I no longer remember my body.',
+                'The attic is not a room: it is the tower remembering itself.',
+                'Leave something of yours here and the door below will open for the next one.',
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  },
 ];
 
 export const ENDING = {
@@ -347,4 +446,13 @@ export function totalShards(): number {
     for (const row of level.map) total += [...row].filter((char) => char === '*').length;
   }
   return total;
+}
+
+/** Every shard id in the game, used by the attic run, which starts with them. */
+export function shardIds(): string[] {
+  return levels().flatMap((level) =>
+    parseLevel(level)
+      .spawns.filter((spawn) => spawn.kind === 'shard')
+      .map((spawn) => spawn.id)
+  );
 }

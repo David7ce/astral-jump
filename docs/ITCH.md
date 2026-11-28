@@ -39,6 +39,9 @@ crawl, the walls stop being walls, and the blue bar starts paying for every seco
   faster) and **Vero** (slow and sturdy, cheaper projection).
 - **A clock and a personal best.** The HUD counts only the time you play; the
   credits compare the run with your best and the title keeps the record.
+- **An attic you have to earn.** Finish a run with all nine shards and the title
+  opens a hidden fourth chapter: one room, two new voices and the part of the
+  story the tower kept upstairs.
 - Keyboard, gamepad and touch, in Spanish and English.
 
 The game is short on purpose: one verb beyond walking, taught in the first room
@@ -67,6 +70,9 @@ cobrar cada segundo.
   gasta antes) y **Vero** (lenta y resistente, proyección más barata).
 - **Un reloj y un récord personal.** El HUD cuenta solo el tiempo que juegas; los
   créditos comparan la partida con tu récord y el título lo guarda.
+- **Un ático que hay que ganarse.** Termina una partida con las nueve esquirlas y
+  el título abre un cuarto capítulo oculto: una sala, dos voces nuevas y la parte
+  de la historia que la torre guardaba arriba.
 - Teclado, mando y táctil, en español e inglés.
 
 El juego es corto a propósito: un verbo más que caminar, enseñado en la primera
@@ -77,7 +83,7 @@ sala y exigido en la última.
 - `←` `→` or `A` `D` — walk · `Space`, `↑` or `W` — jump (hold for height, tap for a short hop)
 - `Shift` — astral projection, held; in the astral, hold jump to fly
 - `Esc` — pause and settings (language, mute, restart, title) · `R` — restart the room · `M` — mute
-- `L` — language on the title
+- `L` — language on the title · `T` — the attic, once unlocked
 - **Gamepad:** left stick or D-pad to move, A/✕ jump, B/○ or a trigger to project, Start to pause
 - On a phone the on-screen pad appears: left, right, jump, astral
 
@@ -111,8 +117,11 @@ permitirte volver.
 
 ## Credits
 
-- Design, code and art: David7ce. Every pixel is drawn in code; every sound is
-  synthesised with Web Audio. There are no image, font or audio files in the build.
+- Design and direction: David7ce.
+- Code, procedural art and synthesised audio built with **OpenCode**, using
+  **DeepSeek V4.1 Flash 1017**, **gpt-6-luna** and **claude-sonnet-5.5**. Every
+  pixel is drawn in code; every sound is synthesised with Web Audio. There are no
+  image, font or audio files in the build.
 - Engine: [Phaser 3](https://phaser.io), MIT.
 - Built with TypeScript and Vite.
 
@@ -141,3 +150,4 @@ GitHub: `https://github.com/David7ce/astral-jump` · release with the same zip:
 3. Room 1-1 in the material world (`astral-jump-03-level.png`).
 4. The same wall, projected (`astral-jump-04-astral.png`).
 5. Credits (`astral-jump-05-credits.png`).
+6. The hidden attic room (`astral-jump-06-attic.png`).

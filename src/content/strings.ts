@@ -14,6 +14,7 @@ const ES = {
   'title.enter': 'ENTRAR',
   'title.jam': 'Game Off 2026 · tema SHIFT',
   'title.best': 'Récord {time}',
+  'title.attic': 'ÁTICO · T',
   'title.controls':
     '← → o A D moverse · ESPACIO saltar · SHIFT proyección astral · R reiniciar · ESC pausa · M silencio',
   'title.tip':
@@ -53,6 +54,7 @@ const ES = {
   'story.chapter': 'CAPÍTULO {n}',
   'story.next': 'CONTINUAR',
   'story.ending': 'FIN DEL PROTOTIPO',
+  'story.bonus': 'CAPÍTULO EXTRA',
   'story.credits': 'VER CRÉDITOS',
   'story.thanks':
     'Gracias por jugar. Lo siguiente: más capítulos, más aliados y una torre entera que recordar.',
@@ -68,6 +70,9 @@ const ES = {
   'credits.run': '{body} · {shards}/{total} esquirlas · {time}',
   'credits.record': 'Récord {time}',
   'credits.record.new': '¡Nuevo récord! {time}',
+  'credits.attic': 'Ático desbloqueado: pulsa T en el título',
+  'credits.ai':
+    'Hecho con OpenCode · DeepSeek V4.1 Flash 1017 · GPT-6 Luna · Claude Sonnet 5.5',
   'credits.back': 'ESPACIO o ENTER para volver',
 
   'dialogue.more': 'ESPACIO / clic para seguir',
@@ -92,6 +97,7 @@ const EN: Record<keyof typeof ES, string> = {
   'title.enter': 'ENTER',
   'title.jam': 'Game Off 2026 · theme SHIFT',
   'title.best': 'Best {time}',
+  'title.attic': 'ATTIC · T',
   'title.controls':
     '← → or A D move · SPACE jump · SHIFT astral projection · R restart · ESC pause · M mute',
   'title.tip':
@@ -131,6 +137,7 @@ const EN: Record<keyof typeof ES, string> = {
   'story.chapter': 'CHAPTER {n}',
   'story.next': 'CONTINUE',
   'story.ending': 'END OF THE PROTOTYPE',
+  'story.bonus': 'BONUS CHAPTER',
   'story.credits': 'CREDITS',
   'story.thanks':
     'Thanks for playing. Next: more chapters, more allies, and a whole tower to remember.',
@@ -146,6 +153,9 @@ const EN: Record<keyof typeof ES, string> = {
   'credits.run': '{body} · {shards}/{total} shards · {time}',
   'credits.record': 'Best {time}',
   'credits.record.new': 'New best! {time}',
+  'credits.attic': 'Attic unlocked: press T on the title',
+  'credits.ai':
+    'Made with OpenCode · DeepSeek V4.1 Flash 1017 · GPT-6 Luna · Claude Sonnet 5.5',
   'credits.back': 'SPACE or ENTER to return',
 
   'dialogue.more': 'SPACE / click to continue',

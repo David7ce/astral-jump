@@ -99,6 +99,8 @@ export interface ChapterDef {
   outro: LocalizedLines;
   theme: ThemeId;
   levels: LevelDef[];
+  /** Hidden chapter: not part of the main run, opened from the title once unlocked. */
+  bonus?: boolean;
 }
 
 export interface Checkpoint {
@@ -128,6 +130,8 @@ export interface Settings {
   language: Lang;
   /** Fastest finished run, in milliseconds. */
   bestTimeMs?: number;
+  /** True once the run ended with all nine shards: the attic opens on the title. */
+  bonusUnlocked?: boolean;
 }
 
 export type Lang = 'es' | 'en';

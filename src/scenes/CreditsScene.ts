@@ -11,6 +11,8 @@ import type { Lang } from '../types';
 
 interface CreditsData {
   run?: Run;
+  /** True the first time the run finishes with all nine shards. */
+  unlocked?: boolean;
 }
 
 /**
@@ -23,6 +25,7 @@ export class CreditsScene extends Phaser.Scene {
   private ready = false;
   private bestMs = 0;
   private newRecord = false;
+  private unlockedNow = false;
 
   constructor() {
     super('credits');
@@ -30,13 +33,15 @@ export class CreditsScene extends Phaser.Scene {
 
   init(data: CreditsData = {}): void {
     this.run = data.run;
+    this.unlockedNow = data.unlocked === true;
     const settings = loadSettings();
     this.lang = settings.language;
     this.bestMs = settings.bestTimeMs ?? 0;
     this.newRecord = false;
 
     const time = Math.round(this.run?.timeMs ?? 0);
-    if (time > 0 && (this.bestMs === 0 || time < this.bestMs)) {
+    // The attic is a victory lap: it never competes for the main record.
+    if (!this.run?.isBonus && time > 0 && (this.bestMs === 0 || time < this.bestMs)) {
       this.newRecord = this.bestMs > 0;
       this.bestMs = time;
       saveSettings({ ...settings, bestTimeMs: time });
@@ -77,8 +82,8 @@ export class CreditsScene extends Phaser.Scene {
       [t(this.lang, 'credits.role.jam'), 'Game Off 2026 · SHIFT'],
     ];
 
-    const top = 168;
-    const step = 38;
+    const top = 160;
+    const step = 34;
     rows.forEach(([role, value], index) => {
       const y = top + index * step;
       this.add
@@ -98,8 +103,19 @@ export class CreditsScene extends Phaser.Scene {
         .setOrigin(0, 0.5);
     });
 
+    const rowsEnd = top + rows.length * step;
+
+    this.add
+      .text(VIEW_W / 2, rowsEnd + 8, t(this.lang, 'credits.ai'), {
+        fontFamily: 'monospace',
+        fontSize: '11px',
+        color: '#7f8798',
+      })
+      .setOrigin(0.5)
+      .setAlpha(0.9);
+
     if (this.run) {
-      const runY = top + rows.length * step + 16;
+      const runY = rowsEnd + 32;
       this.add
         .text(
           VIEW_W / 2,
@@ -145,6 +161,17 @@ export class CreditsScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setLetterSpacing(3);
+
+    if (this.unlockedNow) {
+      this.add
+        .text(VIEW_W / 2, 464, t(this.lang, 'credits.attic'), {
+          fontFamily: 'monospace',
+          fontSize: '13px',
+          color: '#8fe6ff',
+        })
+        .setOrigin(0.5)
+        .setAlpha(0.95);
+    }
 
     const prompt = this.add
       .text(VIEW_W / 2, VIEW_H - 42, t(this.lang, 'credits.back'), {

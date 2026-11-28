@@ -26,6 +26,7 @@ export class TitleScene extends Phaser.Scene {
   private cards: Phaser.GameObjects.Container[] = [];
   private save: SaveData | null = null;
   private bestMs = 0;
+  private bonus = false;
   private starting = false;
 
   constructor() {
@@ -38,6 +39,7 @@ export class TitleScene extends Phaser.Scene {
     this.selected = Math.min(data.selected ?? 0, CHARACTERS.length - 1);
     this.save = loadSave();
     this.bestMs = settings.bestTimeMs ?? 0;
+    this.bonus = settings.bonusUnlocked === true;
     this.cards = [];
     this.starting = false;
   }
@@ -151,6 +153,18 @@ export class TitleScene extends Phaser.Scene {
         .setOrigin(1, 0);
     }
 
+    if (this.bonus) {
+      this.add
+        .text(VIEW_W - 24, 76, t(this.lang, 'title.attic'), {
+          fontFamily: 'monospace',
+          fontSize: '12px',
+          color: '#8fe6ff',
+        })
+        .setOrigin(1, 0)
+        .setInteractive({ useHandCursor: true })
+        .on('pointerdown', () => this.beginBonus());
+    }
+
     if (this.save) {
       const chapter = this.save.chapterIndex + 1;
       this.add
@@ -191,6 +205,7 @@ export class TitleScene extends Phaser.Scene {
     kb?.on('keydown-L', () => this.toggleLang());
     kb?.on('keydown-M', () => this.toggleMute());
     kb?.on('keydown-X', () => this.erase());
+    kb?.on('keydown-T', () => this.beginBonus());
   }
 
   private button(x: number, y: number, label: string, action: () => void): void {
@@ -298,6 +313,15 @@ export class TitleScene extends Phaser.Scene {
     const character = CHARACTERS[this.selected];
     const run = new Run(character.id);
     this.scene.start('story', { run, kind: 'story', chapterIndex: 0 });
+  }
+
+  private beginBonus(): void {
+    if (!this.bonus || this.starting) return;
+    this.starting = true;
+    audio.start();
+    const run = new Run(CHARACTERS[this.selected].id);
+    run.startBonus();
+    this.scene.start('story', { run, kind: 'story', chapterIndex: run.chapterIndex });
   }
 
   private toggleLang(): void {

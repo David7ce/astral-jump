@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
-import { CHAPTERS, ENDING } from '../content/chapters';
+import { CHAPTERS, ENDING, totalShards } from '../content/chapters';
 import { t, lines } from '../content/strings';
 import { music } from '../audio/music';
-import { loadSettings, writeSave, eraseSave } from '../core/save';
+import { loadSettings, writeSave, eraseSave, saveSettings } from '../core/save';
 import { gamepad } from '../core/gamepad';
 import type { Run } from '../core/run';
 import { VIEW_H, VIEW_W } from '../config';
@@ -54,7 +54,7 @@ export class StoryScene extends Phaser.Scene {
     // Chapter number and name only for the intro/outro cards.
     if (!isEnding) {
       this.add
-        .text(VIEW_W / 2, 128, t(this.lang, 'story.chapter', { n: `${this.chapterIndex + 1}` }), {
+        .text(VIEW_W / 2, 128, t(this.lang, chapter.bonus ? 'story.bonus' : 'story.chapter', { n: `${this.chapterIndex + 1}` }), {
           fontFamily: 'monospace',
           fontSize: '13px',
           color: '#8fe6ff',
@@ -181,7 +181,10 @@ export class StoryScene extends Phaser.Scene {
     const run = this.run;
     if (this.kind === 'ending') {
       eraseSave();
-      this.scene.start('credits', { run });
+      const settings = loadSettings();
+      const unlocked = this.run.shards.size >= totalShards() && !settings.bonusUnlocked;
+      if (unlocked) saveSettings({ ...settings, bonusUnlocked: true });
+      this.scene.start('credits', { run, unlocked });
       return;
     }
 

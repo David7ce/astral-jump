@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CHAPTERS, levels, totalShards } from '../src/content/chapters.ts';
 import { ASTRAL_SOLID, MATERIAL_SOLID, parseLevel } from '../src/content/level.ts';
+import { Run } from '../src/core/run.ts';
 
 test('every level parses and is 20 rows tall', () => {
   for (const level of levels()) {
@@ -56,10 +57,31 @@ test('both worlds keep a floor: ground is solid in each, walls only in one', () 
   assert.ok(!MATERIAL_SOLID.has('astral') && ASTRAL_SOLID.has('astral'));
 });
 
-test('three chapters, two levels each, and nine shards', () => {
-  assert.equal(CHAPTERS.length, 3);
-  for (const chapter of CHAPTERS) assert.equal(chapter.levels.length, 2);
+test('three main chapters, two levels each, and nine shards', () => {
+  const main = CHAPTERS.filter((chapter) => !chapter.bonus);
+  assert.equal(main.length, 3);
+  for (const chapter of main) assert.equal(chapter.levels.length, 2);
   assert.equal(totalShards(), 9);
+});
+
+test('the attic is one bonus room outside the main run', () => {
+  const bonus = CHAPTERS.filter((chapter) => chapter.bonus);
+  assert.equal(bonus.length, 1);
+  assert.equal(bonus[0].levels.length, 1);
+  const parsed = parseLevel(bonus[0].levels[0]);
+  assert.equal(parsed.spawns.filter((spawn) => spawn.kind === 'shard').length, 0, 'no shards');
+
+  const run = new Run('iris');
+  run.chapterIndex = 2;
+  run.levelIndex = run.chapter.levels.length - 1;
+  assert.equal(run.advance(), 'end', 'the tower still ends the run');
+
+  run.timeMs = 5000;
+  run.startBonus();
+  assert.equal(run.isBonus, true);
+  assert.equal(run.chapterIndex, CHAPTERS.findIndex((chapter) => chapter.bonus));
+  assert.equal(run.timeMs, 0);
+  assert.equal(run.shards.size, totalShards(), 'the attic run carries every shard');
 });
 
 test('a ragged map is rejected by the parser', () => {

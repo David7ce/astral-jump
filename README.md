@@ -14,7 +14,7 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 - `←` `→` or `A` `D` — walk · `Space`, `↑` or `W` — jump (hold for height, tap for a short hop)
 - `Shift` — astral projection, **held** while you want it; in the astral, **hold jump to fly**
 - `Esc` — pause and settings (language, mute, restart, title) · `R` — restart the room · `M` — mute
-- `L` — language on the title
+- `L` — language on the title · `T` — the attic, once unlocked
 - **Gamepad**: left stick or D-pad to move, A/✕ jump, B/○ or a trigger to project, Start to pause; the same buttons move through the menus.
 - On a phone the on-screen pad appears: left, right, jump, astral.
 
@@ -47,6 +47,8 @@ nudges you to the nearest free tile.
 2. **Las ruedas** — spinning wheels over the void, shades, potions. *(2-1, 2-2)*
 3. **La torre astral** — vertical climbs, wisps, and the allies who kept a lamp
    on. *(3-1, 3-2)*
+4. **El ático** *(hidden)* — opens from the title after a run ends with all nine
+   shards: one room, two voices, and what the tower kept upstairs. *(4-1)*
 
 Each chapter opens with a story card and closes with one; the flow between levels
 is continuous (you walk through the door). Altars are save points: they write the
@@ -54,6 +56,10 @@ run to `localStorage`, and that is where you come back after dying.
 
 Every run is on a clock. The HUD counts the time you actually play (the pause menu
 does not), the credits compare it with your best, and the title keeps the record.
+
+Finish a run with **all nine shards** and the title opens **El ático** (*the attic*):
+a hidden fourth chapter with one room, two new voices and the part of the story the
+tower kept upstairs. It is not part of the main run and never competes for the record.
 
 Three bodies, one story: **Iris** (balanced), **Nao** (fast and light, the bar
 drains faster) and **Vero** (slow and sturdy, cheaper projection). All of them have
@@ -154,6 +160,7 @@ Playable prototype, end to end: title → character → six rooms → three stor
 cards → ending → credits. The mechanics were checked in a browser (movement, jump,
 flight, wall phasing, the bar burning out, death and respawn, shards, the mover
 carry, the wheels, dialogue, doors, pause and settings, the clock and the record,
-the ending) and the maps were redesigned for this pass — **the level difficulty is
-the owner's to playtest**, not something the code can prove. What comes next: tune
-the rooms with real runs, more enemy types, and a proper sound pass by ear.
+the ending, the unlock and the attic chapter) and the maps were redesigned for
+this pass — **the level difficulty is the owner's to playtest**, not something the
+code can prove. What comes next: tune the rooms with real runs, more enemy types,
+and a proper sound pass by ear.
