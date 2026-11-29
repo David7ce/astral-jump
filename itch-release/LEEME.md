@@ -91,9 +91,10 @@ Download astral-jump-0.5.0.html and open it in any modern browser (double click)
 3. `screenshot-05-wheels.png` — medianoche de latón en las ruedas
 4. `screenshot-06-final-stair-astral.png` — volando sobre los pinchos en la 3-3, al alba
 5. `screenshot-08-attic.png` — la aurora del ático
-6. `screenshot-01-title.png` — título y elección de cuerpo
-7. `screenshot-02-story.png` — tarjeta de historia
-8. `screenshot-07-credits.png` — créditos con tiempo y récord
+6. `screenshot-09-players.png` — «Who's playing?»: tres jugadores con su récord y su ático
+7. `screenshot-01-title.png` — título y elección de cuerpo
+8. `screenshot-02-story.png` — tarjeta de historia
+9. `screenshot-07-credits.png` — créditos con tiempo y récord
 
 ## Antes de publicar
 

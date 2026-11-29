@@ -147,7 +147,7 @@ permitirte volver.
 2. Upload `astral-jump-<version>.zip`; keep `index.html` at the root.
 3. Set the viewport to 640×360 or 1280×720, and enable fullscreen.
 4. Paste the description, add the tags, upload the cover
-   (`docs/itch-screens/astral-jump-cover-630x500.png`) and the screenshots.
+   (`itch-release/images/cover-630x500.png`) and the screenshots.
 5. Submit the project to [Game Off 2026](https://itch.io/jam/game-off-2026) before
    **1 December, 21:37 Canary Islands time** (13:37 PST).
 
@@ -156,9 +156,7 @@ GitHub: `https://github.com/David7ce/astral-jump` · release with the same zip:
 
 ## Screenshots to upload
 
-1. Title and character select (`docs/itch-screens/astral-jump-01-title.png`).
-2. Story card (`astral-jump-02-story.png`).
-3. Room 1-1 in the material world (`astral-jump-03-level.png`).
-4. The same wall, projected (`astral-jump-04-astral.png`).
-5. Credits (`astral-jump-05-credits.png`).
-6. The hidden attic room (`astral-jump-06-attic.png`).
+The nine captures live in `itch-release/images/` (1280×720, English). The
+recommended order is in `itch-release/LEEME.md`: the wall in both worlds, the
+wheels, the astral final stair, the attic, the players card
+(`screenshot-09-players.png`), the title, the story card and the credits.
