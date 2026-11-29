@@ -64,7 +64,7 @@ export class TitleScene extends Phaser.Scene {
     veil.fillRect(0, 0, VIEW_W, VIEW_H);
 
     this.add
-      .text(VIEW_W / 2, 82, 'ASTRAL JUMP', {
+      .text(VIEW_W / 2, 76, 'ASTRAL JUMP', {
         fontFamily: 'monospace',
         fontSize: '54px',
         color: '#f2e8d5',
@@ -74,16 +74,7 @@ export class TitleScene extends Phaser.Scene {
       .setShadow(4, 4, '#0a0812', 6);
 
     this.add
-      .text(VIEW_W / 2, 132, t(this.lang, 'title.subtitle').toUpperCase(), {
-        fontFamily: 'monospace',
-        fontSize: '18px',
-        color: '#8fe6ff',
-      })
-      .setOrigin(0.5)
-      .setLetterSpacing(7);
-
-    this.add
-      .text(VIEW_W / 2, 162, t(this.lang, 'title.tagline'), {
+      .text(VIEW_W / 2, 120, t(this.lang, 'title.tagline'), {
         fontFamily: 'monospace',
         fontSize: '14px',
         color: '#b9c4d8',
@@ -91,17 +82,7 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(VIEW_W / 2, 194, t(this.lang, 'title.tip'), {
-        fontFamily: 'monospace',
-        fontSize: '12px',
-        color: '#8fa2c4',
-        align: 'center',
-        wordWrap: { width: 720 },
-      })
-      .setOrigin(0.5);
-
-    this.add
-      .text(VIEW_W / 2, 232, t(this.lang, 'title.choose'), {
+      .text(VIEW_W / 2, 170, t(this.lang, 'title.choose'), {
         fontFamily: 'monospace',
         fontSize: '12px',
         color: '#7f93b8',
@@ -111,19 +92,14 @@ export class TitleScene extends Phaser.Scene {
 
     CHARACTERS.forEach((character, index) => this.buildCard(character, index));
 
-    this.add.text(24, 76, this.lang === 'es' ? 'MAPA DEL MUNDO · V / START' : 'WORLD MAP · V / START', {
-      fontFamily: 'monospace', fontSize: '13px', color: '#8fe6ff',
-    }).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.openMap());
-
     const buttonsY = 480;
-    const withSave = this.save !== null;
-    const newX = withSave ? VIEW_W / 2 - 150 : VIEW_W / 2;
-    const continueX = VIEW_W / 2 + 150;
-
-    this.button(newX, buttonsY, t(this.lang, 'title.new'), () => this.begin(false));
-    if (this.save) {
-      this.button(continueX, buttonsY, t(this.lang, 'title.continue'), () => this.begin(true));
-    }
+    const buttons: Array<[string, () => void]> = [[t(this.lang, 'title.new'), () => this.begin(false)]];
+    if (this.save) buttons.push([t(this.lang, 'title.continue'), () => this.begin(true)]);
+    buttons.push([t(this.lang, 'title.map'), () => this.openMap()]);
+    buttons.forEach(([label, action], index) => {
+      const x = VIEW_W / 2 + (index - (buttons.length - 1) / 2) * 190;
+      this.button(x, buttonsY, label, action);
+    });
 
     this.add
       .text(24, VIEW_H - 22, t(this.lang, 'title.controls'), {

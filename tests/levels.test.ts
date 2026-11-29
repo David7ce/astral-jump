@@ -64,22 +64,32 @@ test('three main chapters, three levels each, and nine shards', () => {
   assert.equal(totalShards(), 9);
 });
 
-test('side scrolling rooms have a reachable ground exit and enemies', () => {
+test('side scrolling rooms end at a door near their edge, with enemies', () => {
   const main = CHAPTERS.filter((entry) => !entry.bonus);
-  main.forEach((chapter, index) => {
+  main.forEach((chapter) => {
     const level = chapter.levels[2];
     const parsed = parseLevel(level);
     assert.equal(parsed.width, 80, `${level.id} width`);
-    if (index < main.length - 1) {
-      assert.equal(level.exit, 'edge', `${level.id} exits at the edge`);
-      assert.equal(level.map[16][parsed.width - 1], '#');
-    } else {
-      assert.equal(level.exit, undefined, 'the last passage ends at the astral door');
-    }
+    assert.equal(level.exit, undefined, `${level.id} ends at its door, not the screen edge`);
+    assert.ok(
+      parsed.door.tx >= parsed.width - 6,
+      `${level.id} door at ${parsed.door.tx} sits before the last columns`
+    );
+    assert.equal(level.map[16][parsed.width - 1], '#');
     assert.ok(parsed.spawns.filter((spawn) => spawn.kind === 'walker').length >= 4, `${level.id} walkers`);
     assert.ok(parsed.spawns.filter((spawn) => spawn.kind === 'wisp').length >= 3, `${level.id} wisps`);
     assert.ok(parsed.spawns.some((spawn) => spawn.kind === 'potion'), `${level.id} has a potion`);
   });
+});
+
+test('no door is glued to the last column', () => {
+  for (const level of levels()) {
+    const parsed = parseLevel(level);
+    assert.ok(
+      parsed.door.tx <= parsed.width - 3,
+      `${level.id}: door at ${parsed.door.tx} of ${parsed.width} leaves no room on screen`
+    );
+  }
 });
 
 test('ledges in the passages sit within one jump of the floor below', () => {

@@ -13,7 +13,7 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 
 - `←` `→` or `A` `D` — walk · `Space`, `↑` or `W` — jump (hold for height, tap for a short hop)
 - `Shift` — astral projection, **held** while you want it; in the astral, **hold jump to fly**
-- Scroll through each room to its door; in the passages 1-3 and 2-3, walk off the right edge to advance.
+- Scroll through each room to its door: every room, passage included, ends at a door.
 - `Esc` — pause and settings (language, mute, restart, title) · `R` — restart the room · `M` — mute
 - `L` — language on the title (the game opens in English) · `V` — world map · `T` — the attic, once unlocked · `P` — players
 - **Players.** The first time you open the game it asks for a name; that name keeps

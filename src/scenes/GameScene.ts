@@ -764,6 +764,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private checkAllies(): void {
+    // Talking needs both feet on the ground: no conversations while flying.
+    if (!this.player.onGround || this.astral.active) return;
     for (const ally of this.allies) {
       const near =
         Phaser.Math.Distance.Between(
@@ -1032,6 +1034,13 @@ export class GameScene extends Phaser.Scene {
         },
       },
       {
+        label: t(this.lang, 'pause.map'),
+        run: () => {
+          this.closePause();
+          this.scene.start('world-map', { character: this.run.character.id });
+        },
+      },
+      {
         label: t(this.lang, 'pause.quit'),
         run: () => {
           this.closePause();
@@ -1073,7 +1082,7 @@ export class GameScene extends Phaser.Scene {
 
     entries.forEach((entry, index) => {
       const text = this.add
-        .text(VIEW_W / 2, 238 + index * 46, '', {
+        .text(VIEW_W / 2, 226 + index * 44, '', {
           fontFamily: 'monospace',
           fontSize: '20px',
           color: '#d9d2c4',

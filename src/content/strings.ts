@@ -5,20 +5,18 @@
 import type { Lang } from '../types';
 
 const ES = {
-  'title.subtitle': 'Proyección astral',
   'title.tagline': 'La torre se paró a medianoche. Sal de tu cuerpo para subir.',
   'title.new': 'NUEVA PARTIDA',
   'title.continue': 'CONTINUAR',
   'title.erase': 'BORRAR PARTIDA',
   'title.choose': 'ELIGE CUERPO · CLIC O ← →',
+  'title.map': 'MAPA DEL MUNDO',
   'title.enter': 'ENTRAR',
   'title.jam': 'Game Off 2026 · tema SHIFT',
   'title.best': 'Récord {time}',
   'title.attic': 'ÁTICO · T',
   'title.controls':
     '← → o A D moverse · ESPACIO saltar · SHIFT proyección astral · R reiniciar · ESC pausa · M silencio',
-  'title.tip':
-    'En el astral el tiempo se ralentiza y las paredes dejan de existir. La barra azul es lo que cuesta.',
   'title.saved': 'Partida: capítulo {chapter} · {name}',
   'title.lang': 'IDIOMA',
   'title.player': 'JUGADOR · {name} · P',
@@ -71,6 +69,7 @@ const ES = {
   'pause.quit': 'Volver al título',
   'pause.on': 'sí',
   'pause.off': 'no',
+  'pause.map': 'Mapa del mundo',
   'pause.hint': '↑ ↓ elegir · ENTER activar · ESC volver',
 
   'story.chapter': 'CAPÍTULO {n}',
@@ -111,20 +110,18 @@ const ES = {
 } as const;
 
 const EN: Record<keyof typeof ES, string> = {
-  'title.subtitle': 'Astral projection',
   'title.tagline': 'The tower stopped at midnight. Leave your body to climb it.',
   'title.new': 'NEW GAME',
   'title.continue': 'CONTINUE',
   'title.erase': 'ERASE SAVE',
   'title.choose': 'CHOOSE A BODY · CLICK OR ← →',
+  'title.map': 'WORLD MAP',
   'title.enter': 'ENTER',
   'title.jam': 'Game Off 2026 · theme SHIFT',
   'title.best': 'Best {time}',
   'title.attic': 'ATTIC · T',
   'title.controls':
     '← → or A D move · SPACE jump · SHIFT astral projection · R restart · ESC pause · M mute',
-  'title.tip':
-    'In the astral the world slows down and walls stop being walls. The blue bar is what it costs.',
   'title.saved': 'Save: chapter {chapter} · {name}',
   'title.lang': 'LANGUAGE',
   'title.player': 'PLAYER · {name} · P',
@@ -177,6 +174,7 @@ const EN: Record<keyof typeof ES, string> = {
   'pause.quit': 'Back to title',
   'pause.on': 'on',
   'pause.off': 'off',
+  'pause.map': 'World map',
   'pause.hint': '↑ ↓ choose · ENTER select · ESC back',
 
   'story.chapter': 'CHAPTER {n}',

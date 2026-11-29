@@ -22,7 +22,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private pose: Pose = 'idle';
   private glow: Phaser.GameObjects.Image;
   private wings: Phaser.GameObjects.Image;
-  private flap: Phaser.Tweens.Tween;
+  private wingFrame = 0;
+  private flapTimer = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, def: CharacterDef) {
     super(scene, x, y, characterKey(def.id, 'idle'));
@@ -48,21 +49,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       .setDepth(DEPTH.player - 1);
 
     this.wings = scene.add
-      .image(x, y - 36, 'wings')
+      .image(x, y - 38, 'wings-0')
       .setBlendMode(Phaser.BlendModes.SCREEN)
       .setAlpha(0)
       .setDepth(DEPTH.player - 1);
-
-    // One slow breath while projected; paused the rest of the time.
-    this.flap = scene.tweens.add({
-      targets: this.wings,
-      scaleY: { from: 0.92, to: 1.05 },
-      duration: 640,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-      paused: true,
-    });
   }
 
   get onGround(): boolean {
@@ -159,8 +149,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setAlpha(on ? 0.72 : 1);
     this.glow.setAlpha(on ? 0.55 : 0);
     this.wings.setAlpha(on ? 0.9 : 0);
-    if (on) this.flap.resume();
-    else this.flap.pause();
+    this.wingFrame = 0;
+    this.flapTimer = 0;
+    this.wings.setTexture('wings-0');
     if (on) this.setTint(0xa8ecff);
     else this.clearTint();
   }
@@ -184,7 +175,23 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
     this.glow.setPosition(this.x, this.y - PLAYER.height / 2 - 4);
-    this.wings.setPosition(this.x, this.y - 36);
+    if (this.projected) {
+      this.flapTimer += delta;
+      if (this.flapTimer >= 170) {
+        this.flapTimer -= 170;
+        this.wingFrame = (this.wingFrame + 1) % 3;
+        this.wings.setTexture(`wings-${this.wingFrame}`);
+      }
+    }
+    this.wings.setPosition(this.x, this.y - 38 - (this.projected && this.wingFrame === 2 ? 3 : 0));
+    if (this.projected) {
+      // Spread on the downstroke, fold on the upstroke: the span sells the flap.
+      const span = this.wingFrame === 2 ? 0.86 : this.wingFrame === 0 ? 1.06 : 1;
+      const tall = this.wingFrame === 2 ? 1.06 : 1;
+      this.wings.setScale(span, tall);
+    } else {
+      this.wings.setScale(1, 1);
+    }
     this.wings.setFlipX(this.facing === -1);
   }
 
