@@ -38,8 +38,8 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 | Movement | walk and jump | **fly**: hold jump to rise, soft gravity when you let go |
 | Time | normal | ×2.5 slower, the avatar keeps 1.55× speed |
 
-There are three hearts, for everyone. The astral bar drains while projected (24/s,
-characters vary) and regenerates slowly (2/s for Iris, after a two-second delay). Empty it and projection locks for
+There are three hearts, for everyone. The astral bar drains while projected (16/s,
+characters vary, about seven seconds with Iris) and regenerates slowly (2/s for Iris, after a two-second delay). Empty it and projection locks for
 a moment. Potions refill it; health potions restore a heart; shards are memory
 fragments that also give a little energy.
 

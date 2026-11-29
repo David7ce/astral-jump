@@ -21,6 +21,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private walkTimer = 0;
   private pose: Pose = 'idle';
   private glow: Phaser.GameObjects.Image;
+  private wings: Phaser.GameObjects.Image;
+  private flap: Phaser.Tweens.Tween;
 
   constructor(scene: Phaser.Scene, x: number, y: number, def: CharacterDef) {
     super(scene, x, y, characterKey(def.id, 'idle'));
@@ -44,6 +46,23 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       .setAlpha(0)
       .setScale(1.1)
       .setDepth(DEPTH.player - 1);
+
+    this.wings = scene.add
+      .image(x, y - 36, 'wings')
+      .setBlendMode(Phaser.BlendModes.SCREEN)
+      .setAlpha(0)
+      .setDepth(DEPTH.player - 1);
+
+    // One slow breath while projected; paused the rest of the time.
+    this.flap = scene.tweens.add({
+      targets: this.wings,
+      scaleY: { from: 0.92, to: 1.05 },
+      duration: 640,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+      paused: true,
+    });
   }
 
   get onGround(): boolean {
@@ -139,6 +158,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.projected = on;
     this.setAlpha(on ? 0.72 : 1);
     this.glow.setAlpha(on ? 0.55 : 0);
+    this.wings.setAlpha(on ? 0.9 : 0);
+    if (on) this.flap.resume();
+    else this.flap.pause();
     if (on) this.setTint(0xa8ecff);
     else this.clearTint();
   }
@@ -162,6 +184,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
     this.glow.setPosition(this.x, this.y - PLAYER.height / 2 - 4);
+    this.wings.setPosition(this.x, this.y - 36);
+    this.wings.setFlipX(this.facing === -1);
   }
 
   kill(): void {
@@ -169,12 +193,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.body.enable = false;
     this.setVisible(false);
     this.glow.setVisible(false);
+    this.wings.setVisible(false);
   }
 
   revive(x: number, y: number): void {
     this.body.enable = true;
     this.setVisible(true);
     this.glow.setVisible(true);
+    this.wings.setVisible(true);
     this.setPosition(x, y);
     this.body.reset(x, y);
     this.setAlpha(this.projected ? 0.72 : 1);

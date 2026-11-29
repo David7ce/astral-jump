@@ -33,7 +33,7 @@ export const ASTRAL = {
   speedBoost: 1.55,
   jumpBoost: 1.12,
   /** Energy per second while projected. */
-  drain: 24,
+  drain: 16,
   /** Energy per second while material, once the cooldown has passed. */
   regen: 2,
   /** Seconds after leaving projection before regeneration starts. */

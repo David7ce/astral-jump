@@ -431,6 +431,43 @@ export function makeProps(scene: Phaser.Scene): void {
     ctx.fillRect(0, 0, 64, 64);
   });
 
+  // The shadow's wings: one arched arm per side with feathers hanging from it,
+  // lit from above. Drawn behind the body while projected; it mirrors with the
+  // character, so a single symmetric texture is enough.
+  makeTexture(scene, 'wings', 48, 24, (pen) => {
+    // Shoulder at x=23, the outer tip of the arm at x=6 (y=4).
+    const armY = (x: number) => 4 + (x - 6) * (8 / 17);
+    for (const dir of [1, -1] as const) {
+      const px = (x: number) => (dir === 1 ? x : 47 - x);
+      // The arm: a 3-unit bone, bright on top and dark underneath.
+      for (let x = 6; x <= 23; x += 1) {
+        const y = Math.round(armY(x));
+        pen.rect(px(x), y, 1, 3, '#a9e3ff');
+        pen.px(px(x), y, '#eaffff');
+        pen.px(px(x), y + 3, '#2f6fb8');
+      }
+      // Feathers: longest in the middle of the arm, scalloped tips.
+      const feathers: Array<[number, number]> = [
+        [5, 6],
+        [9, 10],
+        [12, 12],
+        [15, 11],
+        [18, 9],
+        [21, 6],
+      ];
+      for (const [x, len] of feathers) {
+        const top = Math.round(armY(x)) + 2;
+        for (let j = 0; j < len; j += 1) {
+          const t = j / len;
+          const w = t > 0.82 ? 1 : 2;
+          const lean = j > len * 0.6 ? (x <= 8 ? 0 : -1) : 0;
+          pen.rect(px(x + lean), top + j, w, 1, t > 0.78 ? '#d9f7ff' : '#6cc0ea');
+          pen.px(px(x + lean), top + j, t > 0.78 ? '#f2ffff' : '#a9e3ff');
+        }
+      }
+    }
+  });
+
   // Life: three of these, always.
   makeTexture(scene, 'heart', 7, 6, (pen) => {
     pen.rows(
