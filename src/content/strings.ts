@@ -188,7 +188,7 @@ const EN: Record<keyof typeof ES, string> = {
   'story.thanks':
     'Thanks for playing. Next: more chapters, more allies, and a whole tower to remember.',
 
-  'credits.title': 'CRÉDITOS',
+  'credits.title': 'CREDITS',
   'credits.by': 'A game by David7ce',
   'credits.role.design': 'Design, code and art',
   'credits.role.music': 'Music and sound',
