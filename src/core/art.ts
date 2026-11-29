@@ -438,7 +438,7 @@ export function makeProps(scene: Phaser.Scene): void {
     makeTexture(scene, key, 48, 30, (pen) => {
       // Shoulder at x=23, the outer tip of the arm at x=6 (y=10 at rest).
       const armY = (x: number) => 10 + (x - 6) * (6 / 17) - lift * 3;
-      const feather = (len: number) => Math.round(len * (1 - 0.15 * lift));
+      const feather = (len: number) => Math.round(len * 0.9 * (1 - 0.15 * lift));
       for (const dir of [1, -1] as const) {
         const px = (x: number) => (dir === 1 ? x : 47 - x);
         // The arm: a 3-unit bone, bright on top and dark underneath.

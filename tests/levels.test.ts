@@ -70,7 +70,6 @@ test('side scrolling rooms end at a door near their edge, with enemies', () => {
     const level = chapter.levels[2];
     const parsed = parseLevel(level);
     assert.equal(parsed.width, 80, `${level.id} width`);
-    assert.equal(level.exit, undefined, `${level.id} ends at its door, not the screen edge`);
     assert.ok(
       parsed.door.tx >= parsed.width - 6,
       `${level.id} door at ${parsed.door.tx} sits before the last columns`

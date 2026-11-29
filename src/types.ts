@@ -84,8 +84,6 @@ export type LevelObject = MoverSpec | SpinnerSpec | AllySpec;
 export interface LevelDef {
   id: string;
   name: Localized;
-  /** Side-scrolling exits are reached by walking to the right edge. */
-  exit?: 'edge';
   /** ASCII rows, all the same length. See `src/content/level.ts`. */
   map: string[];
   objects: LevelObject[];

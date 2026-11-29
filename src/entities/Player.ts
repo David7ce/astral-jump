@@ -49,7 +49,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       .setDepth(DEPTH.player - 1);
 
     this.wings = scene.add
-      .image(x, y - 38, 'wings-0')
+      .image(x, y - 32, 'wings-0')
       .setBlendMode(Phaser.BlendModes.SCREEN)
       .setAlpha(0)
       .setDepth(DEPTH.player - 1);
@@ -183,7 +183,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.wings.setTexture(`wings-${this.wingFrame}`);
       }
     }
-    this.wings.setPosition(this.x, this.y - 38 - (this.projected && this.wingFrame === 2 ? 3 : 0));
+    this.wings.setPosition(this.x, this.y - 32 - (this.projected && this.wingFrame === 2 ? 3 : 0));
     if (this.projected) {
       // Spread on the downstroke, fold on the upstroke: the span sells the flap.
       const span = this.wingFrame === 2 ? 0.86 : this.wingFrame === 0 ? 1.06 : 1;

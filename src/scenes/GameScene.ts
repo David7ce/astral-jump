@@ -449,7 +449,7 @@ export class GameScene extends Phaser.Scene {
     this.motes.stop();
 
     this.time.delayedCall(500, () => {
-      this.hud.toast(t(this.lang, this.run.level.exit === 'edge' ? 'toast.edge' : 'toast.level', { name: this.run.level.name[this.lang] }), 'plain');
+      this.hud.toast(t(this.lang, 'toast.level', { name: this.run.level.name[this.lang] }), 'plain');
     });
   }
 
@@ -752,10 +752,6 @@ export class GameScene extends Phaser.Scene {
   }
 
   private checkDoor(): void {
-    if (this.run.level.exit === 'edge') {
-      if (this.player.body.right >= this.worldW - 8 && this.player.onGround) this.finishLevel();
-      return;
-    }
     if (!this.door) return;
     const near =
       Phaser.Math.Distance.Between(this.player.x, this.player.y, this.door.x, this.door.y - 30) <
