@@ -23,9 +23,6 @@ body {
 #game {
   position: fixed;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 #game canvas {
@@ -86,6 +83,33 @@ body {
 .touch__act button.is-down {
   background: rgba(242, 196, 107, 0.25);
   border-color: #f2c46b;
+}
+
+/* The player-name field is a real input, scaled with the canvas by Phaser. */
+.name-input {
+  width: 320px;
+  /* No horizontal padding: browsers report an input's clientWidth without it,
+     and Phaser centres the DOM element by that measurement. */
+  padding: 10px 0;
+  border: 0;
+  outline: 2px solid #3a3358;
+  outline-offset: -2px;
+  background: rgba(13, 11, 26, 0.92);
+  color: var(--cream);
+  font: 18px/1.2 ui-monospace, 'Cascadia Mono', 'Courier New', monospace;
+  letter-spacing: 2px;
+  text-align: center;
+  border-radius: 0;
+}
+
+.name-input::placeholder {
+  color: #6f7f9e;
+  letter-spacing: 1px;
+}
+
+.name-input:focus {
+  outline-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(143, 230, 255, 0.15);
 }
 
 @media (hover: hover) and (pointer: fine) {

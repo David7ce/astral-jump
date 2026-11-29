@@ -6,6 +6,7 @@ import { loadSettings } from './core/save';
 import { BootScene } from './scenes/BootScene';
 import { CreditsScene } from './scenes/CreditsScene';
 import { GameScene } from './scenes/GameScene';
+import { ProfileScene } from './scenes/ProfileScene';
 import { StoryScene } from './scenes/StoryScene';
 import { TitleScene } from './scenes/TitleScene';
 import { WorldMapScene } from './scenes/WorldMapScene';
@@ -19,6 +20,9 @@ const game = new Phaser.Game({
   pixelArt: true,
   roundPixels: true,
   backgroundColor: '#080a1c',
+  // The player-name field is a real <input>, so the browser keyboard (and the
+  // phone keyboard) does the typing instead of the game listening for keys.
+  dom: { createContainer: true },
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -30,7 +34,7 @@ const game = new Phaser.Game({
       debug: false,
     },
   },
-  scene: [BootScene, TitleScene, StoryScene, GameScene, CreditsScene, WorldMapScene],
+  scene: [BootScene, ProfileScene, TitleScene, StoryScene, GameScene, CreditsScene, WorldMapScene],
 });
 
 // Browsers only allow audio after a gesture, so the first one anywhere starts it.

@@ -74,7 +74,7 @@ Code, the procedural pixel art (drawn in code, no image files), the synthesised 
 
 **Download & install instructions** — si además ofreces el `.html` como descarga para jugar sin conexión:
 ```
-Download astral-jump-0.5.0.html and open it in any modern browser (double click). No install, no internet needed. Progress is saved in that browser.
+Download astral-jump-0.5.0.html and open it in any modern browser (double click). No install, no internet needed. Each player name keeps its own save, record and attic in that browser.
 ```
 
 **Community** — `Comments` (lo normal en un jam: los jugadores dejan su opinión ahí).
@@ -111,6 +111,7 @@ Download astral-jump-0.5.0.html and open it in any modern browser (double click)
 - **Arreglo importante para itch:** el build usaba rutas absolutas (`/assets/...`). Itch sirve el juego desde una subcarpeta, así que el zip 0.4.0 se habría quedado **en negro**. Ahora las rutas son relativas y `npm run zip` se niega a empaquetar si vuelven a ser absolutas o si el zip trae rutas con `\`.
 - **Un mundo y una hora por capítulo.** El umbral va del atardecer a la noche sobre una ciudad de torres; las ruedas son una medianoche de latón con engranajes; la torre astral sube sobre un mar de nubes y amanece; el ático tiene aurora y estanterías de nombres. La hora avanza a lo largo de todo el capítulo (al empezar la 1-1 atardece, al acabar la 1-3 es de noche) y una capa de luz tiñe la escena con esa hora; al proyectarte la luz se aclara.
 - **HTML único:** `npm run release` genera el zip y `astral-jump-<versión>.html` con todo dentro.
+- **Jugadores locales:** al abrir el juego pregunta quién juega; cada nombre tiene su partida, su récord y su ático en el navegador (sin cuenta ni servidor, igual en itch que en el HTML único). `P` cambia de jugador desde el título, `F2` lo renombra y `X` dos veces lo borra. La partida antigua se recupera como «Jugador 1» la primera vez.
 - Créditos actualizados con Claude Code / Claude Opus 5.5.
 
 La dificultad de las salas nuevas está comprobada con pruebas automáticas (alturas de salto, enemigos, pociones) y en el navegador, pero no con una partida completa de principio a fin: conviene que la juegues entera una vez antes de publicar.

@@ -15,7 +15,10 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 - `Shift` — astral projection, **held** while you want it; in the astral, **hold jump to fly**
 - Scroll through each room to its door; in the passages 1-3 and 2-3, walk off the right edge to advance.
 - `Esc` — pause and settings (language, mute, restart, title) · `R` — restart the room · `M` — mute
-- `L` — language on the title · `V` — world map · `T` — the attic, once unlocked
+- `L` — language on the title · `V` — world map · `T` — the attic, once unlocked · `P` — players
+- **Players.** The first time you open the game it asks for a name; that name keeps
+  its own run, its own record and its own attic in this browser. `P` on the title
+  switches player or adds another one, without touching the others.
 - The world map groups rooms by chapter. Select an unlocked room with arrows and
   Enter, a controller, or a click. Completing a room unlocks the next one.
   Map replays return to the map and do not overwrite the active saved run.
@@ -59,6 +62,12 @@ Each chapter opens with a story card and closes with one; the flow between level
 is continuous (you walk through the door). Altars are save points: they write the
 run to `localStorage`, and that is where you come back after dying.
 
+Players are local: a name, a save, a record and an attic, one set per player, all
+in the browser. There is no account and no server, so the itch build and the
+single-file build behave exactly the same. The first launch after this existed
+recovers the old single save as the first player (named `Jugador 1`; `F2` on the
+player card renames it).
+
 Every run is on a clock. The HUD counts the time you actually play (the pause menu
 does not), the credits compare it with your best, and the title keeps the record.
 
@@ -90,7 +99,7 @@ src/
   config.ts              tuning in one place (physics, astral, player)
   types.ts               the data model: chapters, levels, characters, save
   content/
-    chapters.ts          the game as data: 3 chapters, 6 ASCII levels, allies, story
+    chapters.ts          the game as data: 3 chapters, 9 ASCII levels, allies, story
     level.ts             ASCII parser + which tiles are solid in each world
     characters.ts        the three bodies (palette + stat multipliers)
     strings.ts           every UI string, ES and EN, side by side
@@ -100,7 +109,8 @@ src/
     events.ts            typed emitter: systems talk without knowing each other
     gamepad.ts           one poller for every pad, edges included
     input.ts             keyboard + pad + gamepad, edges vs held
-    save.ts              localStorage save and settings
+    profiles.ts          local players: the book of names and which one is active
+    save.ts              save and settings, keyed by the active player
     run.ts               progress: chapter, level, shards, checkpoint, clock
     time.ts              m:ss formatting for the HUD, the credits and the title
   systems/
@@ -114,7 +124,8 @@ src/
     engine.ts            Web Audio graph: compressor, generated reverb, SFX
     music.ts             a 16th-note sequencer, one theme per chapter
   scenes/
-    BootScene.ts         builds the textures
+    BootScene.ts         builds the textures and opens the right first card
+    ProfileScene.ts      "who plays?": pick, create, rename or delete a player
     TitleScene.ts        character select, language, continue
     StoryScene.ts        chapter cards and the ending
     CreditsScene.ts      the roll of names, the run summary and the record

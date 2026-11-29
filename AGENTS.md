@@ -31,6 +31,11 @@ own.
   from disk.
 - **Systems do not know the scene.** State machines live in `src/systems/` and
   talk through the typed bus in `src/core/events.ts`; `GameScene` only wires.
+- **Storage goes through `core/save.ts`.** It keys everything by the active local
+  player (`core/profiles.ts`): mute and language belong to the device, the run and
+  the progress belong to the player. Never touch `localStorage` from a scene, and
+  never put player progress in the device settings: that is how a record leaks
+  between players.
 - **Tuning lives in `config.ts`.** A feel change is one number there, not a
   literal in an entity.
 - Input is queued on keydown, not polled: a tap shorter than a frame must count.

@@ -4,7 +4,7 @@ import { t } from '../content/strings';
 import { audio } from '../audio/engine';
 import { music } from '../audio/music';
 import { characterKey } from '../core/art';
-import { loadSave, eraseSave, loadSettings, saveSettings } from '../core/save';
+import { loadSave, eraseSave, loadSettings, saveSettings, activeProfile, hasProfile } from '../core/save';
 import { formatTime } from '../core/time';
 import { Run } from '../core/run';
 import { gamepad } from '../core/gamepad';
@@ -45,6 +45,10 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
+    if (!hasProfile()) {
+      this.scene.start('players');
+      return;
+    }
     audio.start();
     audio.applyMute(loadSettings().mute);
     music.play('menu');
@@ -169,12 +173,23 @@ export class TitleScene extends Phaser.Scene {
         .on('pointerdown', () => this.beginBonus());
     }
 
+    const player = activeProfile();
+    this.add
+      .text(24, 20, t(this.lang, 'title.player', { name: player?.name ?? '' }), {
+        fontFamily: 'monospace',
+        fontSize: '12px',
+        color: '#f2c46b',
+      })
+      .setOrigin(0, 0)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.openPlayers());
+
     if (this.save) {
       const chapter = this.save.chapterIndex + 1;
       this.add
         .text(
           24,
-          20,
+          38,
           t(this.lang, 'title.saved', {
             chapter: `${chapter}`,
             name: CHARACTERS.find((c) => c.id === this.save?.character)?.name ?? '',
@@ -187,7 +202,7 @@ export class TitleScene extends Phaser.Scene {
         )
         .setOrigin(0, 0);
       this.add
-        .text(24, 38, `${t(this.lang, 'title.erase')} · X`, {
+        .text(24, 56, `${t(this.lang, 'title.erase')} · X`, {
           fontFamily: 'monospace',
           fontSize: '11px',
           color: '#7f93b8',
@@ -211,6 +226,7 @@ export class TitleScene extends Phaser.Scene {
     kb?.on('keydown-X', () => this.erase());
     kb?.on('keydown-T', () => this.beginBonus());
     kb?.on('keydown-V', () => this.openMap());
+    kb?.on('keydown-P', () => this.openPlayers());
   }
 
   private button(x: number, y: number, label: string, action: () => void): void {
@@ -333,6 +349,12 @@ export class TitleScene extends Phaser.Scene {
     if (this.starting) return;
     this.starting = true;
     this.scene.start('world-map', { character: CHARACTERS[this.selected].id });
+  }
+
+  private openPlayers(): void {
+    if (this.starting) return;
+    this.starting = true;
+    this.scene.start('players');
   }
 
   private toggleLang(): void {

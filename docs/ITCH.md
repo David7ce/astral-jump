@@ -44,6 +44,9 @@ crawl, the walls stop being walls, and the blue bar starts paying for every seco
   faster) and **Vero** (slow and sturdy, cheaper projection).
 - **A clock and a personal best.** The HUD counts only the time you play; the
   credits compare the run with your best and the title keeps the record.
+- **One player per name.** The game asks who is playing the first time; each name
+  keeps its own save, its own record and its own attic in the browser. No account,
+  no server: it works the same in the itch frame and in the downloaded file.
 - **An attic you have to earn.** Finish a run with all nine shards and the title
   opens a hidden fourth chapter: one room, two new voices and the part of the
   story the tower kept upstairs.
@@ -75,6 +78,9 @@ cobrar cada segundo.
   gasta antes) y **Vero** (lenta y resistente, proyección más barata).
 - **Un reloj y un récord personal.** El HUD cuenta solo el tiempo que juegas; los
   créditos comparan la partida con tu récord y el título lo guarda.
+- **Un jugador por nombre.** La primera vez pregunta quién juega; cada nombre
+  guarda su partida, su récord y su ático en el navegador. Sin cuenta ni servidor:
+  funciona igual dentro de itch y en el archivo descargado.
 - **Un ático que hay que ganarse.** Termina una partida con las nueve esquirlas y
   el título abre un cuarto capítulo oculto: una sala, dos voces nuevas y la parte
   de la historia que la torre guardaba arriba.
@@ -88,7 +94,7 @@ sala y exigido en la última.
 - `←` `→` or `A` `D` — walk · `Space`, `↑` or `W` — jump (hold for height, tap for a short hop)
 - `Shift` — astral projection, held; in the astral, hold jump to fly
 - `Esc` — pause and settings (language, mute, restart, title) · `R` — restart the room · `M` — mute
-- `L` — language on the title · `T` — the attic, once unlocked
+- `L` — language on the title · `T` — the attic, once unlocked · `P` — players
 - **Gamepad:** left stick or D-pad to move, A/✕ jump, B/○ or a trigger to project, Start to pause
 - On a phone the on-screen pad appears: left, right, jump, astral
 
