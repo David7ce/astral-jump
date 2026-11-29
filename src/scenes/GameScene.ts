@@ -76,6 +76,9 @@ export class GameScene extends Phaser.Scene {
 
   private motes!: Phaser.GameObjects.Particles.ParticleEmitter;
   private astralVeil!: Phaser.GameObjects.Rectangle;
+  /** The body left behind while projected, and the thread that ties it. */
+  private ghost: Phaser.GameObjects.Image | null = null;
+  private thread: Phaser.GameObjects.Graphics | null = null;
   private pausePanel: Phaser.GameObjects.Container | null = null;
   private pauseItems: Phaser.GameObjects.Text[] = [];
   private pauseLabels: string[] = [];
@@ -107,6 +110,8 @@ export class GameScene extends Phaser.Scene {
     this.altarArmed = true;
     this.wallTiles = [];
     this.slabTiles = [];
+    this.ghost = null;
+    this.thread = null;
     this.cells.clear();
     this.wallCells.clear();
     this.movers = [];
@@ -555,6 +560,8 @@ export class GameScene extends Phaser.Scene {
     if (body.left < 0) body.position.x = 0;
     if (body.right > this.worldW) body.position.x = this.worldW - body.width;
 
+    if (this.astral.active) this.drawThread();
+
     for (const walker of this.walkers) {
       walker.update((x, y) => this.solidAt(x, y));
       if (!this.astral.active && this.overlapsWalker(walker)) this.hurt(walker.x);
@@ -817,8 +824,87 @@ export class GameScene extends Phaser.Scene {
     }
     for (const walker of this.walkers) walker.setAstral(active);
 
-    if (active) this.motes.start();
-    else this.motes.stop();
+    if (active) {
+      this.motes.start();
+      this.leaveBody();
+    } else {
+      this.motes.stop();
+      this.rejoinBody();
+    }
+  }
+
+  /** The body stays where the projection started, with a thread to the shadow. */
+  private leaveBody(): void {
+    const x = this.player.x;
+    const y = this.player.y;
+    this.ghost?.destroy();
+    this.thread?.destroy();
+
+    this.ghost = this.add
+      .image(x, y, this.player.texture.key)
+      .setOrigin(0.5, 1)
+      .setTint(0x8fe6ff)
+      .setAlpha(0.3)
+      .setFlipX(this.player.flipX)
+      .setDepth(DEPTH.player - 2);
+    this.thread = this.add.graphics().setDepth(DEPTH.player - 2);
+    this.drawThread();
+  }
+
+  private rejoinBody(): void {
+    const ghost = this.ghost;
+    if (ghost) {
+      this.tweens.add({
+        targets: ghost,
+        alpha: 0,
+        duration: 200,
+        onComplete: () => ghost.destroy(),
+      });
+    }
+    this.ghost = null;
+    this.thread?.destroy();
+    this.thread = null;
+
+    // A small arrival: the body lands where the shadow stopped.
+    const spark = this.add
+      .image(this.player.x, this.player.y - 24, 'glow')
+      .setBlendMode(Phaser.BlendModes.SCREEN)
+      .setTint(0xd9f7ff)
+      .setDepth(DEPTH.player + 1)
+      .setScale(0.5);
+    this.tweens.add({
+      targets: spark,
+      alpha: { from: 0.75, to: 0 },
+      scale: 1.5,
+      duration: 280,
+      onComplete: () => spark.destroy(),
+    });
+  }
+
+  private drawThread(): void {
+    const ghost = this.ghost;
+    const thread = this.thread;
+    if (!ghost || !thread) return;
+    const ax = ghost.x;
+    const ay = ghost.y - 26;
+    const bx = this.player.x;
+    const by = this.player.y - 24;
+    const sag = Math.min(26, 6 + Math.abs(bx - ax) * 0.18);
+    const steps = 12;
+
+    thread.clear();
+    thread.lineStyle(1.5, 0xf2c46b, 0.85);
+    thread.beginPath();
+    for (let i = 0; i <= steps; i += 1) {
+      const t = i / steps;
+      const x = ax + (bx - ax) * t;
+      const y = ay + (by - ay) * t + Math.sin(Math.PI * t) * sag;
+      if (i === 0) thread.moveTo(x, y);
+      else thread.lineTo(x, y);
+    }
+    thread.strokePath();
+    thread.fillStyle(0xffe9b8, 0.9);
+    thread.fillCircle(bx, by, 1.6);
   }
 
   // -------------------------------------------------------------------------
