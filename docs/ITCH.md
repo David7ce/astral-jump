@@ -156,7 +156,7 @@ GitHub: `https://github.com/David7ce/astral-jump` · release with the same zip:
 
 ## Screenshots to upload
 
-The nine captures live in `itch-release/images/` (1280×720, English). The
-recommended order is in `itch-release/LEEME.md`: the wall in both worlds, the
-wheels, the astral final stair, the attic, the players card
-(`screenshot-09-players.png`), the title, the story card and the credits.
+Five captures in `itch-release/images/` (1280×720, English), each from a different
+chapter and with no game name in them, in this order: the players card, the
+threshold at dusk, the wheels at midnight, the astral wall of 3-3 and the attic
+at dawn.

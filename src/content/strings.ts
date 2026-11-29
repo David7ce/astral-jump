@@ -23,7 +23,6 @@ const ES = {
   'title.lang': 'IDIOMA',
   'title.player': 'JUGADOR · {name} · P',
 
-  'players.title': 'ASTRAL JUMP',
   'players.who': '¿QUIÉN JUEGA?',
   'players.subtitle': 'Elige un jugador o escribe un nombre nuevo',
   'players.empty': 'Todavía no hay jugadores',
@@ -75,6 +74,7 @@ const ES = {
   'pause.hint': '↑ ↓ elegir · ENTER activar · ESC volver',
 
   'story.chapter': 'CAPÍTULO {n}',
+  'story.chapterEnd': 'FIN DEL CAPÍTULO {n}',
   'story.next': 'CONTINUAR',
   'story.ending': 'FIN DEL PROTOTIPO',
   'story.bonus': 'CAPÍTULO EXTRA',
@@ -82,7 +82,7 @@ const ES = {
   'story.thanks':
     'Gracias por jugar. Lo siguiente: más capítulos, más aliados y una torre entera que recordar.',
 
-  'credits.title': 'ASTRAL JUMP',
+  'credits.title': 'CRÉDITOS',
   'credits.by': 'Un juego de David7ce',
   'credits.role.design': 'Diseño, código y arte',
   'credits.role.music': 'Música y sonido',
@@ -129,7 +129,6 @@ const EN: Record<keyof typeof ES, string> = {
   'title.lang': 'LANGUAGE',
   'title.player': 'PLAYER · {name} · P',
 
-  'players.title': 'ASTRAL JUMP',
   'players.who': "WHO'S PLAYING?",
   'players.subtitle': 'Choose a player or type a new name',
   'players.empty': 'No players yet',
@@ -181,6 +180,7 @@ const EN: Record<keyof typeof ES, string> = {
   'pause.hint': '↑ ↓ choose · ENTER select · ESC back',
 
   'story.chapter': 'CHAPTER {n}',
+  'story.chapterEnd': 'END OF CHAPTER {n}',
   'story.next': 'CONTINUE',
   'story.ending': 'END OF THE PROTOTYPE',
   'story.bonus': 'BONUS CHAPTER',
@@ -188,7 +188,7 @@ const EN: Record<keyof typeof ES, string> = {
   'story.thanks':
     'Thanks for playing. Next: more chapters, more allies, and a whole tower to remember.',
 
-  'credits.title': 'ASTRAL JUMP',
+  'credits.title': 'CRÉDITOS',
   'credits.by': 'A game by David7ce',
   'credits.role.design': 'Design, code and art',
   'credits.role.music': 'Music and sound',

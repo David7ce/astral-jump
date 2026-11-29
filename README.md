@@ -15,7 +15,7 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 - `Shift` — astral projection, **held** while you want it; in the astral, **hold jump to fly**
 - Scroll through each room to its door; in the passages 1-3 and 2-3, walk off the right edge to advance.
 - `Esc` — pause and settings (language, mute, restart, title) · `R` — restart the room · `M` — mute
-- `L` — language on the title · `V` — world map · `T` — the attic, once unlocked · `P` — players
+- `L` — language on the title (the game opens in English) · `V` — world map · `T` — the attic, once unlocked · `P` — players
 - **Players.** The first time you open the game it asks for a name; that name keeps
   its own run, its own record and its own attic in this browser. `P` on the title
   switches player or adds another one, without touching the others.

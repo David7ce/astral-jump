@@ -23,7 +23,7 @@ import type { Lang } from '../types';
 const ROW_W = 640;
 const ROW_H = 50;
 const ROW_STEP = 58;
-const ROW_TOP = 168;
+const ROW_TOP = 146;
 const ROW_ROWS = 4;
 
 interface RowView {
@@ -84,26 +84,17 @@ export class ProfileScene extends Phaser.Scene {
     this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0x05040c, 0.52).setOrigin(0);
 
     this.add
-      .text(VIEW_W / 2, 44, t(this.lang, 'players.title'), {
+      .text(VIEW_W / 2, 70, t(this.lang, 'players.who'), {
         fontFamily: 'monospace',
-        fontSize: '30px',
-        color: '#f2e8d5',
-      })
-      .setOrigin(0.5)
-      .setLetterSpacing(9)
-      .setShadow(3, 3, '#0a0812', 5);
-
-    this.add
-      .text(VIEW_W / 2, 84, t(this.lang, 'players.who'), {
-        fontFamily: 'monospace',
-        fontSize: '26px',
+        fontSize: '32px',
         color: '#8fe6ff',
       })
       .setOrigin(0.5)
-      .setLetterSpacing(4);
+      .setLetterSpacing(6)
+      .setShadow(3, 3, '#0a0812', 5);
 
     this.add
-      .text(VIEW_W / 2, 110, t(this.lang, 'players.subtitle'), {
+      .text(VIEW_W / 2, 104, t(this.lang, 'players.subtitle'), {
         fontFamily: 'monospace',
         fontSize: '13px',
         color: '#b9c4d8',

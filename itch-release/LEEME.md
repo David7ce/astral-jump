@@ -12,7 +12,7 @@ mismo orden que el formulario de itch («Edit game»). Copia y pega cada valor.
 | `description.md` | Título, URL y descripción corta. |
 | `images/cover-630x500.png` | Portada (tamaño recomendado por itch). |
 | `images/cover-1260x1000.png` | La misma portada al doble, por si la quieres más nítida (itch acepta la misma proporción). |
-| `images/screenshot-0*.png` | 8 capturas a 1280×720, en inglés, en el orden de subida recomendado abajo. |
+| `images/screenshot-0*.png` | 5 capturas a 1280×720, en inglés, sin repetir el nombre del juego ni el de un capítulo. |
 | `.cover/` | La fuente de la portada (HTML + fondo), por si hay que regenerarla. No se sube. |
 
 ## Campos del formulario
@@ -50,6 +50,8 @@ Leave your body to walk through walls, slow time and fly, while the blue bar pay
 - *Enable scrollbars*: **no**. *SharedArrayBuffer support*: **no**.
 - Si itch solo ofrece «Click to launch in fullscreen», también funciona, pero el embed en la página se ve mejor en la portada del jam.
 
+El juego arranca **en inglés** aunque el sistema esté en español; en el título, `L` cambia a español y la elección se recuerda por navegador.
+
 **Description** — el texto largo está en `docs/ITCH.md` (inglés y español); para algo breve basta la descripción corta de `description.md`.
 
 **Genre** — `Platformer`
@@ -86,15 +88,11 @@ Download astral-jump-0.5.0.html and open it in any modern browser (double click)
 **Gameplay video or trailer** — opcional; no hay vídeo.
 
 **Screenshots** (en este orden)
-1. `screenshot-03-wall-material.png` — el umbral al atardecer, ante el muro
-2. `screenshot-04-wall-astral.png` — la misma pared, proyectado
-3. `screenshot-05-wheels.png` — medianoche de latón en las ruedas
-4. `screenshot-06-final-stair-astral.png` — volando sobre los pinchos en la 3-3, al alba
-5. `screenshot-08-attic.png` — la aurora del ático
-6. `screenshot-09-players.png` — «Who's playing?»: tres jugadores con su récord y su ático
-7. `screenshot-01-title.png` — título y elección de cuerpo
-8. `screenshot-02-story.png` — tarjeta de historia
-9. `screenshot-07-credits.png` — créditos con tiempo y récord
+1. `screenshot-01-players.png` — «Who's playing?»: tres jugadores con su récord y su ático
+2. `screenshot-02-threshold.png` — el umbral al atardecer, ante el muro
+3. `screenshot-03-wheels.png` — medianoche de latón en las ruedas
+4. `screenshot-04-astral.png` — proyectado, flotando ante el muro de la 3-3
+5. `screenshot-05-attic.png` — la aurora del ático
 
 ## Antes de publicar
 

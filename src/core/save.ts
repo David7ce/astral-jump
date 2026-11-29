@@ -13,7 +13,7 @@ import {
 } from './profiles';
 import type { SaveData, Settings } from '../types';
 
-const DEFAULT_SETTINGS: Settings = { mute: false, language: 'es' };
+const DEFAULT_SETTINGS: Settings = { mute: false, language: 'en' };
 
 /**
  * Settings fields that belong to the player, not to the machine: they travel

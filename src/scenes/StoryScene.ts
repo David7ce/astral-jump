@@ -51,8 +51,8 @@ export class StoryScene extends Phaser.Scene {
     const chapter = CHAPTERS[Math.min(this.chapterIndex, CHAPTERS.length - 1)];
     const isEnding = this.kind === 'ending';
 
-    // Chapter number and name only for the intro/outro cards.
-    if (!isEnding) {
+    // The name belongs to the intro: the outro only marks the chapter closed.
+    if (!isEnding && this.kind === 'story') {
       this.add
         .text(VIEW_W / 2, 128, t(this.lang, chapter.bonus ? 'story.bonus' : 'story.chapter', { n: `${this.chapterIndex + 1}` }), {
           fontFamily: 'monospace',
@@ -79,6 +79,15 @@ export class StoryScene extends Phaser.Scene {
           color: '#98a6c4',
         })
         .setOrigin(0.5);
+    } else if (this.kind === 'outro') {
+      this.add
+        .text(VIEW_W / 2, 128, t(this.lang, 'story.chapterEnd', { n: `${this.chapterIndex + 1}` }), {
+          fontFamily: 'monospace',
+          fontSize: '13px',
+          color: '#f2c46b',
+        })
+        .setOrigin(0.5)
+        .setLetterSpacing(8);
     }
 
     const body = isEnding
@@ -88,7 +97,7 @@ export class StoryScene extends Phaser.Scene {
         : chapter.outro;
 
     const text = lines(this.lang, body);
-    const startY = isEnding ? 180 : 292;
+    const startY = isEnding ? 180 : this.kind === 'outro' ? 240 : 292;
     const gap = 42;
 
     text.forEach((line, index) => {
