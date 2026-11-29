@@ -13,7 +13,7 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 
 - `←` `→` or `A` `D` — walk · `Space`, `↑` or `W` — jump (hold for height, tap for a short hop)
 - `Shift` — astral projection, **held** while you want it; in the astral, **hold jump to fly**
-- Scroll through each room to its door; in the new corridors, walk to the right edge to advance.
+- Scroll through each room to its door; in the passages 1-3 and 2-3, walk off the right edge to advance.
 - `Esc` — pause and settings (language, mute, restart, title) · `R` — restart the room · `M` — mute
 - `L` — language on the title · `V` — world map · `T` — the attic, once unlocked
 - The world map groups rooms by chapter. Select an unlocked room with arrows and
@@ -47,10 +47,11 @@ nudges you to the nearest free tile.
 
 ## Chapters
 
-1. **El umbral** — the wall, the first astral slab, and the broken gallery. *(1-1–1-3)*
-2. **Las ruedas** — spinning wheels, shades, and the corridor of hours. *(2-1–2-3)*
-3. **La torre astral** — vertical climbs, wisps, and the allies who kept a lamp
-   on. *(3-1–3-3)*
+1. **El umbral** — the wall, the first astral slab, and the broken gallery: walls in a row, a slab bridge and a ledge over spikes. *(1-1–1-3)*
+2. **Las ruedas** — spinning wheels, shades, and the corridor of hours: a mover and a wheel over pits, then a slab under a wisp. *(2-1–2-3)*
+3. **La torre astral** — vertical climbs, wisps, the allies who kept a lamp on,
+   and the final passage: a wall to the sky, a stair over spikes, Lumen's
+   farewell and the astral door. *(3-1–3-3)*
 4. **El ático** *(hidden)* — opens from the title after a run ends with all nine
    shards: one room, two voices, and what the tower kept upstairs. *(4-1)*
 
@@ -78,6 +79,8 @@ npm run dev      # http://localhost:5173
 npm test         # level shape, allies, shard count
 npm run build    # tsc --noEmit && vite build -> dist/
 npm run zip      # astral-jump-<version>.zip, index.html at the root, for itch.io
+npm run single   # astral-jump-<version>.html: the whole game in one file
+npm run release  # both, plus the checks (relative paths, forward-slash zip entries)
 ```
 
 ## Structure
@@ -156,8 +159,9 @@ until the first click or key. `M` mutes, and the pause menu toggles it.
 
 There is nothing to license: no images, fonts or audio files. Phaser is MIT. The
 margin comments in `src/core/art.ts` are the art direction; the palettes are the
-style guide. Code, procedural art and synthesised audio were built with OpenCode,
-using DeepSeek V4.1 Flash 1017, gpt-6-luna and claude-sonnet-5.5.
+style guide. Code, procedural art and synthesised audio were built with OpenCode
+and Claude Code, using DeepSeek V4.1 Flash 1017, gpt-6-luna, claude-sonnet-5.5 and
+claude-opus-5.5.
 
 ## Status
 

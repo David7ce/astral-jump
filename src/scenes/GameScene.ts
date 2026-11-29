@@ -574,7 +574,10 @@ export class GameScene extends Phaser.Scene {
 
     if (this.player.y > this.worldH + 90) this.die();
 
-    this.backdrop.update(this.elapsed * 1000, this.backdrop.astralAmount, this.player.x / this.worldW);
+    // The hour runs across the whole chapter: room 1 starts it, the last room ends it.
+    const rooms = this.run.chapter.levels.length;
+    const across = Phaser.Math.Clamp(this.player.x / this.worldW, 0, 1);
+    this.backdrop.update(this.elapsed * 1000, this.backdrop.astralAmount, (this.run.levelIndex + across) / rooms);
   }
 
   private updatePlatforms(dt: number): void {

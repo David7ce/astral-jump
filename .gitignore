@@ -6,3 +6,7 @@ docs/itch-screens/
 test-artifacts/
 .DS_Store
 Thumbs.db
+itch-release/images/
+itch-release/.cover/bg.png
+astral-jump-*.html
+itch-release/*.html

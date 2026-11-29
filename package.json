@@ -1,7 +1,7 @@
 {
   "name": "astral-jump",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.5.0",
   "type": "module",
   "description": "Astral Jump: an astral-projection platformer for Game Off 2026 (theme SHIFT).",
   "scripts": {
@@ -9,7 +9,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "tsx --test tests/*.test.ts",
-    "zip": "npm run build && node tools/package.mjs"
+    "zip": "npm run build && node tools/package.mjs",
+    "single": "npm run build && node tools/single.mjs",
+    "release": "npm run zip && node tools/single.mjs"
   },
   "dependencies": {
     "phaser": "^3.90.0"

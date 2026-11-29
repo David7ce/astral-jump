@@ -65,13 +65,48 @@ test('three main chapters, three levels each, and nine shards', () => {
 });
 
 test('side scrolling rooms have a reachable ground exit and enemies', () => {
-  for (const chapter of CHAPTERS.filter((entry) => !entry.bonus)) {
+  const main = CHAPTERS.filter((entry) => !entry.bonus);
+  main.forEach((chapter, index) => {
     const level = chapter.levels[2];
     const parsed = parseLevel(level);
-    assert.equal(level.exit, 'edge');
-    assert.equal(level.map[16][parsed.width - 1], '#');
-    assert.ok(parsed.spawns.filter((spawn) => spawn.kind === 'walker').length >= 4);
-    assert.ok(parsed.spawns.filter((spawn) => spawn.kind === 'wisp').length >= 3);
+    assert.equal(parsed.width, 80, `${level.id} width`);
+    if (index < main.length - 1) {
+      assert.equal(level.exit, 'edge', `${level.id} exits at the edge`);
+      assert.equal(level.map[16][parsed.width - 1], '#');
+    } else {
+      assert.equal(level.exit, undefined, 'the last passage ends at the astral door');
+    }
+    assert.ok(parsed.spawns.filter((spawn) => spawn.kind === 'walker').length >= 4, `${level.id} walkers`);
+    assert.ok(parsed.spawns.filter((spawn) => spawn.kind === 'wisp').length >= 3, `${level.id} wisps`);
+    assert.ok(parsed.spawns.some((spawn) => spawn.kind === 'potion'), `${level.id} has a potion`);
+  });
+});
+
+test('ledges in the passages sit within one jump of the floor below', () => {
+  // A material jump clears about 3.5 tiles; a ledge 4 rows up needs flight.
+  for (const chapter of CHAPTERS.filter((entry) => !entry.bonus)) {
+    const parsed = parseLevel(chapter.levels[2]);
+    const solid = new Set(
+      parsed.tiles
+        .filter((tile) => tile.kind === 'ground' || tile.kind === 'platform')
+        .map((tile) => `${tile.tx},${tile.ty}`)
+    );
+    const segments: Array<{ x0: number; x1: number; y: number }> = [];
+    for (const tile of parsed.tiles.filter((entry) => entry.kind === 'platform')) {
+      const last = segments[segments.length - 1];
+      if (last && last.y === tile.ty && last.x1 === tile.tx - 1) last.x1 = tile.tx;
+      else segments.push({ x0: tile.tx, x1: tile.tx, y: tile.ty });
+    }
+    for (const segment of segments) {
+      // Some standing surface at most 3 rows lower and 4 columns away.
+      let reachable = false;
+      for (let x = segment.x0 - 4; x <= segment.x1 + 4 && !reachable; x += 1) {
+        for (let y = segment.y + 1; y <= segment.y + 3; y += 1) {
+          if (solid.has(`${x},${y}`) && !solid.has(`${x},${y - 1}`)) reachable = true;
+        }
+      }
+      assert.ok(reachable, `${chapter.levels[2].id}: ledge at ${segment.x0},${segment.y} is out of reach`);
+    }
   }
 });
 

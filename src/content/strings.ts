@@ -74,7 +74,7 @@ const ES = {
   'credits.record.new': '¡Nuevo récord! {time}',
   'credits.attic': 'Ático desbloqueado: pulsa T en el título',
   'credits.ai':
-    'Hecho con OpenCode · DeepSeek V4.1 Flash 1017 · GPT-6 Luna · Claude Sonnet 5.5',
+    'Hecho con OpenCode y Claude Code · DeepSeek V4.1 Flash · GPT-6 Luna · Claude Sonnet 5.5 · Claude Opus 5.5',
   'credits.back': 'ESPACIO o ENTER para volver',
 
   'dialogue.more': 'ESPACIO / clic para seguir',
@@ -159,7 +159,7 @@ const EN: Record<keyof typeof ES, string> = {
   'credits.record.new': 'New best! {time}',
   'credits.attic': 'Attic unlocked: press T on the title',
   'credits.ai':
-    'Made with OpenCode · DeepSeek V4.1 Flash 1017 · GPT-6 Luna · Claude Sonnet 5.5',
+    'Made with OpenCode and Claude Code · DeepSeek V4.1 Flash · GPT-6 Luna · Claude Sonnet 5.5 · Claude Opus 5.5',
   'credits.back': 'SPACE or ENTER to return',
 
   'dialogue.more': 'SPACE / click to continue',
