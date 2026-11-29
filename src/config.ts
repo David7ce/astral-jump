@@ -35,9 +35,9 @@ export const ASTRAL = {
   /** Energy per second while projected. */
   drain: 24,
   /** Energy per second while material, once the cooldown has passed. */
-  regen: 18,
+  regen: 2,
   /** Seconds after leaving projection before regeneration starts. */
-  regenDelay: 0.9,
+  regenDelay: 2,
   /** Seconds locked out after the bar empties on its own. */
   burnoutMs: 1600,
   /** Shards restore a little energy the moment they are touched. */
@@ -55,7 +55,7 @@ export const PLAYER = {
   width: 20,
   height: 44,
   /** Invulnerability after a hit, in milliseconds. */
-  hurtMs: 1100,
+  hurtMs: 750,
   knockback: 260,
   knockLift: 300,
 } as const;

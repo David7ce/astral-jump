@@ -4,6 +4,10 @@ Draft copy for the Game Off 2026 submission. The owner pastes it into the itch
 project and uploads `astral-jump-<version>.zip`; nothing here is published by an
 agent.
 
+**Version note:** this draft describes the current development version with nine
+main rooms. The published v0.4.0 build has six; do not use the nine-room wording
+for that release.
+
 ## Title
 
 Astral Jump
@@ -33,7 +37,7 @@ crawl, the walls stop being walls, and the blue bar starts paying for every seco
 - **Coming back has a rule.** The projection holds until your feet are on ground
   that exists in both worlds: not inside a wall, not in mid-air, not on a slab
   only the astral can touch.
-- **Six rooms in three chapters**, a story card at every door and an altar that
+- **Nine rooms in three chapters**, side-scrolling corridors and an altar that
   saves the run; shards are memory fragments that give a little energy back.
 - **Three bodies:** **Iris** (balanced), **Nao** (fast and light, the bar drains
   faster) and **Vero** (slow and sturdy, cheaper projection).
@@ -64,7 +68,7 @@ cobrar cada segundo.
 - **Volver tiene su regla.** La proyección se mantiene hasta que los pies pisan
   suelo que existe en los dos mundos: ni dentro de un muro, ni en el aire, ni sobre
   una losa que solo el astral toca.
-- **Seis salas en tres capítulos**, una tarjeta de historia en cada puerta y un
+- **Nueve salas en tres capítulos**, corredores de desplazamiento lateral y un
   altar que guarda la partida; las esquirlas son recuerdos que devuelven energía.
 - **Tres cuerpos:** **Iris** (equilibrada), **Nao** (rápida y ligera, la barra se
   gasta antes) y **Vero** (lenta y resistente, proyección más barata).

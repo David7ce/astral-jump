@@ -118,9 +118,11 @@ export class Backdrop {
   private readonly haze: Phaser.GameObjects.Image;
   private active = false;
   private readonly scene: Phaser.Scene;
+  private readonly chapterIndex: number;
 
-  constructor(scene: Phaser.Scene, worldHeight: number) {
+  constructor(scene: Phaser.Scene, worldHeight: number, chapterIndex = 0) {
     this.scene = scene;
+    this.chapterIndex = chapterIndex;
     ensureBackdropTextures(scene);
 
     const bottom = worldHeight - VIEW_H;
@@ -184,10 +186,21 @@ export class Backdrop {
   }
 
   /** Slow drift, so the astral veil never looks like a static tint. */
-  update(time: number, astralAmount: number): void {
+  update(time: number, astralAmount: number, progress = 0): void {
     this.haze.x = VIEW_W / 2 + Math.sin(time / 4200) * 90;
     this.haze.y = VIEW_H / 2 + Math.cos(time / 3100) * 30;
     this.haze.alpha = astralAmount * 0.45;
+    const palettes = [[255, 242, 255], [220, 208, 255], [175, 210, 255], [255, 213, 180]];
+    const target = palettes[Math.min(this.chapterIndex, palettes.length - 1)];
+    const p = Phaser.Math.Clamp(progress, 0, 1) * 0.45 + 0.55;
+    const tint = Phaser.Display.Color.GetColor(
+      Math.round(255 + (target[0] - 255) * p),
+      Math.round(255 + (target[1] - 255) * p),
+      Math.round(255 + (target[2] - 255) * p)
+    );
+    this.material.setTint(tint);
+    this.far.setTint(tint);
+    this.near.setTint(tint);
   }
 
   get astralAmount(): number {

@@ -107,6 +107,10 @@ export class TitleScene extends Phaser.Scene {
 
     CHARACTERS.forEach((character, index) => this.buildCard(character, index));
 
+    this.add.text(24, 76, this.lang === 'es' ? 'MAPA DEL MUNDO · V / START' : 'WORLD MAP · V / START', {
+      fontFamily: 'monospace', fontSize: '13px', color: '#8fe6ff',
+    }).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.openMap());
+
     const buttonsY = 480;
     const withSave = this.save !== null;
     const newX = withSave ? VIEW_W / 2 - 150 : VIEW_W / 2;
@@ -206,6 +210,7 @@ export class TitleScene extends Phaser.Scene {
     kb?.on('keydown-M', () => this.toggleMute());
     kb?.on('keydown-X', () => this.erase());
     kb?.on('keydown-T', () => this.beginBonus());
+    kb?.on('keydown-V', () => this.openMap());
   }
 
   private button(x: number, y: number, label: string, action: () => void): void {
@@ -324,6 +329,12 @@ export class TitleScene extends Phaser.Scene {
     this.scene.start('story', { run, kind: 'story', chapterIndex: run.chapterIndex });
   }
 
+  private openMap(): void {
+    if (this.starting) return;
+    this.starting = true;
+    this.scene.start('world-map', { character: CHARACTERS[this.selected].id });
+  }
+
   private toggleLang(): void {
     this.lang = this.lang === 'es' ? 'en' : 'es';
     saveSettings({ ...loadSettings(), language: this.lang });
@@ -346,6 +357,7 @@ export class TitleScene extends Phaser.Scene {
     const pressed = gamepad.pressed;
     if (pressed.left) this.step(-1);
     if (pressed.right) this.step(1);
+    if (pressed.pause) { this.openMap(); return; }
     if (pressed.jump || pressed.astral) this.begin(false);
   }
 }

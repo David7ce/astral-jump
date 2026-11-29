@@ -423,6 +423,38 @@ export const CHAPTERS: readonly ChapterDef[] = [
   },
 ];
 
+/**
+ * Side-scrolling corridors extend each main chapter without moving the original
+ * rooms: existing saved chapter/level indices and shard coordinates stay valid.
+ */
+function corridor(id: string, title: Localized, variant: number): LevelDef {
+  const width = 80;
+  const rows = Array.from({ length: 20 }, () => Array<string>(width).fill('.'));
+  const put = (x: number, y: number, value: string): void => { rows[y][x] = value; };
+  for (let y = 16; y < 20; y += 1) rows[y].fill('#');
+  put(2, 15, 'P');
+  put(6, 15, 'S');
+  put(76, 15, 'D');
+  for (const x of [13, 31, 49, 67]) put(x, 15, 'e');
+  for (const x of [23, 43, 61]) put(x, 12 - variant % 2, 'w');
+  for (const x of [26, 55]) {
+    put(x, 15, '^');
+    put(x + 1, 15, '^');
+  }
+  for (const x of [19, 39, 59]) put(x, 15, 'p');
+  for (let x = 20; x < 27; x += 1) put(x, 13, '=');
+  for (let x = 45; x < 52; x += 1) put(x, 12, '=');
+  for (let y = 12; y <= 15; y += 1) {
+    put(34 + variant * 2, y, 'W');
+    put(35 + variant * 2, y, 'W');
+  }
+  return { id, name: title, map: rows.map((row) => row.join('')), objects: [], exit: 'edge' };
+}
+
+CHAPTERS[0].levels.push(corridor('1-3', name('La galería rota', 'The broken gallery'), 0));
+CHAPTERS[1].levels.push(corridor('2-3', name('El corredor de las horas', 'The corridor of hours'), 1));
+CHAPTERS[2].levels.push(corridor('3-3', name('El último tránsito', 'The final passage'), 2));
+
 export const ENDING = {
   es: [
     'La torre vuelve a dar la hora.',

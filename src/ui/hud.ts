@@ -83,21 +83,23 @@ export class Hud {
       .setAlpha(0.85);
 
     this.shardText = scene.add
-      .text(BAR_X, VIEW_H - 30, '', {
+      .text(VIEW_W - BAR_X, 46, '', {
         fontFamily: 'monospace',
         fontSize: '13px',
         color: AMBER,
       })
+      .setOrigin(1, 0)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud)
       .setShadow(2, 2, '#000000', 2);
 
     this.timeText = scene.add
-      .text(BAR_X + 204, VIEW_H - 30, '', {
+      .text(VIEW_W - BAR_X, 66, '', {
         fontFamily: 'monospace',
         fontSize: '13px',
         color: CREAM,
       })
+      .setOrigin(1, 0)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud)
       .setAlpha(0.85)
@@ -144,7 +146,7 @@ export class Hud {
     const second = Math.floor(ms / 1000);
     if (second === this.shownSecond) return;
     this.shownSecond = second;
-    this.timeText.setText(formatTime(ms));
+    this.timeText.setText(t(this.lang, 'hud.time', { time: formatTime(ms) }));
   }
 
   setHp(hp: number, max: number): void {

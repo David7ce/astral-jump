@@ -84,6 +84,8 @@ export type LevelObject = MoverSpec | SpinnerSpec | AllySpec;
 export interface LevelDef {
   id: string;
   name: Localized;
+  /** Side-scrolling exits are reached by walking to the right edge. */
+  exit?: 'edge';
   /** ASCII rows, all the same length. See `src/content/level.ts`. */
   map: string[];
   objects: LevelObject[];
@@ -132,6 +134,10 @@ export interface Settings {
   bestTimeMs?: number;
   /** True once the run ended with all nine shards: the attic opens on the title. */
   bonusUnlocked?: boolean;
+  /** Permanent map progress, independent from the active run. */
+  completedLevels?: string[];
+  unlockedLevels?: string[];
+  collectedShards?: string[];
 }
 
 export type Lang = 'es' | 'en';

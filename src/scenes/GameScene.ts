@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ASTRAL, DEPTH, TILE, VIEW_H, VIEW_W } from '../config';
+import { ASTRAL, DEPTH, PLAYER, TILE, VIEW_H, VIEW_W } from '../config';
 import { lines, t } from '../content/strings';
 import { totalShards } from '../content/chapters';
 import { parseLevel, type ParsedLevel, type TileKind } from '../content/level';
@@ -7,6 +7,7 @@ import { Emitter, type Bus, type GameEvents } from '../core/events';
 import { Input } from '../core/input';
 import { gamepad } from '../core/gamepad';
 import { loadSettings, saveSettings, writeSave } from '../core/save';
+import { completeLevel } from '../core/progress';
 import type { Run } from '../core/run';
 import { audio } from '../audio/engine';
 import { music } from '../audio/music';
@@ -132,7 +133,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, this.worldW, this.worldH);
     this.physics.world.setBounds(0, 0, this.worldW, this.worldH);
 
-    this.backdrop = new Backdrop(this, this.worldH);
+    this.backdrop = new Backdrop(this, this.worldH, this.run.chapterIndex);
     this.buildTiles();
     this.buildObjects();
     this.buildSpawns(data.respawn === true);
@@ -412,7 +413,7 @@ export class GameScene extends Phaser.Scene {
         n: `${this.run.chapterIndex + 1}`,
         name: this.run.chapter.name[this.lang],
       }),
-      this.run.level.name[this.lang]
+      `${this.run.level.id} · ${this.run.level.name[this.lang]}`
     );
     this.hud.setShards(this.run.shards.size);
     this.hud.setTime(this.run.timeMs);
@@ -443,7 +444,7 @@ export class GameScene extends Phaser.Scene {
     this.motes.stop();
 
     this.time.delayedCall(500, () => {
-      this.hud.toast(t(this.lang, 'toast.level', { name: this.run.level.name[this.lang] }), 'plain');
+      this.hud.toast(t(this.lang, this.run.level.exit === 'edge' ? 'toast.edge' : 'toast.level', { name: this.run.level.name[this.lang] }), 'plain');
     });
   }
 
@@ -573,7 +574,7 @@ export class GameScene extends Phaser.Scene {
 
     if (this.player.y > this.worldH + 90) this.die();
 
-    this.backdrop.update(this.elapsed * 1000, this.backdrop.astralAmount);
+    this.backdrop.update(this.elapsed * 1000, this.backdrop.astralAmount, this.player.x / this.worldW);
   }
 
   private updatePlatforms(dt: number): void {
@@ -691,6 +692,8 @@ export class GameScene extends Phaser.Scene {
 
       if (pickup.kind === 'shard') {
         this.run.shards.add(pickup.id);
+        const settings = loadSettings();
+        saveSettings({ ...settings, collectedShards: [...new Set([...(settings.collectedShards ?? []), pickup.id])] });
         this.vitals.refillEnergy(ASTRAL.shardEnergy);
         audio.sfx('shard');
         this.bus.emit('shard:taken', { id: pickup.id, total: this.run.shards.size });
@@ -732,13 +735,17 @@ export class GameScene extends Phaser.Scene {
     };
     this.run.hp = this.vitals.hp;
     this.run.energy = this.vitals.energy;
-    writeSave(this.run.toSave());
+    if (!this.run.replay) writeSave(this.run.toSave());
     audio.sfx('save');
     this.bus.emit('checkpoint:saved', { label: this.run.level.id });
     this.cameras.main.flash(180, 255, 200, 120, false);
   }
 
   private checkDoor(): void {
+    if (this.run.level.exit === 'edge') {
+      if (this.player.body.right >= this.worldW - 8 && this.player.onGround) this.finishLevel();
+      return;
+    }
     if (!this.door) return;
     const near =
       Phaser.Math.Distance.Between(this.player.x, this.player.y, this.door.x, this.door.y - 30) <
@@ -817,7 +824,7 @@ export class GameScene extends Phaser.Scene {
 
   private hurt(fromX: number): void {
     if (this.invuln > 0 || this.dead || this.finishing) return;
-    this.invuln = 1.05;
+    this.invuln = PLAYER.hurtMs / 1000;
     this.astral.forceExit('hurt');
     const died = this.vitals.hurt(1);
     audio.sfx('hurt');
@@ -851,12 +858,24 @@ export class GameScene extends Phaser.Scene {
     if (this.finishing) return;
     this.finishing = true;
     this.astral.forceExit('level');
+    this.run.hp = this.vitals.hp;
+    this.run.energy = this.vitals.energy;
+    saveSettings(completeLevel(loadSettings(), this.run.chapterIndex, this.run.levelIndex));
+    if (this.run.replay && this.run.shards.size >= totalShards()) {
+      saveSettings({ ...loadSettings(), bonusUnlocked: true });
+    }
     audio.sfx('door');
     this.player.body.setVelocity(0, 0);
     this.cameras.main.fadeOut(520, 255, 240, 200);
     this.time.delayedCall(560, () => {
+      if (this.run.replay) {
+        this.scene.start('world-map', { character: this.run.character.id, selectedId: this.run.level.id });
+        return;
+      }
       if (!this.run.isLastLevelOfChapter) {
         this.run.levelIndex += 1;
+        this.run.checkpoint = null;
+        if (!this.run.replay) writeSave(this.run.toSave());
         this.scene.restart({ run: this.run });
       } else {
         this.scene.start('story', {
@@ -897,7 +916,7 @@ export class GameScene extends Phaser.Scene {
         n: `${this.run.chapterIndex + 1}`,
         name: this.run.chapter.name[this.lang],
       }),
-      this.run.level.name[this.lang]
+      `${this.run.level.id} · ${this.run.level.name[this.lang]}`
     );
     this.hud.setShards(this.run.shards.size);
     this.hud.setTime(this.run.timeMs);

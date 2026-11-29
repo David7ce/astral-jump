@@ -41,7 +41,7 @@ export class CreditsScene extends Phaser.Scene {
 
     const time = Math.round(this.run?.timeMs ?? 0);
     // The attic is a victory lap: it never competes for the main record.
-    if (!this.run?.isBonus && time > 0 && (this.bestMs === 0 || time < this.bestMs)) {
+    if (!this.run?.isBonus && !this.run?.replay && time > 0 && (this.bestMs === 0 || time < this.bestMs)) {
       this.newRecord = this.bestMs > 0;
       this.bestMs = time;
       saveSettings({ ...settings, bestTimeMs: time });

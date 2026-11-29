@@ -13,8 +13,12 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 
 - `←` `→` or `A` `D` — walk · `Space`, `↑` or `W` — jump (hold for height, tap for a short hop)
 - `Shift` — astral projection, **held** while you want it; in the astral, **hold jump to fly**
+- Scroll through each room to its door; in the new corridors, walk to the right edge to advance.
 - `Esc` — pause and settings (language, mute, restart, title) · `R` — restart the room · `M` — mute
-- `L` — language on the title · `T` — the attic, once unlocked
+- `L` — language on the title · `V` — world map · `T` — the attic, once unlocked
+- The world map groups rooms by chapter. Select an unlocked room with arrows and
+  Enter, a controller, or a click. Completing a room unlocks the next one.
+  Map replays return to the map and do not overwrite the active saved run.
 - **Gamepad**: left stick or D-pad to move, A/✕ jump, B/○ or a trigger to project, Start to pause; the same buttons move through the menus.
 - On a phone the on-screen pad appears: left, right, jump, astral.
 
@@ -32,7 +36,7 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 | Time | normal | ×2.5 slower, the avatar keeps 1.55× speed |
 
 There are three hearts, for everyone. The astral bar drains while projected (24/s,
-characters vary) and refills after a short delay. Empty it and projection locks for
+characters vary) and regenerates slowly (2/s for Iris, after a two-second delay). Empty it and projection locks for
 a moment. Potions refill it; health potions restore a heart; shards are memory
 fragments that also give a little energy.
 
@@ -43,10 +47,10 @@ nudges you to the nearest free tile.
 
 ## Chapters
 
-1. **El umbral** — the wall, the first astral slab, the first spikes. *(1-1, 1-2)*
-2. **Las ruedas** — spinning wheels over the void, shades, potions. *(2-1, 2-2)*
+1. **El umbral** — the wall, the first astral slab, and the broken gallery. *(1-1–1-3)*
+2. **Las ruedas** — spinning wheels, shades, and the corridor of hours. *(2-1–2-3)*
 3. **La torre astral** — vertical climbs, wisps, and the allies who kept a lamp
-   on. *(3-1, 3-2)*
+   on. *(3-1–3-3)*
 4. **El ático** *(hidden)* — opens from the title after a run ends with all nine
    shards: one room, two voices, and what the tower kept upstairs. *(4-1)*
 
@@ -157,7 +161,7 @@ using DeepSeek V4.1 Flash 1017, gpt-6-luna and claude-sonnet-5.5.
 
 ## Status
 
-Playable prototype, end to end: title → character → six rooms → three story
+Playable prototype, end to end: title → character → nine rooms → three story
 cards → ending → credits. The mechanics were checked in a browser (movement, jump,
 flight, wall phasing, the bar burning out, death and respawn, shards, the mover
 carry, the wheels, dialogue, doors, pause and settings, the clock and the record,

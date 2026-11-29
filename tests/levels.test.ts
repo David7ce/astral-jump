@@ -57,11 +57,22 @@ test('both worlds keep a floor: ground is solid in each, walls only in one', () 
   assert.ok(!MATERIAL_SOLID.has('astral') && ASTRAL_SOLID.has('astral'));
 });
 
-test('three main chapters, two levels each, and nine shards', () => {
+test('three main chapters, three levels each, and nine shards', () => {
   const main = CHAPTERS.filter((chapter) => !chapter.bonus);
   assert.equal(main.length, 3);
-  for (const chapter of main) assert.equal(chapter.levels.length, 2);
+  for (const chapter of main) assert.equal(chapter.levels.length, 3);
   assert.equal(totalShards(), 9);
+});
+
+test('side scrolling rooms have a reachable ground exit and enemies', () => {
+  for (const chapter of CHAPTERS.filter((entry) => !entry.bonus)) {
+    const level = chapter.levels[2];
+    const parsed = parseLevel(level);
+    assert.equal(level.exit, 'edge');
+    assert.equal(level.map[16][parsed.width - 1], '#');
+    assert.ok(parsed.spawns.filter((spawn) => spawn.kind === 'walker').length >= 4);
+    assert.ok(parsed.spawns.filter((spawn) => spawn.kind === 'wisp').length >= 3);
+  }
 });
 
 test('the attic is one bonus room outside the main run', () => {

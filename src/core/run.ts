@@ -26,6 +26,8 @@ export class Run {
   checkpoint: Checkpoint | null = null;
   /** Milliseconds actually played, across levels and deaths. Pauses do not count. */
   timeMs = 0;
+  /** Map replays must not replace or erase the active saved run. */
+  replay = false;
 
   constructor(characterId: string, save?: SaveData | null) {
     this.character = characterById(characterId);

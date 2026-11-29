@@ -8,7 +8,7 @@ import { TILE } from '../config';
 export class Walker {
   readonly sprite: Phaser.Physics.Arcade.Sprite;
   private direction = 1;
-  private readonly speed = 58;
+  private readonly speed = 78;
 
   constructor(scene: Phaser.Scene, x: number, y: number, direction = 1) {
     this.sprite = scene.physics.add.sprite(x, y, 'walker').setOrigin(0.5, 1);
