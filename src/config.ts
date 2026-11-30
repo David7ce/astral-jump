@@ -45,6 +45,10 @@ export const ASTRAL = {
   /** Potion sizes. */
   potionEnergy: 45,
   potionHealth: 1,
+  /** Astral jump: tiles ahead, energy it costs, and seconds between two. */
+  blinkTiles: 5,
+  blinkCost: 12,
+  blinkWait: 0.3,
   /** Flight: holding jump while projected rises at flySpeed. */
   flySpeed: 215,
   /** Fraction of gravity that still applies while projected (0 = none). */

@@ -189,7 +189,7 @@ export class StoryScene extends Phaser.Scene {
     this.ready = false;
     const run = this.run;
     if (this.kind === 'ending') {
-      if (!run.replay) eraseSave();
+      if (run.persists) eraseSave();
       const settings = loadSettings();
       const unlocked = this.run.shards.size >= totalShards() && !settings.bonusUnlocked;
       if (unlocked) saveSettings({ ...settings, bonusUnlocked: true });
@@ -208,7 +208,7 @@ export class StoryScene extends Phaser.Scene {
     }
 
     // Chapter intro: the altar at the start of every chapter is free.
-    if (!run.replay) writeSave(run.toSave());
+    if (run.persists) writeSave(run.toSave());
     this.scene.start('game', { run });
   }
 

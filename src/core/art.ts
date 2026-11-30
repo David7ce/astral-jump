@@ -444,50 +444,6 @@ export function makeProps(scene: Phaser.Scene): void {
     ctx.fillRect(0, 0, 64, 64);
   });
 
-  // The astral's wings: one arched arm per side with feathers hanging from it,
-  // lit from above. Three frames (down, mid, raised) give the flap; the texture
-  // is symmetric, so a single image is enough and it mirrors with the character.
-  const wingFrame = (key: string, lift: number) => {
-    makeTexture(scene, key, 48, 30, (pen) => {
-      // Shoulder at x=23, the outer tip of the arm at x=6 (y=10 at rest).
-      const armY = (x: number) => 10 + (x - 6) * (6 / 17) - lift * 3;
-      const feather = (len: number) => Math.round(len * 0.9 * (1 - 0.15 * lift));
-      for (const dir of [1, -1] as const) {
-        const px = (x: number) => (dir === 1 ? x : 47 - x);
-        // The arm: a 3-unit bone, bright on top and dark underneath.
-        for (let x = 6; x <= 23; x += 1) {
-          const y = Math.round(armY(x));
-          pen.rect(px(x), y, 1, 3, '#a9e3ff');
-          pen.px(px(x), y, '#eaffff');
-          pen.px(px(x), y + 3, '#2f6fb8');
-        }
-        // Feathers: longest in the middle of the arm, scalloped tips.
-        const feathers: Array<[number, number]> = [
-          [5, 6],
-          [9, 10],
-          [12, 12],
-          [15, 11],
-          [18, 9],
-          [21, 6],
-        ];
-        for (const [x, raw] of feathers) {
-          const len = feather(raw);
-          const top = Math.round(armY(x)) + 2;
-          for (let j = 0; j < len; j += 1) {
-            const t = j / len;
-            const w = t > 0.82 ? 1 : 2;
-            const lean = j > len * 0.6 ? (x <= 8 ? 0 : -1) : 0;
-            pen.rect(px(x + lean), top + j, w, 1, t > 0.78 ? '#d9f7ff' : '#6cc0ea');
-            pen.px(px(x + lean), top + j, t > 0.78 ? '#f2ffff' : '#a9e3ff');
-          }
-        }
-      }
-    });
-  };
-  wingFrame('wings-0', 0);
-  wingFrame('wings-1', 1);
-  wingFrame('wings-2', 2);
-
   // Life: three of these, always.
   makeTexture(scene, 'heart', 7, 6, (pen) => {
     pen.rows(
@@ -608,5 +564,33 @@ export function buildCharacterTextures(
       drawHero(pen, palette, pose)
     );
   }
+  makeAstralTexture(scene, id, out.idle);
   return out;
+}
+
+export function astralKey(id: string): string {
+  return `astral-${id}`;
+}
+
+/**
+ * The astral body: the same person from the waist up, dissolving into a tail of
+ * light. No legs, so there is nothing to walk with and nothing to flap.
+ */
+function makeAstralTexture(scene: Phaser.Scene, id: string, idle: string): void {
+  const w = HERO_W * UNIT;
+  const h = HERO_H * UNIT;
+  makeRawTexture(scene, astralKey(id), w, h + 16, (ctx) => {
+    const source = scene.textures.get(idle).getSourceImage() as HTMLCanvasElement;
+    ctx.drawImage(source, 0, 0, w, 34, 0, 0, w, 34);
+    const tail = ctx.createLinearGradient(0, 26, 0, h + 16);
+    tail.addColorStop(0, 'rgba(168,236,255,0.75)');
+    tail.addColorStop(1, 'rgba(120,190,255,0)');
+    ctx.fillStyle = tail;
+    ctx.beginPath();
+    ctx.moveTo(8, 28);
+    ctx.quadraticCurveTo(8, 48, w / 2 - 2, h + 16);
+    ctx.quadraticCurveTo(w - 8, 48, w - 8, 28);
+    ctx.closePath();
+    ctx.fill();
+  });
 }

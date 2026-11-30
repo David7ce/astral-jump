@@ -81,6 +81,11 @@ export class Run {
     return 'end';
   }
 
+  /** Replays and the attic are outside the run: they never touch its save. */
+  get persists(): boolean {
+    return !this.replay && !this.isBonus;
+  }
+
   get isBonus(): boolean {
     return this.chapter.bonus === true;
   }

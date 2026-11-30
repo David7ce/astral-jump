@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { ASTRAL, DEPTH, PHYSICS, PLAYER } from '../config';
 import type { CharacterDef } from '../types';
-import { characterKey, type Pose } from '../core/art';
+import { astralKey, characterKey, type Pose } from '../core/art';
+import { leanFor } from '../systems/glide';
 
 /**
  * The body. One class, three characters; the stats only change numbers.
@@ -21,9 +22,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private walkTimer = 0;
   private pose: Pose = 'idle';
   private glow: Phaser.GameObjects.Image;
-  private wings: Phaser.GameObjects.Image;
-  private wingFrame = 0;
-  private flapTimer = 0;
+  /** What is seen while projected; the sprite underneath keeps the physics. */
+  private spirit: Phaser.GameObjects.Image;
+  private echoes: Phaser.GameObjects.Image[] = [];
+  private trail: Array<{ x: number; y: number; angle: number }> = [];
+  private trailTimer = 0;
+  private drift = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, def: CharacterDef) {
     super(scene, x, y, characterKey(def.id, 'idle'));
@@ -48,11 +52,17 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       .setScale(1.1)
       .setDepth(DEPTH.player - 1);
 
-    this.wings = scene.add
-      .image(x, y - 32, 'wings-0')
-      .setBlendMode(Phaser.BlendModes.SCREEN)
-      .setAlpha(0)
-      .setDepth(DEPTH.player - 1);
+    const ghostly = (alpha: number) =>
+      scene.add
+        .image(x, y - 24, astralKey(def.id))
+        .setTint(0xc4f1ff)
+        .setAlpha(alpha)
+        .setVisible(false)
+        .setDepth(DEPTH.player);
+    this.echoes = [0.28, 0.17, 0.08].map((alpha) =>
+      ghostly(alpha).setBlendMode(Phaser.BlendModes.SCREEN).setDepth(DEPTH.player - 1)
+    );
+    this.spirit = ghostly(0.85);
   }
 
   get onGround(): boolean {
@@ -146,14 +156,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   setProjected(on: boolean): void {
     this.projected = on;
-    this.setAlpha(on ? 0.72 : 1);
-    this.glow.setAlpha(on ? 0.55 : 0);
-    this.wings.setAlpha(on ? 0.9 : 0);
-    this.wingFrame = 0;
-    this.flapTimer = 0;
-    this.wings.setTexture('wings-0');
-    if (on) this.setTint(0xa8ecff);
-    else this.clearTint();
+    this.glow.setAlpha(on ? 0.45 : 0);
+    this.setAlpha(1);
+    this.setVisible(!on);
+    this.spirit.setVisible(on).setAngle(0);
+    for (const echo of this.echoes) echo.setVisible(false);
+    this.trail = [];
+    this.trailTimer = 0;
   }
 
   /** Displacement of the platform under the feet, applied by the scene. */
@@ -175,24 +184,30 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
     this.glow.setPosition(this.x, this.y - PLAYER.height / 2 - 4);
-    if (this.projected) {
-      this.flapTimer += delta;
-      if (this.flapTimer >= 170) {
-        this.flapTimer -= 170;
-        this.wingFrame = (this.wingFrame + 1) % 3;
-        this.wings.setTexture(`wings-${this.wingFrame}`);
-      }
+    if (this.projected) this.glide(delta);
+  }
+
+  /** Calm flight: lean into the movement, breathe while still, leave a wake. */
+  private glide(delta: number): void {
+    this.drift += delta;
+    const ease = 1 - Math.exp(-delta / 130);
+    const target = leanFor(this.body.velocity.x, this.onGround);
+    this.spirit.angle += (target - this.spirit.angle) * ease;
+    this.spirit
+      .setPosition(this.x, this.y - 30 + Math.sin(this.drift / 520) * 3)
+      .setFlipX(this.facing === -1);
+
+    this.trailTimer += delta;
+    if (this.trailTimer >= 45) {
+      this.trailTimer = 0;
+      this.trail.unshift({ x: this.spirit.x, y: this.spirit.y, angle: this.spirit.angle });
+      this.trail.length = Math.min(this.trail.length, 7);
     }
-    this.wings.setPosition(this.x, this.y - 32 - (this.projected && this.wingFrame === 2 ? 3 : 0));
-    if (this.projected) {
-      // Spread on the downstroke, fold on the upstroke: the span sells the flap.
-      const span = this.wingFrame === 2 ? 0.86 : this.wingFrame === 0 ? 1.06 : 1;
-      const tall = this.wingFrame === 2 ? 1.06 : 1;
-      this.wings.setScale(span, tall);
-    } else {
-      this.wings.setScale(1, 1);
-    }
-    this.wings.setFlipX(this.facing === -1);
+    this.echoes.forEach((echo, index) => {
+      const past = this.trail[index * 2 + 2];
+      echo.setVisible(past !== undefined);
+      if (past) echo.setPosition(past.x, past.y).setAngle(past.angle).setFlipX(this.facing === -1);
+    });
   }
 
   kill(): void {
@@ -200,17 +215,17 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.body.enable = false;
     this.setVisible(false);
     this.glow.setVisible(false);
-    this.wings.setVisible(false);
+    this.spirit.setVisible(false);
+    for (const echo of this.echoes) echo.setVisible(false);
   }
 
   revive(x: number, y: number): void {
     this.body.enable = true;
     this.setVisible(true);
     this.glow.setVisible(true);
-    this.wings.setVisible(true);
     this.setPosition(x, y);
     this.body.reset(x, y);
-    this.setAlpha(this.projected ? 0.72 : 1);
+    this.setAlpha(1);
   }
 
   /** Astral jump feels lighter; the gravity stays the world's. */

@@ -594,8 +594,8 @@ CHAPTERS[1].levels.push({
     ##########.........V........#################.......V......#####################
   `),
   objects: [
-    { type: 'mover', tx: 10, ty: 16, axis: 'x', distance: 15, period: 9, length: 3 },
-    { type: 'mover', tx: 45, ty: 16, axis: 'x', distance: 11, period: 7, length: 3 },
+    { type: 'mover', tx: 10, ty: 16, axis: 'x', distance: 15, period: 6.5, length: 3 },
+    { type: 'mover', tx: 45, ty: 16, axis: 'x', distance: 11, period: 5, length: 3 },
   ],
 });
 

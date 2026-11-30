@@ -12,7 +12,7 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 ## Play
 
 - `←` `→` or `A` `D` — walk · `Space`, `↑` or `W` — jump (hold for height, tap for a short hop)
-- `Shift` — astral projection, **held** while you want it; in the astral, **hold jump to fly**
+- `Shift` — astral projection, **held** while you want it; in the astral, **hold jump to fly, tap it twice for an astral jump**
 - Scroll through each room to its door: every room, passage included, ends at a door.
 - `Esc` — pause and settings (language, mute, restart, title) · `R` — restart the room · `M` — mute
 - Title menu: `↑` `↓` choose, `←` `→` body, `Enter` activate. Shortcuts: `C` continue, `L` language (the game opens in English), `V` world map, `B` times, `T` the attic once unlocked, `P` players
@@ -95,6 +95,9 @@ npm run zip      # astral-jump-<version>.zip, index.html at the root, for itch.i
 npm run single   # astral-jump-<version>.html: the whole game in one file
 npm run release  # both, plus the checks (relative paths, forward-slash zip entries)
 ```
+
+In development, `?room=2-4&pill=1` (or `__jump('2-4', 1)` in the console) starts straight
+in a room, on one of its pills. It is stripped from the published build.
 
 ## Structure
 

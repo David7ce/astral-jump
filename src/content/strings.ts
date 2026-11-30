@@ -76,7 +76,7 @@ const ES = {
   'toast.empty': 'Sin energía astral',
   'toast.respawn': 'Vuelves al último guardado',
   'toast.level': '{name}',
-  'toast.astral': 'Proyección astral',
+  'toast.astral': 'Proyección astral · salto ×2: salto astral',
   'toast.material': 'Cuerpo material',
   'toast.shardBonus': 'Las esquirlas te sostienen',
 
@@ -203,7 +203,7 @@ const EN: Record<keyof typeof ES, string> = {
   'toast.empty': 'Out of astral energy',
   'toast.respawn': 'Back to the last save',
   'toast.level': '{name}',
-  'toast.astral': 'Astral projection',
+  'toast.astral': 'Astral projection · jump ×2: astral jump',
   'toast.material': 'Material body',
   'toast.shardBonus': 'The shards hold you up',
 

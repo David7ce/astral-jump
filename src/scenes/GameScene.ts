@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import { ASTRAL, DEPTH, PLAYER, TILE, VIEW_H, VIEW_W } from '../config';
 import { lines, t } from '../content/strings';
-import { totalShards } from '../content/chapters';
+import { CHAPTERS, totalShards } from '../content/chapters';
 import { decorColumns } from '../content/decor';
 import { nextVolume } from '../core/volume';
+import { blinkTo, DoubleTap } from '../systems/blink';
 import { parseLevel, type ParsedLevel, type TileKind } from '../content/level';
 import { Emitter, type Bus, type GameEvents } from '../core/events';
 import { Input } from '../core/input';
@@ -27,6 +28,8 @@ interface GameData {
   run: Run;
   /** True when coming back from a death: use the checkpoint, not the spawn. */
   respawn?: boolean;
+  /** Development only: start here, with no fade. */
+  at?: { x: number; y: number };
 }
 
 interface Pickup {
@@ -92,6 +95,8 @@ export class GameScene extends Phaser.Scene {
   private pauseActions: Array<() => void> = [];
   private pauseIndex = 0;
 
+  private tap = new DoubleTap(0.28);
+  private blinkWait = 0;
   private invuln = 0;
   private wasOnGround = true;
   private dead = false;
@@ -134,6 +139,9 @@ export class GameScene extends Phaser.Scene {
     this.pauseActions = [];
     this.pauseIndex = 0;
 
+    this.calmWorld();
+    this.tap = new DoubleTap(0.28);
+    this.blinkWait = 0;
     this.bus = new Emitter<GameEvents>();
     this.vitals = new Vitals(this.run.character.stats, this.run.hp, this.run.energy);
     this.astral = new AstralSystem(this.vitals, this.bus);
@@ -150,18 +158,31 @@ export class GameScene extends Phaser.Scene {
     this.buildTiles();
     this.buildDecor();
     this.buildObjects();
-    this.buildSpawns(data.respawn === true);
+    this.buildSpawns(data.respawn === true, data.at);
     this.buildUi();
     this.wireEvents();
 
     this.keys = new Input(this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.keys.destroy());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.keys.destroy();
+      this.calmWorld();
+    });
 
     music.play(this.run.chapter.theme);
     music.setAstral(false);
     music.setVolume(0.9);
 
-    this.cameras.main.fadeIn(420, 5, 4, 12);
+    if (!data.at) this.cameras.main.fadeIn(420, 5, 4, 12);
+  }
+
+  /**
+   * The scene clock and the music filter outlive the room. Leaving while
+   * projected (restart, map, title) must not leave them slowed and muffled.
+   */
+  private calmWorld(): void {
+    this.time.timeScale = 1;
+    audio.setAstral(false);
+    music.setAstral(false);
   }
 
   // -------------------------------------------------------------------------
@@ -261,7 +282,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private buildSpawns(respawn: boolean): void {
+  private buildSpawns(respawn: boolean, at?: { x: number; y: number }): void {
     const checkpoint =
       respawn &&
       this.run.checkpoint &&
@@ -270,8 +291,8 @@ export class GameScene extends Phaser.Scene {
         ? this.run.checkpoint
         : null;
 
-    const spawnX = checkpoint ? checkpoint.x : this.level.player.tx * TILE + TILE / 2;
-    const spawnY = checkpoint ? checkpoint.y : this.level.player.ty * TILE + TILE;
+    const spawnX = at ? at.x : checkpoint ? checkpoint.x : this.level.player.tx * TILE + TILE / 2;
+    const spawnY = at ? at.y : checkpoint ? checkpoint.y : this.level.player.ty * TILE + TILE;
 
     for (const spawn of this.level.spawns) {
       const x = spawn.tx * TILE + TILE / 2;
@@ -574,6 +595,8 @@ export class GameScene extends Phaser.Scene {
     this.hud.setHint(!this.astral.active, this.astral.active);
 
     const jump = this.keys.consume('jump');
+    this.blinkWait = Math.max(0, this.blinkWait - dt);
+    if (jump && this.astral.active && this.tap.press(this.elapsed)) this.blink();
     const jumped = this.player.move(
       dt,
       this.keys.moveX,
@@ -786,7 +809,7 @@ export class GameScene extends Phaser.Scene {
     };
     this.run.hp = this.vitals.hp;
     this.run.energy = this.vitals.energy;
-    if (!this.run.replay) writeSave(this.run.toSave());
+    if (this.run.persists) writeSave(this.run.toSave());
     audio.sfx('save');
     this.bus.emit('checkpoint:saved', { label: this.run.level.id });
     this.cameras.main.flash(180, 255, 200, 120, false);
@@ -836,6 +859,35 @@ export class GameScene extends Phaser.Scene {
   // -------------------------------------------------------------------------
   // Astral
   // -------------------------------------------------------------------------
+
+  /** Astral jump: two quick taps of jump, through walls but never a veil. */
+  private blink(): void {
+    if (this.blinkWait > 0) return;
+    const body = this.player.body;
+    const dir = this.keys.moveX < 0 ? -1 : this.keys.moveX > 0 ? 1 : this.player.facing;
+    const from = this.player.x;
+    const x = blinkTo(
+      { x: from, top: body.top, bottom: body.bottom },
+      dir,
+      this.level.width,
+      (tx, ty) => this.cells.get(`${tx},${ty}`)
+    );
+    // Nothing to gain against a veil: do not charge for it.
+    if (Math.abs(x - from) < TILE || !this.vitals.spend(ASTRAL.blinkCost)) {
+      audio.sfx('denied');
+      return;
+    }
+    this.blinkWait = ASTRAL.blinkWait;
+    const y = this.player.y;
+    const streak = this.add
+      .rectangle((from + x) / 2, y - 28, Math.abs(x - from), 10, 0x8fe6ff, 0.6)
+      .setBlendMode(Phaser.BlendModes.SCREEN)
+      .setDepth(DEPTH.player - 1);
+    this.tweens.add({ targets: streak, alpha: 0, scaleY: 0.1, duration: 120, onComplete: () => streak.destroy() });
+    this.player.setPosition(x, y);
+    body.reset(x, y);
+    audio.sfx('blip');
+  }
 
   private onAstral(active: boolean): void {
     this.physics.world.timeScale = active ? ASTRAL.worldTimeScale : 1;
@@ -977,6 +1029,43 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(600, () => this.restartLevel(true));
   }
 
+  /**
+   * The door takes the player in: they walk to it, light widens in the gap and
+   * swallows them. The last one of the tower and of the attic takes its time.
+   */
+  private openDoor(last: boolean, done: () => void): void {
+    const { x, y } = this.door;
+    const slow = last ? 2.2 : 1;
+    const light = this.add
+      .rectangle(x, y, 4, last ? 96 : 62, 0xfff0c8, 0.95)
+      .setOrigin(0.5, 1)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setScale(0.2, 0)
+      .setDepth(DEPTH.player - 1);
+    const halo = this.add
+      .image(x, y - 34, 'glow')
+      .setTint(0xffe2a8)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setAlpha(0)
+      .setDepth(DEPTH.player - 1);
+    this.tweens.add({ targets: light, scaleY: 1, duration: 180 * slow, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: light, scaleX: last ? 12 : 8, delay: 180 * slow, duration: 320 * slow, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: halo, alpha: 0.9, scale: last ? 6 : 2.6, duration: 560 * slow, ease: 'Sine.easeOut' });
+    this.player.setFlipX(x < this.player.x);
+    this.tweens.add({ targets: this.player, x, y, duration: 260 * slow, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: this.player, alpha: 0, scaleX: 0.7, scaleY: 0.7, delay: 260 * slow, duration: 300 * slow });
+    if (last) {
+      for (let ring = 0; ring < 3; ring += 1) {
+        const circle = this.add.circle(x, y - 34, 12).setStrokeStyle(2, 0xf2c46b, 0.9).setDepth(DEPTH.fx);
+        this.tweens.add({ targets: circle, scale: 14, alpha: 0, delay: 350 + ring * 260, duration: 900, onComplete: () => circle.destroy() });
+      }
+    }
+    audio.sfx('door');
+    if (last) audio.sfx('win');
+    this.time.delayedCall(260 * slow, () => this.cameras.main.fadeOut(420 * slow, 255, 240, 200));
+    this.time.delayedCall(720 * slow, done);
+  }
+
   private restartLevel(fromDeath: boolean): void {
     this.run.hp = this.run.character.stats.maxHp;
     this.run.energy = this.run.character.stats.maxEnergy;
@@ -993,10 +1082,11 @@ export class GameScene extends Phaser.Scene {
     if (this.run.replay && this.run.shards.size >= totalShards()) {
       saveSettings({ ...loadSettings(), bonusUnlocked: true });
     }
-    audio.sfx('door');
-    this.player.body.setVelocity(0, 0);
-    this.cameras.main.fadeOut(520, 255, 240, 200);
-    this.time.delayedCall(560, () => {
+    // Freeze the room: nothing may hurt, push or drop the player any more.
+    this.physics.pause();
+    this.player.body.enable = false;
+    const last = this.run.isLastLevelOfChapter && this.run.chapterIndex >= CHAPTERS.findIndex((c) => c.id === 'tower');
+    this.openDoor(last, () => {
       if (this.run.replay) {
         this.scene.start('world-map', { character: this.run.character.id, selectedId: this.run.level.id });
         return;
@@ -1004,7 +1094,7 @@ export class GameScene extends Phaser.Scene {
       if (!this.run.isLastLevelOfChapter) {
         this.run.levelIndex += 1;
         this.run.checkpoint = null;
-        if (!this.run.replay) writeSave(this.run.toSave());
+        if (this.run.persists) writeSave(this.run.toSave());
         this.scene.restart({ run: this.run });
       } else {
         this.scene.start('story', {
