@@ -194,6 +194,8 @@ export interface Settings {
   completedLevels?: string[];
   unlockedLevels?: string[];
   collectedShards?: string[];
+  /** This player finished or skipped the lessons. */
+  tutorialDone?: boolean;
 }
 
 export type Lang = 'es' | 'en';

@@ -110,6 +110,7 @@ class Music {
     this.tick();
   }
 
+  /** What sounds rings out and nothing new starts: the next scene plays again. */
   stop(): void {
     if (this.timer !== null) window.clearInterval(this.timer);
     this.timer = null;

@@ -4,6 +4,7 @@ import { music } from '../audio/music';
 import { totalShards } from '../content/chapters';
 import { t, type StringKey } from '../content/strings';
 import { characterKey } from '../core/art';
+import { isTouch } from '../core/device';
 import { gamepad } from '../core/gamepad';
 import { firstVisible, listKey, towerRooms } from '../core/players';
 import { NAME_MAX, normaliseName } from '../core/profiles';
@@ -133,7 +134,10 @@ export class ProfileScene extends Phaser.Scene {
     const writing = mode !== 'list';
     this.field.setVisible(writing);
     this.input_.value = mode === 'rename' ? this.list[this.index]?.name ?? '' : '';
-    if (mode === 'new') this.index = this.list.length;
+    if (mode === 'new') {
+      this.index = this.list.length;
+      if (isTouch()) this.input_.value = this.freeName();
+    }
     this.refresh();
     if (writing) {
       // Phaser measures the element before the browser has laid the field out,
@@ -142,11 +146,22 @@ export class ProfileScene extends Phaser.Scene {
       // Phaser only un-hides the element on the next render, and a hidden
       // element refuses the focus, so the first letters would be lost.
       this.input_.style.display = 'block';
-      this.input_.focus();
-      this.input_.select();
+      // On a phone the keyboard would cover half the screen: only if asked for.
+      if (!isTouch()) {
+        this.input_.focus();
+        this.input_.select();
+      }
     } else {
       this.input_.blur();
     }
+  }
+
+  private freeName(): string {
+    const base = this.lang === 'es' ? 'Jugador' : 'Player';
+    const taken = new Set(this.list.map(({ name }) => name.toLocaleLowerCase()));
+    let n = 1;
+    while (taken.has(`${base} ${n}`.toLocaleLowerCase())) n += 1;
+    return `${base} ${n}`;
   }
 
   /** Leaves the name field, or the panel when there is no field to leave. */

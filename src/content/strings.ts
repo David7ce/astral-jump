@@ -2,12 +2,13 @@
  * All UI copy lives here, in both languages. Adding a string means adding it to
  * ES and EN; TypeScript refuses the build if EN misses one.
  */
-import type { Lang } from '../types';
+import { isTouch } from '../core/device';
+import type { Lang, Localized } from '../types';
 
 const ES = {
   'title.tagline': 'La torre se paró a medianoche. Sal de tu cuerpo para subir.',
   'title.new': 'NUEVA PARTIDA',
-  'title.continue': 'CONTINUAR',
+  'title.continue': 'CONTINUAR · {name}',
   'title.choose': 'ELIGE CUERPO',
   'title.map': 'MAPA DEL MUNDO',
   'title.jam': 'Game Off 2026 · tema SHIFT',
@@ -28,7 +29,7 @@ const ES = {
   'title.players': 'CAMBIAR JUGADOR',
   'title.langItem': 'IDIOMA: ES',
   'title.sound': 'SONIDO: {state}',
-  'title.help.keys': '↑ ↓ menú · ← → cuerpo · ENTER elegir · en juego: ESPACIO saltar, SHIFT proyección, E luz',
+  'title.help.keys': 'W S menú · A D cuerpo · E / ENTER elegir · todos los controles en CONTROLES',
   'title.help.pad': '↑ ↓ menú · ← → cuerpo · A elegir · en juego: A saltar, B proyección, X luz',
   'title.help.touch': 'Toca un cuerpo y una opción del menú',
 
@@ -85,17 +86,17 @@ const ES = {
 
   'pause.title': 'PAUSA',
   'pause.resume': 'Continuar',
-  'pause.lang': 'Idioma: {lang}',
-  'pause.music': 'Música: {n} %',
-  'pause.sfx': 'Efectos: {n} %',
+  'pause.lang': 'Idioma',
+  'pause.music': 'Música',
+  'pause.sfx': 'Efectos',
   'map.shards': 'esquirlas por encontrar: {n}',
   'pause.restart': 'Reiniciar zona',
-  'pause.mute': 'Silencio: {state}',
+  'pause.mute': 'Silencio',
   'pause.quit': 'Volver al título',
   'pause.on': 'sí',
   'pause.off': 'no',
   'pause.map': 'Mapa del mundo',
-  'pause.hint': '↑ ↓ elegir · ENTER activar · ESC volver',
+  'pause.hint': 'W S elegir · A D ajustar · E / ENTER activar · ESC volver',
 
   'story.chapter': 'CAPÍTULO {n}',
   'story.chapterEnd': 'FIN DEL CAPÍTULO {n}',
@@ -121,6 +122,39 @@ const ES = {
     'Hecho con OpenCode y Claude Code · DeepSeek V4.1 Flash · GPT-6 Luna · Claude Sonnet 5.5 · Claude Opus 5.5',
   'credits.back': 'ESPACIO o ENTER para volver',
 
+  'intro.1': 'Cada noche, el reloj de la torre daba la hora de soñar.',
+  'intro.2': 'Esta noche se paró. Y nadie ha vuelto a despertar.',
+  'intro.3': 'Tu cuerpo duerme. Tú no.',
+  'intro.skip': 'Cualquier tecla: saltar »',
+  'title.tutorial': 'TUTORIAL',
+  'title.controls': 'CONTROLES',
+  'pause.controls': 'Controles',
+  'pause.skip': 'Saltar tutorial',
+  'controls.title': 'CONTROLES',
+  'controls.keyboard': 'TECLADO',
+  'controls.pad': 'MANDO',
+  'controls.touch': 'MÓVIL',
+  'controls.move': 'Moverse',
+  'controls.jump': 'Saltar',
+  'controls.project': 'Salir del cuerpo',
+  'controls.fly': 'Volar',
+  'controls.blink': 'Salto astral',
+  'controls.drop': 'Atravesar repisa',
+  'controls.light': 'Luz · capítulo 2',
+  'controls.pause': 'Pausa',
+  'controls.restart': 'Reiniciar sala',
+  'controls.back': 'Cualquier tecla o clic para volver',
+  'tutorial.move': 'Muévete hacia la derecha',
+  'tutorial.jump': 'Salta por encima del escalón',
+  'tutorial.cross': 'Tu cuerpo no cruza muros. Sal de él y atraviésalo',
+  'tutorial.fly': 'Fuera del cuerpo, mantén el salto para volar sobre el foso',
+  'tutorial.blink': 'Fuera del cuerpo, dos toques de salto: salto astral a través del muro',
+  'tutorial.door': 'Gastar energía tiene precio: las píldoras la devuelven. Ve a la puerta',
+  'tutorial.back': 'Al otro lado: suelta SHIFT con los pies en el suelo',
+  'tutorial.backTouch': 'Al otro lado: toca ASTRAL otra vez con los pies en el suelo',
+  'tutorial.skip': 'Saltar tutorial »',
+  'tutorial.skipKey': 'T · Saltar tutorial »',
+
   'dialogue.more': 'ESPACIO / clic para seguir',
   'dialogue.close': 'ESPACIO / clic para cerrar',
 
@@ -130,7 +164,7 @@ const ES = {
 const EN: Record<keyof typeof ES, string> = {
   'title.tagline': 'The tower stopped at midnight. Leave your body to climb it.',
   'title.new': 'NEW GAME',
-  'title.continue': 'CONTINUE',
+  'title.continue': 'CONTINUE · {name}',
   'title.choose': 'CHOOSE A BODY',
   'title.map': 'WORLD MAP',
   'title.jam': 'Game Off 2026 · theme SHIFT',
@@ -151,7 +185,7 @@ const EN: Record<keyof typeof ES, string> = {
   'title.players': 'CHANGE PLAYER',
   'title.langItem': 'LANGUAGE: EN',
   'title.sound': 'SOUND: {state}',
-  'title.help.keys': '↑ ↓ menu · ← → body · ENTER choose · in game: SPACE jump, SHIFT project, E light',
+  'title.help.keys': 'W S menu · A D body · E / ENTER choose · every key under CONTROLS',
   'title.help.pad': '↑ ↓ menu · ← → body · A choose · in game: A jump, B project, X light',
   'title.help.touch': 'Tap a body and a menu option',
 
@@ -208,17 +242,17 @@ const EN: Record<keyof typeof ES, string> = {
 
   'pause.title': 'PAUSED',
   'pause.resume': 'Resume',
-  'pause.lang': 'Language: {lang}',
-  'pause.music': 'Music: {n}%',
-  'pause.sfx': 'Effects: {n}%',
+  'pause.lang': 'Language',
+  'pause.music': 'Music',
+  'pause.sfx': 'Effects',
   'map.shards': 'shards left: {n}',
   'pause.restart': 'Restart room',
-  'pause.mute': 'Mute: {state}',
+  'pause.mute': 'Mute',
   'pause.quit': 'Back to title',
   'pause.on': 'on',
   'pause.off': 'off',
   'pause.map': 'World map',
-  'pause.hint': '↑ ↓ choose · ENTER select · ESC back',
+  'pause.hint': 'W S choose · A D adjust · E / ENTER select · ESC back',
 
   'story.chapter': 'CHAPTER {n}',
   'story.chapterEnd': 'END OF CHAPTER {n}',
@@ -244,6 +278,39 @@ const EN: Record<keyof typeof ES, string> = {
     'Made with OpenCode and Claude Code · DeepSeek V4.1 Flash · GPT-6 Luna · Claude Sonnet 5.5 · Claude Opus 5.5',
   'credits.back': 'SPACE or ENTER to return',
 
+  'intro.1': 'Every night, the clock of the tower struck the hour of dreams.',
+  'intro.2': 'Tonight it stopped. And nobody has woken up since.',
+  'intro.3': 'Your body sleeps. You do not.',
+  'intro.skip': 'Any key: skip »',
+  'title.tutorial': 'TUTORIAL',
+  'title.controls': 'CONTROLS',
+  'pause.controls': 'Controls',
+  'pause.skip': 'Skip tutorial',
+  'controls.title': 'CONTROLS',
+  'controls.keyboard': 'KEYBOARD',
+  'controls.pad': 'CONTROLLER',
+  'controls.touch': 'PHONE',
+  'controls.move': 'Move',
+  'controls.jump': 'Jump',
+  'controls.project': 'Leave the body',
+  'controls.fly': 'Fly',
+  'controls.blink': 'Astral jump',
+  'controls.drop': 'Drop through a ledge',
+  'controls.light': 'Light · chapter 2',
+  'controls.pause': 'Pause',
+  'controls.restart': 'Restart room',
+  'controls.back': 'Any key or click to return',
+  'tutorial.move': 'Move to the right',
+  'tutorial.jump': 'Jump over the step',
+  'tutorial.cross': 'Your body cannot cross walls. Leave it and go through',
+  'tutorial.fly': 'Out of the body, hold jump to fly over the pit',
+  'tutorial.blink': 'Out of the body, tap jump twice: an astral jump through the wall',
+  'tutorial.door': 'Leaving the body costs energy: pills give it back. Go to the door',
+  'tutorial.back': 'Across: let go of SHIFT with your feet on the ground',
+  'tutorial.backTouch': 'Across: tap ASTRAL again with your feet on the ground',
+  'tutorial.skip': 'Skip tutorial »',
+  'tutorial.skipKey': 'T · Skip tutorial »',
+
   'dialogue.more': 'SPACE / click to continue',
   'dialogue.close': 'SPACE / click to close',
 
@@ -252,10 +319,44 @@ const EN: Record<keyof typeof ES, string> = {
 
 export type StringKey = keyof typeof ES;
 
+/** What changes when there are fingers instead of keys. */
+const TOUCH: Partial<Record<StringKey, Localized>> = {
+  'hud.hint': { es: 'ASTRAL', en: 'ASTRAL' },
+  'toast.thread': {
+    es: 'El cordón no deja saltar: vuela hasta un farol y toca ASTRAL',
+    en: 'The cord holds you: fly to a lantern and tap ASTRAL',
+  },
+  'dialogue.more': { es: 'Toca para seguir', en: 'Tap to continue' },
+  'dialogue.close': { es: 'Toca para cerrar', en: 'Tap to close' },
+  'intro.skip': { es: 'Toca para saltar »', en: 'Tap to skip »' },
+  'credits.back': { es: 'Toca para volver', en: 'Tap to return' },
+  'credits.attic': { es: 'Ático desbloqueado en el título', en: 'Attic unlocked on the title' },
+  'times.back': { es: 'Volver al título', en: 'Back to title' },
+  'controls.back': { es: 'Toca para volver', en: 'Tap to return' },
+  'pause.hint': { es: 'Toca una opción o arrastra el volumen', en: 'Tap an option or drag the volume' },
+  'players.help': { es: 'Toca un jugador para elegirlo', en: 'Tap a player to choose it' },
+  'players.renameHint': { es: 'Escribe el nombre nuevo', en: 'Type the new name' },
+  'players.rename': { es: 'RENOMBRAR', en: 'RENAME' },
+  'players.delete': { es: 'BORRAR', en: 'DELETE' },
+  'players.confirm': { es: '¿Borrar este jugador?\nBORRAR otra vez: sí', en: 'Delete this player?\nDELETE again: yes' },
+  'title.player': { es: 'JUGADOR · {name}', en: 'PLAYER · {name}' },
+};
+
+/** The lines of the story name keys; on a phone they name buttons. */
+export function forDevice(text: string): string {
+  if (!isTouch()) return text;
+  return text
+    .replace('Mantén SHIFT', 'Toca ASTRAL')
+    .replace('Hold SHIFT', 'Tap ASTRAL')
+    .replace('suelta SHIFT', 'toca ASTRAL')
+    .replace('let go of SHIFT', 'tap ASTRAL')
+    .replace(/^E: /, 'LIGHT: ');
+}
+
 const TABLES: Record<Lang, Record<StringKey, string>> = { es: ES, en: EN };
 
 export function t(lang: Lang, key: StringKey, vars?: Record<string, string | number>): string {
-  const template = TABLES[lang][key] ?? ES[key];
+  const template = (isTouch() ? TOUCH[key]?.[lang] : undefined) ?? TABLES[lang][key] ?? ES[key];
   if (!vars) return template;
   return template.replace(/\{(\w+)\}/g, (whole, name: string) =>
     name in vars ? String(vars[name]) : whole
@@ -263,5 +364,5 @@ export function t(lang: Lang, key: StringKey, vars?: Record<string, string | num
 }
 
 export function lines(lang: Lang, set: { es: string[]; en: string[] }): string[] {
-  return set[lang].length > 0 ? set[lang] : set.es;
+  return (set[lang].length > 0 ? set[lang] : set.es).map(forDevice);
 }

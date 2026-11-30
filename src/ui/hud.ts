@@ -6,6 +6,7 @@ import { hudLayout, type ShiftState } from './layout';
 import type { Lang } from '../types';
 import { t } from '../content/strings';
 import { totalShards } from '../content/chapters';
+import { isTouch } from '../core/device';
 import { formatTime } from '../core/time';
 
 const CREAM = '#f2e8d5';
@@ -121,7 +122,7 @@ export class Hud {
         .setOrigin(0.5)
         .setScrollFactor(0)
         .setDepth(DEPTH.hud + 1);
-    this.keyText = keyLabel(KEY.x + KEY.w / 2, KEY.y + KEY.h / 2, 10).setText(t(lang, 'hud.hint'));
+    this.keyText = keyLabel(KEY.x + KEY.w / 2, KEY.y + KEY.h / 2, isTouch() ? 8 : 9).setText(t(lang, 'hud.hint'));
     this.keyNote = keyLabel(KEY.x + KEY.w / 2, KEY.y + KEY.h + 9, 10);
     this.setKey('up');
 
@@ -241,7 +242,7 @@ export class Hud {
     // What waiting gives back: everything past this mark has to be found.
     const mark = BAR_X + Math.round((width - 4) * this.reserve);
     g.fillStyle(0xf2c46b, 1);
-    if (this.reserve < 1) g.fillRect(mark - 1, BAR_Y - 3, 2, BAR_H + 6);
+    if (this.reserve < 1) g.fillRect(mark - 1, BAR_Y - 2, 2, BAR_H + 4);
 
     this.energyLabel
       .setText(

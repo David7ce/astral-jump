@@ -10,8 +10,8 @@ export interface Box {
 export function hudLayout(): { hearts: Box; bar: Box; key: Box } {
   return {
     hearts: { x: 24, y: 42, w: 72, h: 20 },
-    bar: { x: 24, y: 76, w: 180, h: 12 },
-    key: { x: 214, y: 74, w: 42, h: 15 },
+    bar: { x: 24, y: 76, w: 140, h: 8 },
+    key: { x: 174, y: 73, w: 36, h: 13 },
   };
 }
 

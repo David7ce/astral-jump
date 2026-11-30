@@ -65,6 +65,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.spirit = ghostly(0.85);
   }
 
+  /** The chest of the astral, where its cord is tied. */
+  get chest(): { x: number; y: number } {
+    return { x: this.spirit.x, y: this.spirit.y - 2 };
+  }
+
   get onGround(): boolean {
     return this.body.blocked.down || this.body.touching.down;
   }
@@ -165,6 +170,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.glow.setAlpha(on ? 0.45 : 0);
     this.setAlpha(1);
     this.setVisible(!on);
+    this.spirit.setPosition(this.x, this.y - 30);
     this.spirit.setVisible(on).setAngle(0);
     for (const echo of this.echoes) echo.setVisible(false);
     this.trail = [];

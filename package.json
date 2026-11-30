@@ -1,7 +1,8 @@
 {
   "name": "astral-jump",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "description": "Astral Jump: an astral-projection platformer for Game Off 2026 (theme SHIFT).",
   "scripts": {

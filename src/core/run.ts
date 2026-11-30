@@ -3,6 +3,7 @@
  * Scenes read and mutate this; it is the only progress that gets persisted.
  */
 import { CHAPTERS, shardIds } from '../content/chapters';
+import { TUTORIAL } from '../content/tutorial';
 import { MIDNIGHT_HP, rulesFor, type ChapterRules } from '../content/rules';
 import { towerRooms } from './players';
 import { FIRST_ROOMS } from './leaderboard';
@@ -30,6 +31,9 @@ export class Run {
   timeMs = 0;
   /** Map replays must not replace or erase the active saved run. */
   replay = false;
+  /** The room of the lessons, and the run that starts after it, if any. */
+  tutorial = false;
+  next: Run | null = null;
   /** Lamps already lit in this run: each one saves once. */
   readonly lit = new Set<string>();
   /** One heart, the body always in danger and a harder bestiary. */
@@ -62,7 +66,7 @@ export class Run {
   }
 
   get level(): LevelDef {
-    return this.chapter.levels[this.levelIndex];
+    return this.tutorial ? TUTORIAL : this.chapter.levels[this.levelIndex];
   }
 
   get isLastLevelOfChapter(): boolean {
@@ -120,6 +124,15 @@ export class Run {
     this.timeMs = 0;
     // The attic opens for the run that carried all nine, so it starts with them.
     this.shards = new Set(shardIds());
+  }
+
+  /** The lessons, with this body: outside every run, so nothing of it is kept. */
+  static lessons(characterId: string, next: Run | null): Run {
+    const run = new Run(characterId);
+    run.tutorial = true;
+    run.replay = true;
+    run.next = next;
+    return run;
   }
 
   /** A new room is a new budget of energy. */

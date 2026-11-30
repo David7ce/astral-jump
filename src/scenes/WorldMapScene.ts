@@ -6,6 +6,7 @@ import { WORLDS } from '../core/backdrop';
 import { CHARACTERS } from '../content/characters';
 import { VIEW_H, VIEW_W } from '../config';
 import { gamepad } from '../core/gamepad';
+import { moveInRows } from '../core/menu';
 import { mapProgress, missingShards } from '../core/progress';
 import { Run } from '../core/run';
 import { loadSave, loadSettings } from '../core/save';
@@ -86,7 +87,7 @@ export class WorldMapScene extends Phaser.Scene {
       });
     });
     this.label = text(48, 450, '', '17px', '#f2e8d5');
-    text(48, 500, this.lang === 'es' ? 'Flechas elegir · ENTER jugar · ESC volver' : 'Arrows choose · ENTER play · ESC back', '13px', '#98a6c4');
+    text(48, 500, this.lang === 'es' ? 'WASD / flechas elegir · E / ENTER jugar · ESC volver' : 'WASD / arrows choose · E / ENTER play · ESC back', '13px', '#98a6c4');
     text(VIEW_W - 48, 500, this.lang === 'es' ? 'VOLVER' : 'BACK', '15px', '#8fe6ff')
       .setOrigin(1, 0)
       .setInteractive({ useHandCursor: true })
@@ -94,12 +95,15 @@ export class WorldMapScene extends Phaser.Scene {
     const selectedIndex = this.entries.findIndex((entry) => entry.id === this.selectedId);
     if (selectedIndex >= 0) this.selected = selectedIndex;
     const kb = this.input.keyboard;
-    kb?.on('keydown-LEFT', () => this.step(-1));
-    kb?.on('keydown-RIGHT', () => this.step(1));
-    kb?.on('keydown-UP', () => this.step(-1));
-    kb?.on('keydown-DOWN', () => this.step(1));
-    kb?.on('keydown-ENTER', () => this.play());
-    kb?.on('keydown-SPACE', () => this.play());
+    for (const key of ['LEFT', 'A']) kb?.on(`keydown-${key}`, () => this.step(-1, 0));
+    for (const key of ['RIGHT', 'D']) kb?.on(`keydown-${key}`, () => this.step(1, 0));
+    for (const key of ['UP', 'W']) kb?.on(`keydown-${key}`, () => this.step(0, -1));
+    for (const key of ['DOWN', 'S']) kb?.on(`keydown-${key}`, () => this.step(0, 1));
+    for (const key of ['ENTER', 'SPACE', 'E']) {
+      kb?.on(`keydown-${key}`, (event: KeyboardEvent) => {
+        if (!event.repeat) this.play();
+      });
+    }
     kb?.on('keydown-ESC', () => this.back());
     this.refresh();
   }
@@ -203,8 +207,9 @@ export class WorldMapScene extends Phaser.Scene {
     return missing > 0 ? ` · ${t(this.lang, 'map.shards', { n: missing })}` : '';
   }
 
-  private step(delta: number): void {
-    this.selected = Phaser.Math.Wrap(this.selected + delta, 0, this.entries.length);
+  private step(dx: number, dy: number): void {
+    const rows = CHAPTERS.map((chapter) => chapter.levels.length);
+    this.selected = moveInRows(rows, this.selected, dx, dy);
     this.refresh();
   }
 
@@ -233,7 +238,9 @@ export class WorldMapScene extends Phaser.Scene {
     const p = gamepad.pressed;
     if (p.back) this.back();
     else if (p.jump) this.play();
-    else if (p.left || p.up) this.step(-1);
-    else if (p.right || p.down) this.step(1);
+    else if (p.left) this.step(-1, 0);
+    else if (p.right) this.step(1, 0);
+    else if (p.up) this.step(0, -1);
+    else if (p.down) this.step(0, 1);
   }
 }

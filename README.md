@@ -13,6 +13,7 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 
 - `←` `→` or `A` `D` — walk · `Space`, `↑` or `W` — jump (hold for height, tap for a short hop)
 - `Shift` — astral projection, **held** while you want it; in the astral, **hold jump to fly, tap it twice for an astral jump**
+- A new game opens with a short intro and, the first time, an **interactive tutorial**; both can be skipped (`T`, the button or the pause menu). The title menu brings the tutorial back and lists every control.
 - Scroll through each room to its door: every room, passage included, ends at a door.
 - `E` — light, from chapter 2: puts to sleep whoever walks ahead, for a little energy (X on a pad, LIGHT on a phone)
 - `Esc` — pause and settings (language, mute, restart, title) · `R` — restart the room · `M` — mute
@@ -20,11 +21,12 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 - **Players.** The first time you open the game it asks for a name; that name keeps
   its own run, its own record and its own attic in this browser. `P` on the title
   switches player or adds another one, without touching the others.
-- The world map groups rooms by chapter. Select an unlocked room with arrows and
+- The world map groups rooms by chapter. Select an unlocked room with WASD or arrows and
   Enter, a controller, or a click. Completing a room unlocks the next one.
   Map replays return to the map and do not overwrite the active saved run.
 - **Gamepad**: left stick or D-pad to move, A/✕ jump, B/○ or a trigger to project, Start to pause; the same buttons move through the menus.
-- On a phone the on-screen pad appears: left, right, jump, astral.
+- On a phone the on-screen pad appears while a room is played: arrows (the thumb can slide between them), JUMP, ASTRAL (**a switch: tap to leave, tap to come back**), LIGHT, pause and fullscreen.
+- Menus answer to `W` `A` `S` `D`, the arrows, `E`, Enter, the mouse, a finger or a controller. **Continue** goes on with whichever body is selected.
 
 ## The two worlds
 
@@ -208,7 +210,12 @@ until the first click or key. `M` mutes, and the pause menu toggles it.
 
 ## Assets and licences
 
-There is nothing to license: no images, fonts or audio files. Phaser is MIT. The
+Copyright (c) 2026 David7ce. The game is source-available under the
+[PolyForm Strict License 1.0.0](LICENSE): play it, read it and learn from it, but do not
+publish copies or versions of it. [CONTRIBUTING.md](CONTRIBUTING.md) allows forks made to
+contribute and asks for attribution. Versions up to 1.0.0 were released under MIT.
+
+No images, fonts or audio files. [Phaser](THIRD-PARTY.md) is MIT. The
 margin comments in `src/core/art.ts` are the art direction; the palettes are the
 style guide. Code, procedural art and synthesised audio were built with OpenCode
 and Claude Code, using DeepSeek V4.1 Flash 1017, gpt-6-luna, claude-sonnet-5.5 and

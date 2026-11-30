@@ -63,7 +63,7 @@ try {
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description);
     return result.result.value;
   };
-  const codes = { Shift: 16, ' ': 32, ArrowRight: 39, ArrowLeft: 37, ArrowDown: 40, e: 69, Escape: 27 };
+  const codes = { Shift: 16, ' ': 32, ArrowRight: 39, ArrowLeft: 37, ArrowDown: 40, e: 69, Escape: 27, w: 87, a: 65, s: 83, d: 68, t: 84, c: 67 };
   const key = (name, down) => send('Input.dispatchKeyEvent', { type: down ? 'keyDown' : 'keyUp', key: name, windowsVirtualKeyCode: codes[name], code: name });
   const shot = async (name) => {
     const { result } = await send('Page.captureScreenshot', { format: 'png' });
@@ -339,7 +339,7 @@ try {
   await wait(1600);
   await shot('bell');
   check('3-5 the bell rings and it dawns', await run('return s.bell !== null && s.finishing'));
-  await wait(5400);
+  await wait(6400);
   const active = () => run(`return window.__game.scene.getScenes(true).map((x) => x.scene.key).join()`);
   await wait(700);
   await shot('story');
@@ -361,6 +361,258 @@ try {
   await run(`import('/src/core/save.ts').then((m) => m.saveSettings({ ...m.loadSettings(), bonusUnlocked: true, unlockedLevels: ${JSON.stringify(ids)} })).then(() => window.__game.scene.getScene('world-map').scene.restart({})); return 1`);
   await wait(800);
   await shot('world-map-open');
+
+  // Interface: the mouse in the pause, the lessons, the body of the run and the phone.
+  const scene = (name) => run(`return window.__game.scene.isActive('${name}')`);
+  // Canvas coordinates to page coordinates, whatever the window measures.
+  const toPage = (x, y) => run(`const r = window.__game.canvas.getBoundingClientRect(); return { x: r.left + ${x} * r.width / 960, y: r.top + ${y} * r.height / 540 }`);
+  const click = async (x, y) => {
+    const at = await toPage(x, y);
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...at });
+    await wait(80);
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, ...at });
+    await wait(60);
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...at });
+    await wait(150);
+  };
+  const tapKey = async (name) => {
+    await key(name, true);
+    await wait(50);
+    await key(name, false);
+    await wait(150);
+  };
+  const rowAt = (icon) => run(`const r = s.pauseMenu.rows.find((x) => x.entry.icon() === '${icon}'); return r.y + 18`);
+  await run(`localStorage.clear(); return 1`);
+  await send('Page.navigate', { url: 'http://127.0.0.1:5199/?again=1' });
+  await wait(1500);
+  for (let i = 0; i < 60 && !(await run('return typeof window.__jump === "function"')); i += 1) await wait(300);
+  await wait(800);
+  await run(`import('/src/core/save.ts').then((m) => m.createProfile('Smoke')); return 1`);
+  await wait(300);
+
+  await room('1-1', 40);
+  await wait(500);
+  check('the camera has moved', (await run('return s.cameras.main.scrollX')) > 300);
+  await click(928, 98);
+  check('the pause button opens the menu', (await state()).paused);
+  await shot('pause');
+  await click(400, await rowAt('keys'));
+  check('pause: controls opens with the mouse', await run('return s.pauseMenu.card !== null'));
+  await shot('controls');
+  await click(480, 520);
+  check('a click closes the controls', await run('return s.pauseMenu.card === null && s.pauseMenu.isOpen'));
+  await click(530, await rowAt('music'));
+  check('pause: the slider follows the mouse', Math.abs((await run('return s.pauseMenu.rows[3].entry.level.get()')) - 0.5) < 0.11);
+  await click(300, await rowAt('lang'));
+  check('pause: the language changes', (await run('return s.lang')) === 'es');
+  await shot('pause-es');
+  await click(300, await rowAt('lang'));
+  await tapKey('Escape');
+  check('escape closes the pause', !(await state()).paused);
+  await click(928, 98);
+  await click(300, await rowAt('play'));
+  check('pause: resume with the mouse', !(await state()).paused);
+  await click(928, 98);
+  await click(300, await rowAt('map'));
+  await wait(300);
+  check('pause: the map with the mouse', await scene('world-map'));
+  await tapKey('s');
+  check('the map goes down a row', (await run(`return window.__game.scene.getScene('world-map').selected`)) === await run(`return window.__game.scene.getScene('world-map').entries.findIndex((e) => e.chapter === 1)`));
+
+  await room('1-1', 19);
+  await key('Shift', true);
+  await key('ArrowRight', true);
+  await until((n) => n.tx >= 26, 4000);
+  await shot('cord');
+  await key('ArrowRight', false);
+  await key('Shift', false);
+
+  // The lessons, played with the keys they teach.
+  const titleOn = async () => {
+    await run(`window.__game.scene.getScenes(true).forEach((x) => window.__game.scene.stop(x.scene.key)); window.__game.scene.start('title', {}); return 1`);
+    await wait(500);
+  };
+  await titleOn();
+  await shot('title-menu');
+  await tapKey('e');
+  await wait(1100);
+  check('a new game opens with the intro', await scene('intro'));
+  await wait(8500);
+  await shot('intro');
+  await tapKey('e');
+  await wait(1200);
+  check('a first game starts with the lessons', await run('return s.run.tutorial && s.run.next !== null'));
+  const lesson = () => run('return s.coach.index');
+  await shot('tutorial');
+  await key('d', true);
+  await until((n) => n.tx >= 9);
+  check('lesson 1: moving', (await lesson()) === 1);
+  await key('w', true);
+  await until((n) => n.tx >= 13, 3000);
+  await key('w', false);
+  await wait(120);
+  check('lesson 2: jumping', (await lesson()) === 2);
+  await until((n) => n.tx >= 18, 3000);
+  await key('Shift', true);
+  await until((n) => n.tx >= 24, 5000);
+  await wait(60);
+  await shot('tutorial-let-go');
+  await key('Shift', false);
+  await until((n) => !n.astral, 3000);
+  await wait(100);
+  check('lesson 3: through the wall', (await lesson()) === 3);
+  await until((n) => n.tx >= 29, 3000);
+  await key('Shift', true);
+  await key('w', true);
+  await wait(500);
+  await key('w', false);
+  for (let i = 0; i < 16 && (await state()).tx < 40; i += 1) {
+    // Low over the pit: the cord is fourteen tiles long.
+    if ((await state()).y > 440) {
+      await key('w', true);
+      await wait(120);
+      await key('w', false);
+    }
+    await wait(80);
+  }
+  await key('Shift', false);
+  await until((n) => !n.astral, 4000);
+  await wait(100);
+  check('lesson 4: flying over the pit', (await lesson()) === 4, JSON.stringify(await state()));
+  await until((n) => n.tx >= 47, 4000);
+  await key('d', false);
+  await key('Shift', true);
+  await wait(120);
+  for (let i = 0; i < 2; i += 1) {
+    await key('w', true);
+    await wait(50);
+    await key('w', false);
+    await wait(50);
+  }
+  await wait(100);
+  const blinked = await state();
+  await key('d', true);
+  await until((n) => n.tx >= 53, 3000);
+  await key('d', false);
+  await key('Shift', false);
+  await until((n) => !n.astral, 3000);
+  await wait(100);
+  check('lesson 5: the astral jump', blinked.tx >= 51 && (await lesson()) === 5, JSON.stringify(blinked));
+  await key('d', true);
+  for (let i = 0; i < 40 && !(await scene('story')); i += 1) await wait(150);
+  await key('d', false);
+  check('the lessons end in the story of the run', await scene('story'));
+  check('and they count for nothing', await run(`return !Object.values(localStorage).some((v) => v.includes('completedLevels'))`));
+
+  await run(`window.__lessons(); return 1`);
+  await wait(900);
+  await tapKey('t');
+  await wait(300);
+  check('T skips the lessons', await scene('title'));
+  await run(`window.__lessons(); return 1`);
+  await wait(900);
+  const skip = await run('const b = s.coach.card.list.at(-1); return { x: b.x, y: b.y }');
+  await click(skip.x, skip.y);
+  await wait(300);
+  check('the skip button skips the lessons', await scene('title'));
+
+  // Another body takes the run over.
+  await run(`Promise.all([import('/src/core/save.ts'), import('/src/core/run.ts')]).then(([m, r]) => { const x = new r.Run('iris'); x.levelIndex = 2; m.writeSave(x.toSave()); }); return 1`);
+  await wait(300);
+  await titleOn();
+  await tapKey('d');
+  await shot('title-continue');
+  await tapKey('c');
+  await wait(900);
+  check('continue with another body', (await run(`return s.run.character.id + ' ' + s.run.level.id`)) === 'nao 1-3');
+
+  // A phone lying down: fingers on the pad, nothing else.
+  await send('Emulation.setDeviceMetricsOverride', { width: 740, height: 360, deviceScaleFactor: 2, mobile: true });
+  await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await send('Page.navigate', { url: 'http://127.0.0.1:5199/?again=2' });
+  await wait(1500);
+  for (let i = 0; i < 60 && !(await run('return typeof window.__jump === "function"')); i += 1) await wait(300);
+  await wait(800);
+  await shot('phone-title');
+  check('the pad stays out of the title', (await run(`return getComputedStyle(document.getElementById('touch')).display`)) === 'none');
+  await run(`window.__lessons(); return 1`);
+  await wait(1000);
+  await shot('phone-tutorial');
+  const spot = (name) => run(`const r = document.querySelector('[data-touch="${name}"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }`);
+  // The protocol cannot lift one finger and keep another: a lifted one stays in
+  // the list as a still point, and the page is told that its pointer went up.
+  await run(`window.addEventListener('pointerdown', (e) => { window.__pointer = e.pointerId; }, true); return 1`);
+  const points = [];
+  const fingers = new Map();
+  const finger = async (id, name) => {
+    const old = fingers.get(id);
+    if (name === null) {
+      fingers.delete(id);
+      if (fingers.size > 0) {
+        await run(`document.getElementById('touch').dispatchEvent(new PointerEvent('pointerup', { pointerId: ${old.pointer} })); return 1`);
+        return;
+      }
+      points.length = 0;
+      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      return;
+    }
+    const at = await spot(name);
+    if (old) Object.assign(old.point, at);
+    else points.push({ ...at, id: points.length + 1 });
+    await send('Input.dispatchTouchEvent', { type: old ? 'touchMove' : 'touchStart', touchPoints: points });
+    await wait(40);
+    if (!old) fingers.set(id, { point: points.at(-1), pointer: await run('return window.__pointer') });
+  };
+  const start = await state();
+  await finger(1, 'left');
+  await wait(80);
+  await finger(1, 'right');
+  const slid = await until((n) => n.x > start.x + 60, 3000);
+  check('phone: the thumb slides from left to right', slid !== null);
+  await until((n) => n.tx >= 9, 3000);
+  await finger(2, 'jump');
+  await until((n) => n.tx >= 13, 3000);
+  await finger(2, null);
+  check('phone: walk and jump with two fingers', (await state()).tx >= 13, JSON.stringify(await state()));
+  await until((n) => n.tx >= 18, 3000);
+  await finger(2, 'astral');
+  await wait(60);
+  await finger(2, null);
+  const through = await until((n) => n.tx >= 24, 6000);
+  check('phone: ASTRAL stays on without holding it', through?.astral === true, JSON.stringify(through));
+  await shot('phone-astral');
+  await finger(2, 'astral');
+  await wait(60);
+  await finger(2, null);
+  check('phone: ASTRAL again comes back', (await until((n) => !n.astral, 3000)) !== null);
+  await finger(1, null);
+  await wait(100);
+  const before = await state();
+  await wait(300);
+  check('phone: letting go stops', Math.abs((await state()).x - before.x) < 12);
+  await finger(1, 'astral');
+  await wait(60);
+  await finger(1, null);
+  await wait(100);
+  await run('s.hurt(0); return 1');
+  await wait(400);
+  check('phone: a blow switches ASTRAL off', await run(`return !s.astral.active && !document.querySelector('[data-touch="astral"]').classList.contains('is-down')`));
+  await finger(1, 'pause');
+  await wait(60);
+  await finger(1, null);
+  await wait(300);
+  check('phone: the pause button', (await state()).paused);
+  await shot('phone-pause');
+  const at = await toPage(300, await rowAt('play'));
+  await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+  await wait(60);
+  await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await wait(300);
+  check('phone: a tap resumes', !(await state()).paused);
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await wait(700);
+  await shot('phone-portrait');
+  check('the interface raises no errors', errors.length === 0, errors.join(' | '));
   ws.close();
 } finally {
   browser.kill();

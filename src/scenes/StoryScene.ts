@@ -157,6 +157,7 @@ export class StoryScene extends Phaser.Scene {
     const kb = this.input.keyboard;
     kb?.on('keydown-SPACE', () => this.advance());
     kb?.on('keydown-ENTER', () => this.advance());
+    kb?.on('keydown-E', () => this.advance());
     kb?.on('keydown-ESC', () => this.skip());
 
     this.time.delayedCall(320, () => {

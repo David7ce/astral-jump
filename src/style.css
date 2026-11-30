@@ -31,40 +31,62 @@ body {
   display: block;
 }
 
+/* Sizes follow the short side: the same pad fits a small phone and a tablet. */
 .touch {
+  --pad: clamp(54px, 17vmin, 92px);
   position: fixed;
-  inset: auto 0 0 0;
-  display: flex;
-  justify-content: space-between;
-  padding: 18px 22px calc(18px + env(safe-area-inset-bottom));
+  inset: 0;
+  z-index: 5;
+  display: none;
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
   touch-action: none;
 }
 
-.touch[hidden] {
-  display: none;
+.touch-device .touch:not(.is-off) {
+  display: block;
 }
 
 .touch__move,
 .touch__act {
+  position: absolute;
+  bottom: calc(14px + env(safe-area-inset-bottom));
   display: flex;
-  gap: 14px;
-  pointer-events: auto;
+  align-items: flex-end;
+  gap: 10px;
 }
 
-.touch button {
-  width: 76px;
-  height: 76px;
+.touch__move {
+  left: calc(14px + env(safe-area-inset-left));
+}
+
+.touch__act {
+  right: calc(14px + env(safe-area-inset-right));
+}
+
+.touch__top {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-100%);
+  padding-right: 6px;
+}
+
+.touch button,
+.full {
+  width: var(--pad);
+  height: var(--pad);
+  padding: 0;
   border-radius: 50%;
   border: 2px solid rgba(143, 230, 255, 0.5);
-  background: rgba(12, 14, 32, 0.6);
+  background: rgba(12, 14, 32, 0.5);
   color: var(--cyan);
-  font: 600 20px/1 ui-monospace, monospace;
-  letter-spacing: 0.06em;
+  font: 600 calc(var(--pad) * 0.28) / 1 ui-monospace, monospace;
+  pointer-events: auto;
   touch-action: none;
-  backdrop-filter: blur(1px);
+  -webkit-tap-highlight-color: transparent;
 }
 
 .touch button.is-down {
@@ -72,17 +94,77 @@ body {
   border-color: var(--cyan);
 }
 
+.touch [data-touch='down'] {
+  width: calc(var(--pad) * 0.8);
+  height: calc(var(--pad) * 0.8);
+}
+
 .touch__act button {
-  width: 88px;
-  height: 88px;
   border-color: rgba(242, 196, 107, 0.55);
   color: #f2c46b;
-  font-size: 13px;
+  font-size: calc(var(--pad) * 0.19);
+}
+
+.touch [data-touch='light'] {
+  width: calc(var(--pad) * 0.8);
+  height: calc(var(--pad) * 0.8);
+}
+
+.touch.no-light [data-touch='light'] {
+  display: none;
 }
 
 .touch__act button.is-down {
-  background: rgba(242, 196, 107, 0.25);
+  background: rgba(242, 196, 107, 0.3);
   border-color: #f2c46b;
+}
+
+.touch [data-touch='astral'].is-down {
+  background: rgba(143, 230, 255, 0.4);
+  border-color: var(--cyan);
+  color: #fff;
+}
+
+.touch__top button,
+.full {
+  --pad: 44px;
+  font-size: 16px;
+}
+
+.full {
+  position: fixed;
+  z-index: 6;
+  top: calc(8px + env(safe-area-inset-top));
+  left: calc(50% + 6px);
+  display: none;
+}
+
+.touch-device .full:not([hidden]) {
+  display: block;
+}
+
+.turn {
+  position: fixed;
+  inset: calc(64px + env(safe-area-inset-top)) 0 auto;
+  margin: 0;
+  display: none;
+  text-align: center;
+  font-size: 13px;
+  color: #f2c46b;
+  pointer-events: none;
+}
+
+@media (orientation: portrait) {
+  /* Six buttons do not fit in a row: the light goes over the others. */
+  .touch [data-touch='light'] {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 12px);
+  }
+
+  .touch-device .turn {
+    display: block;
+  }
 }
 
 /* The player-name field is a real input, scaled with the canvas by Phaser. */
@@ -110,10 +192,4 @@ body {
 .name-input:focus {
   outline-color: var(--cyan);
   box-shadow: 0 0 0 3px rgba(143, 230, 255, 0.15);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .touch {
-    display: none;
-  }
 }

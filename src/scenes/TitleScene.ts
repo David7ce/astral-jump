@@ -4,12 +4,14 @@ import { t } from '../content/strings';
 import { audio } from '../audio/engine';
 import { music } from '../audio/music';
 import { characterKey } from '../core/art';
-import { loadSave, loadSettings, saveSettings, activeProfile, hasProfile } from '../core/save';
+import { loadSave, loadSettings, saveSettings, writeSave, activeProfile, hasProfile } from '../core/save';
 import { formatTime } from '../core/time';
 import { Run } from '../core/run';
 import { totalShards } from '../content/chapters';
 import { helpFor, nextItem, titleMenu, type MenuId, type MenuItem } from '../core/menu';
 import { gamepad } from '../core/gamepad';
+import { isTouch } from '../core/device';
+import { controlsCard } from '../ui/controls';
 import { VIEW_H, VIEW_W } from '../config';
 import type { CharacterDef, Lang } from '../types';
 import type { SaveData } from '../types';
@@ -25,8 +27,8 @@ const CARD_Y = 330;
 const CARD_STEP = CARD_W + 12;
 const CARDS_X = 644;
 const MENU_X = 48;
-const MENU_Y = 196;
-const MENU_STEP = 33;
+const MENU_Y = 182;
+const MENU_STEP = 29;
 
 export class TitleScene extends Phaser.Scene {
   private lang: Lang = 'es';
@@ -45,6 +47,7 @@ export class TitleScene extends Phaser.Scene {
   private armed = false;
   private shards = 0;
   private muted = false;
+  private controls: Phaser.GameObjects.Container | null = null;
 
   constructor() {
     super('title');
@@ -53,8 +56,11 @@ export class TitleScene extends Phaser.Scene {
   init(data: TitleData): void {
     const settings = loadSettings();
     this.lang = settings.language;
-    this.selected = Math.min(data.selected ?? 0, CHARACTERS.length - 1);
     this.save = loadSave();
+    // The saved body is the one offered, and any other can take the run over.
+    const body = CHARACTERS.findIndex((character) => character.id === this.save?.character);
+    this.selected = Math.min(data.selected ?? Math.max(0, body), CHARACTERS.length - 1);
+    this.controls = null;
     this.bestMs = settings.bestTimeMs ?? 0;
     this.bonus = settings.bonusUnlocked === true;
     // Whoever has a record finished the tower before Midnight existed.
@@ -121,7 +127,7 @@ export class TitleScene extends Phaser.Scene {
       const row = this.add
         .text(MENU_X, MENU_Y + index * MENU_STEP, '', {
           fontFamily: 'monospace',
-          fontSize: '17px',
+          fontSize: '15px',
           fixedWidth: 270,
           padding: { x: 12, y: 5 },
         })
@@ -195,24 +201,26 @@ export class TitleScene extends Phaser.Scene {
     for (const key of ['RIGHT', 'D']) kb?.on(`keydown-${key}`, () => this.step(1));
     for (const key of ['UP', 'W']) kb?.on(`keydown-${key}`, () => this.moveMenu(-1));
     for (const key of ['DOWN', 'S']) kb?.on(`keydown-${key}`, () => this.moveMenu(1));
-    for (const key of ['ENTER', 'SPACE']) {
+    for (const key of ['ENTER', 'SPACE', 'E']) {
       // A held key must not answer the "start over?" question by itself.
       kb?.on(`keydown-${key}`, (event: KeyboardEvent) => {
         if (!event.repeat) this.activate();
       });
     }
+    kb?.on('keydown-ESC', () => this.closeControls());
     kb?.on('keydown-C', () => {
-      if (this.save) this.begin(true);
+      if (this.save && !this.closeControls()) this.begin(true);
     });
-    kb?.on('keydown-L', () => this.toggleLang());
-    kb?.on('keydown-M', () => this.toggleMute());
-    kb?.on('keydown-T', () => this.beginBonus());
-    kb?.on('keydown-V', () => this.openMap());
-    kb?.on('keydown-B', () => this.openTimes());
-    kb?.on('keydown-P', () => this.openPlayers());
+    kb?.on('keydown-L', () => this.closeControls() || this.toggleLang());
+    kb?.on('keydown-M', () => this.closeControls() || this.toggleMute());
+    kb?.on('keydown-T', () => this.closeControls() || this.beginBonus());
+    kb?.on('keydown-V', () => this.closeControls() || this.openMap());
+    kb?.on('keydown-B', () => this.closeControls() || this.openTimes());
+    kb?.on('keydown-P', () => this.closeControls() || this.openPlayers());
   }
 
   private moveMenu(delta: number): void {
+    if (this.closeControls()) return;
     this.focusItem(nextItem(this.menuIndex, delta, this.menu.length));
   }
 
@@ -225,7 +233,7 @@ export class TitleScene extends Phaser.Scene {
   private label(id: MenuId): string {
     switch (id) {
       case 'continue':
-        return t(this.lang, 'title.continue');
+        return t(this.lang, 'title.continue', { name: CHARACTERS[this.selected].name.toUpperCase() });
       case 'new':
         return t(this.lang, this.armed && this.menu[this.menuIndex].id === 'new' ? 'title.newConfirm' : 'title.new');
       case 'map':
@@ -238,6 +246,10 @@ export class TitleScene extends Phaser.Scene {
           : t(this.lang, 'title.atticLocked', { n: this.shards, total: totalShards() });
       case 'midnight':
         return t(this.lang, this.midnight ? (this.armed ? 'title.newConfirm' : 'title.midnight') : 'title.midnightLocked');
+      case 'tutorial':
+        return t(this.lang, 'title.tutorial');
+      case 'controls':
+        return t(this.lang, 'title.controls');
       case 'players':
         return t(this.lang, 'title.players');
       case 'lang':
@@ -263,18 +275,18 @@ export class TitleScene extends Phaser.Scene {
 
   private refreshHint(): void {
     const item = this.menu[this.menuIndex];
-    const touch = window.matchMedia('(pointer: coarse)').matches;
     const help = this.armed
       ? t(this.lang, 'title.newHint')
       : item.id === 'attic' && !item.enabled
         ? t(this.lang, 'title.atticHint', { total: totalShards() })
         : item.id === 'midnight'
           ? t(this.lang, item.enabled ? 'title.midnightHint' : 'title.midnightNeeds')
-          : t(this.lang, helpFor({ pad: gamepad.connected, touch }));
+          : t(this.lang, helpFor({ pad: gamepad.connected, touch: isTouch() }));
     if (this.hint.text !== help) this.hint.setText(help);
   }
 
   private activate(): void {
+    if (this.closeControls()) return;
     const item = this.menu[this.menuIndex];
     if (!item.enabled) return;
     switch (item.id) {
@@ -293,6 +305,11 @@ export class TitleScene extends Phaser.Scene {
         return this.openTimes();
       case 'attic':
         return this.beginBonus();
+      case 'tutorial':
+        return this.startLessons();
+      case 'controls':
+        this.controls = controlsCard(this, this.lang, () => this.closeControls());
+        return;
       case 'players':
         return this.openPlayers();
       case 'lang':
@@ -300,6 +317,21 @@ export class TitleScene extends Phaser.Scene {
       case 'sound':
         return this.toggleMute();
     }
+  }
+
+  /** Says whether the card was open. */
+  private closeControls(): boolean {
+    if (!this.controls) return false;
+    this.controls.destroy(true);
+    this.controls = null;
+    return true;
+  }
+
+  private startLessons(): void {
+    if (this.starting) return;
+    this.starting = true;
+    audio.start();
+    this.scene.start('game', { run: Run.lessons(CHARACTERS[this.selected].id, null) });
   }
 
   private openTimes(): void {
@@ -354,13 +386,16 @@ export class TitleScene extends Phaser.Scene {
     container.on('pointerdown', () => {
       this.selected = index;
       this.refresh();
+      this.refreshMenu();
     });
     this.cards.push(container);
   }
 
   private step(direction: number): void {
+    if (this.closeControls()) return;
     this.selected = Phaser.Math.Wrap(this.selected + direction, 0, CHARACTERS.length);
     this.refresh();
+    this.refreshMenu();
   }
 
   private refresh(): void {
@@ -386,7 +421,8 @@ export class TitleScene extends Phaser.Scene {
     this.starting = true;
     audio.start();
     if (continueSave && this.save) {
-      const run = new Run(this.save.character, this.save);
+      const run = new Run(CHARACTERS[this.selected].id, this.save);
+      if (run.persists && run.character.id !== this.save.character) writeSave(run.toSave());
       this.scene.start('game', { run, respawn: true });
       return;
     }
@@ -394,7 +430,8 @@ export class TitleScene extends Phaser.Scene {
     const run = new Run(character.id);
     run.midnight = midnight;
     run.hp = run.maxHp;
-    this.scene.start('story', { run, kind: 'story', chapterIndex: 0 });
+    const { tutorialDone, completedLevels } = loadSettings();
+    this.scene.start('intro', { run, lessons: !tutorialDone && !completedLevels?.length });
   }
 
   private beginBonus(): void {
@@ -434,6 +471,7 @@ export class TitleScene extends Phaser.Scene {
   update(): void {
     gamepad.update();
     const pressed = gamepad.pressed;
+    if (pressed.back && this.closeControls()) return;
     if (pressed.left) this.step(-1);
     if (pressed.right) this.step(1);
     if (pressed.pause) { this.openMap(); return; }

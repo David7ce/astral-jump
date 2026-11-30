@@ -221,6 +221,7 @@ export class CreditsScene extends Phaser.Scene {
     const kb = this.input.keyboard;
     kb?.on('keydown-SPACE', () => this.back());
     kb?.on('keydown-ENTER', () => this.back());
+    kb?.on('keydown-E', () => this.back());
     kb?.on('keydown-ESC', () => this.back());
 
     this.time.delayedCall(400, () => {

@@ -67,7 +67,7 @@ export class TimesScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.back());
-    for (const key of ['ESC', 'ENTER', 'SPACE', 'B']) {
+    for (const key of ['ESC', 'ENTER', 'SPACE', 'E', 'B']) {
       this.input.keyboard?.on(`keydown-${key}`, (event: KeyboardEvent) => {
         if (!event.repeat) this.back();
       });

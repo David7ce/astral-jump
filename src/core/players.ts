@@ -63,14 +63,24 @@ export function listKey(event: KeyPress): ListAction | null {
   switch (event.key) {
     case 'ArrowLeft':
     case 'ArrowUp':
+    case 'a':
+    case 'A':
+    case 'w':
+    case 'W':
       return 'prev';
     case 'ArrowRight':
     case 'ArrowDown':
+    case 'd':
+    case 'D':
+    case 's':
+    case 'S':
       return 'next';
   }
   if (event.repeat) return null;
   switch (event.key) {
     case 'Enter':
+    case 'e':
+    case 'E':
       return 'play';
     case 'Escape':
       return 'back';

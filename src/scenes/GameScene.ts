@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ASTRAL, DEPTH, PLAYER, TILE, VIEW_H, VIEW_W } from '../config';
-import { lines, t } from '../content/strings';
+import { forDevice, lines, t } from '../content/strings';
 import { CHAPTERS, totalShards } from '../content/chapters';
 import { decorColumns } from '../content/decor';
 import { nextVolume } from '../core/volume';
@@ -31,6 +31,10 @@ import { MovingPlatform, Spinner, type Carried } from '../entities/Platforms';
 import { Hud } from '../ui/hud';
 import { Dialogue } from '../ui/dialogue';
 import { PauseMenu, type PauseEntry } from '../ui/pause';
+import { Coach } from '../ui/coach';
+import { drawIcon } from '../ui/icons';
+import { dropTouchAstral, resetTouchPad, showTouchPad } from '../ui/touch';
+import { isTouch } from '../core/device';
 import type { AllySpec, Lang, LevelObject, SignSpec } from '../types';
 
 interface GameData {
@@ -102,6 +106,9 @@ export class GameScene extends Phaser.Scene {
   private ghost: Phaser.GameObjects.Image | null = null;
   private thread: Phaser.GameObjects.Graphics | null = null;
   private pauseMenu!: PauseMenu;
+  private coach: Coach | null = null;
+  /** A click or a tap since the last frame: it moves the dialogue on. */
+  private clicked = false;
 
   /** The moving thing the body was left on, and whether it was left standing. */
   private ghostRide: Carried | null = null;
@@ -185,6 +192,10 @@ export class GameScene extends Phaser.Scene {
     this.wireEvents();
 
     this.keys = new Input(this);
+    this.clicked = false;
+    this.input.on('pointerdown', () => {
+      this.clicked = true;
+    });
     // Nobody should die because the window lost the focus.
     const onBlur = () => {
       this.input.keyboard?.resetKeys();
@@ -194,6 +205,7 @@ export class GameScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.game.events.off(Phaser.Core.Events.BLUR, onBlur);
       this.keys.destroy();
+      resetTouchPad();
       this.calmWorld();
     });
 
@@ -554,6 +566,8 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.hud.hush();
+    // The music steps aside: the strokes and the dawn are all that is heard.
+    music.stop();
     const { x, y } = this.door;
     const sun = this.add
       .image(x, y + 120, 'glow')
@@ -568,8 +582,8 @@ export class GameScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(DEPTH.fog - 1);
-    this.tweens.add({ targets: sun, y: y - 110, scale: 15, alpha: 0.95, duration: 3400, ease: 'Sine.easeOut' });
-    this.tweens.add({ targets: dawn, fillAlpha: 0.22, duration: 3400 });
+    this.tweens.add({ targets: sun, y: y - 110, scale: 15, alpha: 0.95, duration: 4800, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: dawn, fillAlpha: 0.22, duration: 4800 });
     this.cameras.main.stopFollow();
     this.cameras.main.pan(x, y - 120, 700, 'Sine.easeInOut');
     const stroke = (index: number) => {
@@ -585,8 +599,9 @@ export class GameScene extends Phaser.Scene {
       const ring = this.add.circle(x, bell.y + 30, 14).setStrokeStyle(2, 0xffd890, 0.8).setDepth(DEPTH.fx);
       this.tweens.add({ targets: ring, scale: 18, alpha: 0, duration: 1300, onComplete: () => ring.destroy() });
     };
-    for (const index of [0, 1, 2]) this.time.delayedCall(350 + index * 1050, () => stroke(index));
-    this.time.delayedCall(3500, done);
+    for (const index of [0, 1, 2]) this.time.delayedCall(450 + index * 1400, () => stroke(index));
+    this.time.delayedCall(2600, () => audio.sfx('dawn'));
+    this.time.delayedCall(5000, done);
   }
 
   private buildUi(): void {
@@ -604,6 +619,8 @@ export class GameScene extends Phaser.Scene {
     this.hud.setTime(this.run.timeMs);
     this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
     this.hud.setEnergy(this.vitals.ratio, false, this.astral.locked);
+    this.buildPauseButton();
+    this.coach = this.run.tutorial ? new Coach(this, this.lang, () => this.leaveLessons()) : null;
 
     this.astralVeil = this.add
       .rectangle(0, 0, VIEW_W, VIEW_H, 0x2f5fbf, 0)
@@ -632,6 +649,23 @@ export class GameScene extends Phaser.Scene {
       const title = t(this.lang, 'toast.level', { name: this.run.level.name[this.lang] });
       this.hud.toast(voice ? `${title}\n${voice[this.lang]}` : title, 'plain');
     });
+  }
+
+  /** For the mouse; with fingers there is a bigger one over the canvas. */
+  private buildPauseButton(): void {
+    if (isTouch()) return;
+    const icon = this.add.graphics().setPosition(VIEW_W - 32, 98).setScrollFactor(0).setDepth(DEPTH.hud);
+    drawIcon(icon, 'pause', 0x98a6c4);
+    this.add
+      .zone(VIEW_W - 32, 98, 36, 30)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerover', () => drawIcon(icon, 'pause', 0x8fe6ff))
+      .on('pointerout', () => drawIcon(icon, 'pause', 0x98a6c4))
+      .on('pointerdown', () => {
+        if (!this.pauseMenu.isOpen && !this.dialogue.isOpen && !this.dead && !this.finishing) this.openPause();
+      });
   }
 
   private wireEvents(): void {
@@ -680,6 +714,12 @@ export class GameScene extends Phaser.Scene {
     gamepad.update();
     this.keys.poll(gamepad.state);
     this.hud.update(dt);
+    const clicked = this.clicked;
+    this.clicked = false;
+    showTouchPad(
+      !this.pauseMenu.isOpen && !this.dialogue.isOpen && !this.dead && !this.finishing,
+      this.run.rules.light
+    );
 
     if (this.pauseMenu.isOpen) {
       this.updatePause();
@@ -687,7 +727,8 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (this.dialogue.isOpen) {
-      const advance = this.keys.consume('interact') || this.keys.consume('jump');
+      // All of them are spent: one press must not answer twice.
+      const advance = [this.keys.consume('interact'), this.keys.consume('jump'), this.keys.consume('navConfirm'), clicked].some(Boolean);
       this.dialogue.update(dt, advance);
       return;
     }
@@ -706,8 +747,10 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (this.keys.consume('mute')) this.toggleMute();
-    // Drain the pause-menu key so it does not fire when the menu opens.
-    this.keys.consume('quit');
+    if (this.keys.consume('quit') && this.run.tutorial) {
+      this.leaveLessons();
+      return;
+    }
     if (this.keys.consume('restart')) {
       this.restartLevel(false);
       return;
@@ -723,6 +766,9 @@ export class GameScene extends Phaser.Scene {
     this.lightWait = Math.max(0, this.lightWait - dt);
     if (this.keys.consume('interact')) this.light();
     this.astral.update(dt, held, this.canMaterialise());
+    // Back in the body without asking (a blow, an empty bar): the switch goes off too.
+    if (!this.astral.active) dropTouchAstral();
+    this.coach?.update(this.player.x, this.astral.active);
     this.hud.setEnergy(this.vitals.ratio, this.astral.active, this.astral.locked);
     this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
     this.showKey();
@@ -981,7 +1027,7 @@ export class GameScene extends Phaser.Scene {
     const sign = this.signs.shift();
     if (sign && !this.run.seen.has(`sign:${this.run.level.id}:${sign.tx}`)) {
       this.run.seen.add(`sign:${this.run.level.id}:${sign.tx}`);
-      this.hud.toast(sign.text[this.lang], 'good');
+      this.hud.toast(forDevice(sign.text[this.lang]), 'good');
     }
   }
 
@@ -1201,10 +1247,10 @@ export class GameScene extends Phaser.Scene {
     const thread = this.thread;
     if (!ghost || !thread) return;
     const ax = ghost.x;
-    const ay = ghost.y - 26;
-    const bx = this.player.x;
-    const by = this.player.y - 24;
-    const sag = Math.min(26, 6 + Math.abs(bx - ax) * 0.18);
+    const ay = ghost.y - 20;
+    const { x: bx, y: by } = this.player.chest;
+    // Taut: it barely gives, and less the further it is pulled.
+    const sag = Math.max(1, 5 - Math.hypot(bx - ax, by - ay) * 0.015);
     const steps = 12;
 
     // Silver while the body follows, gold once the tower ties you to it.
@@ -1312,7 +1358,9 @@ export class GameScene extends Phaser.Scene {
     this.astral.forceExit('level');
     this.run.hp = this.vitals.hp;
     this.run.refill();
-    saveSettings(completeLevel(loadSettings(), this.run.chapterIndex, this.run.levelIndex));
+    if (!this.run.tutorial) {
+      saveSettings(completeLevel(loadSettings(), this.run.chapterIndex, this.run.levelIndex));
+    }
     if (this.run.replay && this.run.shards.size >= totalShards()) {
       saveSettings({ ...loadSettings(), bonusUnlocked: true });
     }
@@ -1321,6 +1369,10 @@ export class GameScene extends Phaser.Scene {
     this.player.body.enable = false;
     const last = this.run.isLastLevelOfChapter && this.run.chapterIndex >= CHAPTERS.findIndex((c) => c.id === 'tower');
     this.ringBell(() => this.openDoor(last, () => {
+      if (this.run.tutorial) {
+        this.leaveLessons();
+        return;
+      }
       if (this.run.replay) {
         this.scene.start('world-map', { character: this.run.character.id, selectedId: this.run.level.id });
         return;
@@ -1340,6 +1392,14 @@ export class GameScene extends Phaser.Scene {
     }));
   }
 
+  /** Finished or skipped: on to the run that was waiting, or back to the title. */
+  private leaveLessons(): void {
+    saveSettings({ ...loadSettings(), tutorialDone: true });
+    const { next } = this.run;
+    if (next) this.scene.start('story', { run: next, kind: 'story', chapterIndex: 0 });
+    else this.scene.start('title', { focus: 'tutorial' });
+  }
+
   // -------------------------------------------------------------------------
   // Pause and settings
   // -------------------------------------------------------------------------
@@ -1347,7 +1407,7 @@ export class GameScene extends Phaser.Scene {
   private toggleMute(): void {
     const muted = audio.toggleMute();
     saveSettings({ ...loadSettings(), mute: muted });
-    if (this.pauseMenu.isOpen) this.pauseMenu.render();
+    this.pauseMenu.refresh();
   }
 
   private showKey(): void {
@@ -1361,20 +1421,20 @@ export class GameScene extends Phaser.Scene {
     );
   }
 
-  private changeVolume(channel: 'music' | 'sfx'): void {
-    const music = channel === 'music' ? nextVolume(audio.musicVolume) : audio.musicVolume;
-    const sfx = channel === 'sfx' ? nextVolume(audio.sfxVolume) : audio.sfxVolume;
+  private changeVolume(channel: 'music' | 'sfx', value: number): void {
+    const music = channel === 'music' ? value : audio.musicVolume;
+    const sfx = channel === 'sfx' ? value : audio.sfxVolume;
     audio.setVolumes(music, sfx);
     saveSettings({ ...loadSettings(), musicVolume: music, sfxVolume: sfx });
     if (channel === 'sfx') audio.sfx('shard');
-    this.pauseMenu.render();
   }
 
   private toggleLanguage(): void {
     this.lang = this.lang === 'es' ? 'en' : 'es';
     saveSettings({ ...loadSettings(), language: this.lang });
     this.rebuildUi();
-    if (this.pauseMenu.isOpen) this.pauseMenu.render();
+    this.coach?.setLang(this.lang);
+    this.pauseMenu.rebuild();
   }
 
   /** Rebuilds the HUD and the dialogue with the current language. */
@@ -1400,39 +1460,62 @@ export class GameScene extends Phaser.Scene {
   }
 
   private pauseEntries(): PauseEntry[] {
+    const say = (key: Parameters<typeof t>[1]) => () => t(this.lang, key);
+    const volume = (channel: 'music' | 'sfx', get: () => number): PauseEntry => ({
+      icon: () => channel,
+      label: say(`pause.${channel}`),
+      value: () => `${Math.round(get() * 100)} %`,
+      level: { get, set: (value) => this.changeVolume(channel, value) },
+      run: () => this.changeVolume(channel, nextVolume(get())),
+    });
     return [
-      { label: t(this.lang, 'pause.resume'), run: () => this.closePause() },
-      { label: t(this.lang, 'pause.lang', { lang: this.lang.toUpperCase() }), run: () => this.toggleLanguage() },
+      { icon: () => 'play', label: say('pause.resume'), run: () => this.closePause() },
       {
-        label: t(this.lang, 'pause.mute', {
-          state: audio.isMuted ? t(this.lang, 'pause.on') : t(this.lang, 'pause.off'),
-        }),
-        run: () => this.toggleMute(),
-      },
-      {
-        label: t(this.lang, 'pause.music', { n: Math.round(audio.musicVolume * 100) }),
-        run: () => this.changeVolume('music'),
-      },
-      {
-        label: t(this.lang, 'pause.sfx', { n: Math.round(audio.sfxVolume * 100) }),
-        run: () => this.changeVolume('sfx'),
-      },
-      {
-        label: t(this.lang, 'pause.restart'),
+        icon: () => 'restart',
+        label: say('pause.restart'),
+        value: () => (isTouch() ? '' : 'R'),
         run: () => {
           this.closePause();
           this.restartLevel(false);
         },
       },
+      { icon: () => 'keys', label: say('pause.controls'), run: () => this.pauseMenu.showControls() },
+      { ...volume('music', () => audio.musicVolume), gap: true },
+      volume('sfx', () => audio.sfxVolume),
       {
-        label: t(this.lang, 'pause.map'),
-        run: () => {
-          this.closePause();
-          this.scene.start('world-map', { character: this.run.character.id });
-        },
+        icon: () => (audio.isMuted ? 'mute' : 'sfx'),
+        label: say('pause.mute'),
+        value: () => t(this.lang, audio.isMuted ? 'pause.on' : 'pause.off'),
+        run: () => this.toggleMute(),
       },
       {
-        label: t(this.lang, 'pause.quit'),
+        icon: () => 'lang',
+        label: say('pause.lang'),
+        value: () => (this.lang === 'es' ? 'Español' : 'English'),
+        run: () => this.toggleLanguage(),
+      },
+      this.run.tutorial
+        ? {
+            icon: () => 'skip',
+            label: say('pause.skip'),
+            gap: true,
+            run: () => {
+              this.closePause();
+              this.leaveLessons();
+            },
+          }
+        : {
+            icon: () => 'map',
+            label: say('pause.map'),
+            gap: true,
+            run: () => {
+              this.closePause();
+              this.scene.start('world-map', { character: this.run.character.id });
+            },
+          },
+      {
+        icon: () => 'exit',
+        label: say('pause.quit'),
         run: () => {
           this.closePause();
           this.scene.start('title', {});
@@ -1454,8 +1537,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private updatePause(): void {
-    if (this.keys.consume('pause') || this.keys.consume('back')) {
-      this.closePause();
+    // ESC is both: spend the two, or the second one would close the menu as well.
+    if ([this.keys.consume('pause'), this.keys.consume('back')].some(Boolean)) {
+      if (!this.pauseMenu.back()) this.closePause();
       return;
     }
     if (this.keys.consume('mute')) this.toggleMute();

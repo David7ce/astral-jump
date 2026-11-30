@@ -6,6 +6,7 @@ import { loadSettings } from './core/save';
 import { BootScene } from './scenes/BootScene';
 import { CreditsScene } from './scenes/CreditsScene';
 import { GameScene } from './scenes/GameScene';
+import { IntroScene } from './scenes/IntroScene';
 import { ProfileScene } from './scenes/ProfileScene';
 import { StoryScene } from './scenes/StoryScene';
 import { TimesScene } from './scenes/TimesScene';
@@ -15,7 +16,8 @@ import { CHAPTERS } from './content/chapters';
 import { parseLevel } from './content/level';
 import { pillSpots } from './core/devjump';
 import { Run } from './core/run';
-import { wireTouchPad } from './ui/touch';
+import { showTouchPad, wireTouchPad } from './ui/touch';
+import { isTouch, markTouch } from './core/device';
 
 const saved = loadSettings();
 audio.setVolumes(saved.musicVolume ?? 1, saved.sfxVolume ?? 1);
@@ -42,30 +44,46 @@ const game = new Phaser.Game({
       debug: false,
     },
   },
-  scene: [BootScene, ProfileScene, TitleScene, StoryScene, GameScene, CreditsScene, WorldMapScene, TimesScene],
+  scene: [BootScene, ProfileScene, TitleScene, IntroScene, StoryScene, GameScene, CreditsScene, WorldMapScene, TimesScene],
 });
 
 // Browsers only allow audio after a gesture, so the first one anywhere starts it.
 const unlock = () => {
   audio.start();
   audio.applyMute(loadSettings().mute);
-  window.removeEventListener('pointerdown', unlock);
-  window.removeEventListener('keydown', unlock);
+  // A finger going down is no gesture for iOS, the finger going up is: keep trying.
+  if (audio.context?.state !== 'running') return;
+  for (const name of GESTURES) window.removeEventListener(name, unlock);
 };
-window.addEventListener('pointerdown', unlock);
-window.addEventListener('keydown', unlock);
+const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const;
+for (const name of GESTURES) window.addEventListener(name, unlock);
 
 const pad = document.getElementById('touch');
 if (pad) {
   wireTouchPad(pad);
-  if (window.matchMedia('(pointer: coarse)').matches) pad.hidden = false;
-  window.addEventListener(
-    'touchstart',
-    () => {
-      pad.hidden = false;
-    },
-    { once: true, passive: true }
-  );
+  showTouchPad(false);
+}
+const armTouch = () => {
+  markTouch();
+  document.body.classList.add('touch-device');
+};
+if (isTouch()) armTouch();
+window.addEventListener('touchstart', armTouch, { once: true, passive: true });
+
+// iPhones have no fullscreen for pages: there the button does not appear.
+const full = document.getElementById('full');
+if (full && document.fullscreenEnabled) {
+  full.hidden = false;
+  full.addEventListener('click', () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else {
+      const turn = screen.orientation as ScreenOrientation & { lock?: (to: string) => Promise<void> };
+      document.documentElement
+        .requestFullscreen()
+        .then(() => turn?.lock?.('landscape'))
+        .catch(() => undefined);
+    }
+  });
 }
 
 // Dev hook: a browser session (or a Playwright run) can read the live scene
@@ -89,6 +107,11 @@ if (import.meta.env.DEV) {
     return true;
   };
   (window as unknown as { __jump: typeof jump }).__jump = jump;
+  const lessons = (): void => {
+    for (const scene of game.scene.getScenes(true)) game.scene.stop(scene.scene.key);
+    game.scene.start('game', { run: Run.lessons('iris', null) });
+  };
+  (window as unknown as { __lessons: typeof lessons }).__lessons = lessons;
   const query = new URLSearchParams(window.location.search);
   const room = query.get('room');
   if (room) {
