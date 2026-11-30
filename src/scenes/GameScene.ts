@@ -476,6 +476,7 @@ export class GameScene extends Phaser.Scene {
 
     for (const walker of this.walkers) {
       this.physics.add.collider(walker.sprite, this.groundGroup);
+      this.physics.add.collider(walker.sprite, this.wallGroup);
     }
     for (const mover of this.movers) {
       this.physics.add.collider(this.player, mover.image);

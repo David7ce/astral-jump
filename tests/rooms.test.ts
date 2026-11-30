@@ -110,3 +110,9 @@ test('the projection is the astral, never a shadow', () => {
   // "Shades"/"Las sombras" are enemies: only the projection must not be one.
   assert.doesNotMatch(copy, /\bshadow\b|\b(tu|la) sombra\b/i);
 });
+
+test('shades collide with walls, not only with the ground', () => {
+  const scene = readFileSync(new URL('../src/scenes/GameScene.ts', import.meta.url), 'utf8');
+  assert.match(scene, /collider\(walker\.sprite, this\.groundGroup\)/);
+  assert.match(scene, /collider\(walker\.sprite, this\.wallGroup\)/);
+});
