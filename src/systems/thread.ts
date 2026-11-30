@@ -34,25 +34,6 @@ export function cutsThread(a: Point, b: Point, cutter: Point, radius: number): b
   return Math.hypot(cutter.x - (a.x + dx * t), cutter.y - (a.y + dy * t)) <= radius;
 }
 
-/** Times the body can be left before touching a lantern. */
-export class Charges {
-  left: number;
-  readonly max: number;
-
-  constructor(max: number) {
-    this.max = max;
-    this.left = max;
-  }
-
-  spend(): void {
-    this.left = Math.max(0, this.left - 1);
-  }
-
-  refill(): void {
-    this.left = this.max;
-  }
-}
-
 /** Step of a hunter towards the body, inside its stretch. */
 export function hunt(x: number, target: number, speed: number, dt: number, from: number, to: number): number {
   const step = Math.min(Math.abs(target - x), speed * dt) * Math.sign(target - x);

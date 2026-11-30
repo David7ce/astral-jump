@@ -1,11 +1,10 @@
 import Phaser from 'phaser';
 import { DEPTH, TILE } from '../config';
 import type { Player } from '../entities/Player';
-import { Charges, cutsThread, Echo, hunt, leash, nearestAnchor, type Point } from '../systems/thread';
+import { cutsThread, Echo, hunt, leash, nearestAnchor, type Point } from '../systems/thread';
 import { Run } from '../core/run';
 import type { Lang, LevelDef } from '../types';
-import { LAB, LAB_CHARGES, LAB_LEVEL, LAB_THREAD } from './room';
-import { hudLayout } from '../ui/layout';
+import { LAB, LAB_LEVEL, LAB_THREAD } from './room';
 
 /** What the prototype needs from the room. */
 export interface LabHost {
@@ -41,8 +40,6 @@ export class ThreadLab {
   private readonly plates: Array<{ at: Point; gate: string; view: Phaser.GameObjects.Rectangle }>;
   private readonly cutters: Array<{ view: Phaser.GameObjects.Star; x: number; from: number; to: number; period: number }>;
   private readonly ring: Phaser.GameObjects.Arc;
-  private readonly charges = new Charges(LAB_CHARGES);
-  private readonly bars: Phaser.GameObjects.Graphics;
   private readonly hunters: Array<{ view: Phaser.GameObjects.Image; from: number; to: number; speed: number; asleep: number }>;
   private readonly echo = new Echo(LAB.echo.delay);
   private readonly echoView: Phaser.GameObjects.Image;
@@ -116,32 +113,11 @@ export class ThreadLab {
       .setDepth(DEPTH.actors)
       .setVisible(false);
 
-    this.bars = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH.hud + 1);
-    this.drawBars();
-
     this.ring = scene.add
       .circle(0, 0, LAB_THREAD * TILE)
       .setStrokeStyle(1, 0xf2c46b, 0.35)
       .setDepth(DEPTH.fx)
       .setVisible(false);
-  }
-
-  /** May the body be left now? */
-  get canLeave(): boolean {
-    return this.out || this.charges.left > 0;
-  }
-
-  /** Three bars beside the SHIFT key. */
-  private drawBars(): void {
-    const { key } = hudLayout();
-    this.bars.clear();
-    for (let i = 0; i < this.charges.max; i += 1) {
-      const full = i < this.charges.left;
-      this.bars.fillStyle(full ? 0x8fe6ff : 0x1a1626, 1);
-      this.bars.fillRect(key.x + key.w + 12 + i * 16, key.y + 1, 11, key.h);
-      this.bars.lineStyle(1, 0x6d7fa8, 1);
-      this.bars.strokeRect(key.x + key.w + 12 + i * 16, key.y + 1, 11, key.h);
-    }
   }
 
   /** The weapon: a burst of light from the body that sends hunters to sleep. */
@@ -210,11 +186,9 @@ export class ThreadLab {
     const { player, host } = { player: this.host.player, host: this.host };
     const ghost = host.ghost();
     this.reload = Math.max(0, this.reload - dt);
-    if (ghost && !this.out) this.charges.spend();
     this.out = ghost !== null;
-    // Touching a lantern with the body gives the three back.
-    if (!ghost && player.onGround && nearestAnchor(this.anchors, player, 30)) this.charges.refill();
-    this.drawBars();
+    // Touching a lantern with the body fills the bar.
+    if (!ghost && player.onGround && nearestAnchor(this.anchors, player, 30)) host.refill();
 
     for (const cutter of this.cutters) {
       const t = (1 - Math.cos((this.clock / cutter.period) * Math.PI * 2)) / 2;

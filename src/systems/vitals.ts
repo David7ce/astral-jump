@@ -9,7 +9,10 @@ export class Vitals {
   hp: number;
   readonly maxHp: number;
   energy: number;
-  readonly maxEnergy: number;
+  maxEnergy: number;
+  /** Fraction of the bar that waiting fills, and how fast it does. */
+  reserve: number = ASTRAL.reserve;
+  pace = 1;
   private readonly drain: number;
   private readonly regen: number;
   private cooldown = 0;
@@ -35,8 +38,8 @@ export class Vitals {
     }
     // Only a reserve comes back on its own: enough to get out of a corner, not
     // enough to cross the room by waiting.
-    const reserve = this.maxEnergy * ASTRAL.reserve;
-    if (this.energy < reserve) this.energy = Math.min(reserve, this.energy + this.regen * dt);
+    const reserve = this.maxEnergy * this.reserve;
+    if (this.energy < reserve) this.energy = Math.min(reserve, this.energy + this.regen * this.pace * dt);
   }
 
   get ratio(): number {
@@ -51,6 +54,17 @@ export class Vitals {
 
   refillEnergy(amount: number): void {
     this.energy = Math.min(this.maxEnergy, this.energy + amount);
+  }
+
+  setCapacity(max: number): void {
+    this.maxEnergy = max;
+    this.energy = Math.min(this.energy, max);
+  }
+
+  /** A longer bar; the new stretch comes full. */
+  grow(amount: number): void {
+    this.maxEnergy += amount;
+    this.energy += amount;
   }
 
   heal(amount: number): void {

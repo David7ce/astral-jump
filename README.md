@@ -40,7 +40,7 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 | Time | normal | ×2.5 slower, the avatar keeps 1.2× speed |
 
 There are three hearts, for everyone. The astral bar drains while projected (16/s,
-characters vary, about seven seconds with Iris) and waiting gives back only a quarter of it (2/s for Iris, after a two-second delay); every room starts with a full bar. Empty it and projection locks for
+characters vary, about seven seconds with Iris) and waiting gives back only a quarter of it (3.5/s for Iris, after a two-second delay); every room starts with a full bar. Empty it and projection locks for
 a moment. Potions refill it; health potions restore a heart; shards are memory
 fragments that also give a little energy.
 

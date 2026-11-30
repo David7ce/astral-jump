@@ -12,7 +12,7 @@ mismo orden que el formulario de itch («Edit game»). Copia y pega cada valor.
 | `description.md` | Título, URL y descripción corta. |
 | `description.html` | Descripción larga, lista para pegar (solo inglés). |
 | `images/embed-bg-960x540.png` | Imagen del marco antes de «Run game» (Edit theme → Embed BG); fuente en `.cover/embed.html`. |
-| `images/wall-crossing.gif` | El cruce del muro de la 1-1 en movimiento. |
+| `images/wall-crossing.gif` | El cruce del muro de la 1-4 en movimiento, con muros y velos hasta el techo. |
 | `images/cover-630x500.png` | Portada (tamaño recomendado por itch). |
 | `images/cover-1260x1000.png` | La misma portada al doble, por si la quieres más nítida (itch acepta la misma proporción). |
 | `images/screenshot-0*.png` | 5 capturas a 1280×720, en inglés, sin repetir el nombre del juego ni el de un capítulo. |
@@ -93,7 +93,7 @@ Download astral-jump-0.6.3.html and open it in any modern browser (double click)
 **Gameplay video or trailer** — opcional; no hay vídeo.
 
 **Screenshots** (en este orden)
-1. `wall-crossing.gif` — proyectarse y cruzar el muro de la 1-1
+1. `wall-crossing.gif` — proyectarse y cruzar el muro de la 1-4
 2. `screenshot-01-players.png` — «Who's playing?»: una tarjeta por jugador
 3. `screenshot-02-threshold.png` — el umbral al atardecer, ante el muro
 4. `screenshot-03-wheels.png` — medianoche de latón en las ruedas
@@ -123,7 +123,6 @@ Download astral-jump-0.6.3.html and open it in any modern browser (double click)
 - **Salto astral:** dos toques de salto mientras te proyectas avanzan cinco casillas a través de muros; un velo lo detiene.
 - Puertas animadas, con una secuencia propia en la última.
 - Arreglado: salir o reiniciar proyectado dejaba el tiempo a 2,5× y la música apagada; el ático borraba la partida guardada.
-- Pendiente: `wall-crossing.gif` y `screenshot-04-astral.png` aún muestran las alas.
 
 ## Qué cambió en 0.6.0 respecto a 0.5.2
 

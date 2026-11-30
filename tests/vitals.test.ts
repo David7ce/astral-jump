@@ -12,5 +12,5 @@ test('astral energy regenerates slowly only after the cooldown', () => {
   assert.equal(vitals.energy, depleted);
   vitals.update(1, false);
   assert.equal(vitals.energy, depleted + ASTRAL.regen * CHARACTERS[0].stats.regen);
-  assert.ok(ASTRAL.regen <= 2);
+  assert.ok(ASTRAL.regen >= 3 && ASTRAL.regen <= 4);
 });

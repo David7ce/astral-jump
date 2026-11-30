@@ -7,8 +7,7 @@ import type { LevelDef } from '../types';
 
 /** Length of the thread, in tiles. */
 export const LAB_THREAD = 6;
-/** Times SHIFT can be used before finding a lantern. */
-export const LAB_CHARGES = 3;
+export { LAB_BAR } from './bar';
 
 export const LAB_LEVEL: LevelDef = {
   id: 'lab',
@@ -26,10 +25,10 @@ export const LAB_LEVEL: LevelDef = {
     .........W..............W...........................WW...................
     .........W..............W...........................WW...................
     .........W..............W...........................WW...................
-    .........W..............W...........................WW...................
+    .........W...........p..W..................p........WW...................
     .........W..........===.W.................==........WW...................
     .........W..............W...........................WW...................
-    ..P..n...W..............W...n....................n..WW..............D....
+    ..P..n...W..............W...n.p..................n..WW..............D....
     #######################################........##########################
     #######################################........##########################
     #######################################........##########################
@@ -45,12 +44,12 @@ export const LAB_LEVEL: LevelDef = {
         es: [
           'Mira tu hilo. Es lo que te deja volver.',
           'Yo solté el mío para llegar más lejos. Llegué. Pero ya no tengo a dónde volver.',
-          'Tienes tres salidas. Cada farol te las devuelve.',
+          'Tu aliento es corto. Crece con lo que escuchas, y con lo que bebes.',
         ],
         en: [
           'Look at your thread. It is what lets you come back.',
           'I let go of mine to get further. I did. But there is nowhere left to come back to.',
-          'You can leave three times. Every lantern gives them back.',
+          'Your breath is short. It grows with what you hear, and with what you drink.',
         ],
       },
     },

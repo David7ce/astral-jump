@@ -1,8 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LAB, LAB_CHARGES, LAB_LEVEL, LAB_THREAD } from '../src/lab/room.ts';
-import { Charges, cutsThread, Echo, hunt, leash, nearestAnchor } from '../src/systems/thread.ts';
+import { LAB, LAB_BAR, LAB_LEVEL, LAB_THREAD } from '../src/lab/room.ts';
+import { cutsThread, Echo, hunt, leash, nearestAnchor } from '../src/systems/thread.ts';
 import { parseLevel } from '../src/content/level.ts';
+import { ASTRAL } from '../src/config.ts';
+import { CHARACTERS } from '../src/content/characters.ts';
+import { Vitals } from '../src/systems/vitals.ts';
 import { levels } from '../src/content/chapters.ts';
 import { thumbnail } from '../src/content/thumbnail.ts';
 
@@ -72,13 +75,32 @@ test('a room thumbnail covers the whole room and marks its door', () => {
   }
 });
 
-test('shift has three bars, never goes below none, and a lantern fills them', () => {
-  const charges = new Charges(LAB_CHARGES);
-  assert.equal(charges.left, 3);
-  for (let i = 0; i < 5; i += 1) charges.spend();
-  assert.equal(charges.left, 0);
-  charges.refill();
-  assert.equal(charges.left, 3);
+test('the bar starts short and grows with the voices and the pills', () => {
+  const vitals = new Vitals(CHARACTERS[0].stats, 3, 120);
+  vitals.setCapacity(LAB_BAR.start);
+  assert.equal(vitals.maxEnergy, LAB_BAR.start);
+  assert.equal(vitals.energy, LAB_BAR.start, 'nothing left over the new edge');
+  vitals.energy = 10;
+  vitals.grow(15);
+  assert.equal(vitals.maxEnergy, LAB_BAR.start + 15);
+  assert.equal(vitals.energy, 25, 'what it grows comes full');
+});
+
+test('the short bar is enough for every stretch, with room to hesitate', () => {
+  const tilesPerSecond = (235 * ASTRAL.speedBoost) / ASTRAL.worldTimeScale / 32;
+  for (const [from, to] of LAB.route) {
+    const tiles = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    assert.ok((tiles / tilesPerSecond) * ASTRAL.drain * 1.4 + 4 <= LAB_BAR.start, `${from} -> ${to}`);
+  }
+});
+
+test('in the lab waiting fills the whole bar, and faster', () => {
+  const vitals = new Vitals(CHARACTERS[0].stats, 3, 0);
+  vitals.setCapacity(LAB_BAR.start);
+  vitals.reserve = 1;
+  vitals.pace = LAB_BAR.pace;
+  for (let i = 0; i < 12; i += 1) vitals.update(1, false);
+  assert.equal(vitals.energy, LAB_BAR.start);
 });
 
 test('a hunter walks to the body and never leaves its stretch', () => {
@@ -94,16 +116,6 @@ test('the echo is born late and repeats where the astral was', () => {
   assert.deepEqual(echo.push(1, { x: 3, y: 3 }), { x: 1, y: 1 });
   echo.clear();
   assert.equal(echo.push(2, { x: 4, y: 4 }), null);
-});
-
-test('every stretch of the lab starts at a lantern, so nobody is left without bars', () => {
-  const walls = [9, 24, 34, 52, 62];
-  const xs = LAB.anchors.map((anchor) => anchor.tx);
-  let from = 0;
-  for (const wall of walls) {
-    assert.ok(xs.some((x) => x >= from && x < wall), `before ${wall}`);
-    from = wall;
-  }
 });
 
 test('the hunter by a lantern cannot reach who has just arrived', () => {

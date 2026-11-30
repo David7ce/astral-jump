@@ -35,7 +35,7 @@ export const ASTRAL = {
   /** Energy per second while projected. */
   drain: 16,
   /** Energy per second while material, once the cooldown has passed. */
-  regen: 2,
+  regen: 3.5,
   /** Waiting refills only this fraction of the bar; the rest is pills and shards. */
   reserve: 0.25,
   /** Seconds after leaving projection before regeneration starts. */

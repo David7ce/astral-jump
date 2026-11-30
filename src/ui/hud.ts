@@ -33,6 +33,8 @@ export class Hud {
   private readonly energyLabel: Phaser.GameObjects.Text;
   private hearts: Phaser.GameObjects.Image[] = [];
 
+  /** Length of the bar, 1 being the widest one. */
+  private capacity = 1;
   private energyRatio = -1;
   private astral = false;
   private low = false;
@@ -191,16 +193,22 @@ export class Hud {
     this.drawEnergy();
   }
 
+  setCapacity(capacity: number): void {
+    this.capacity = Math.max(0.2, Math.min(1, capacity));
+    this.drawEnergy();
+  }
+
   private drawEnergy(): void {
+    const width = Math.round(BAR_W * this.capacity);
     const g = this.energyBar;
     const ratio = Math.max(0, this.energyRatio);
     g.clear();
     g.fillStyle(0x080a16, 0.8);
-    g.fillRect(BAR_X - 2, BAR_Y - 2, BAR_W + 4, BAR_H + 4);
+    g.fillRect(BAR_X - 2, BAR_Y - 2, width + 4, BAR_H + 4);
     g.lineStyle(1, 0x4b5f8a, 0.9);
-    g.strokeRect(BAR_X - 2, BAR_Y - 2, BAR_W + 4, BAR_H + 4);
+    g.strokeRect(BAR_X - 2, BAR_Y - 2, width + 4, BAR_H + 4);
 
-    const fill = Math.round((BAR_W - 4) * ratio);
+    const fill = Math.round((width - 4) * ratio);
     const colour = this.low ? 0x7a4a63 : ratio < 0.25 ? 0xd98a52 : 0x4fd6e6;
     g.fillStyle(colour, this.astral ? 1 : 0.9);
     g.fillRect(BAR_X, BAR_Y, fill, BAR_H);
@@ -210,13 +218,13 @@ export class Hud {
     }
     g.lineStyle(1, 0x081020, 0.7);
     for (let i = 1; i < 4; i += 1) {
-      g.lineBetween(BAR_X + (BAR_W / 4) * i, BAR_Y, BAR_X + (BAR_W / 4) * i, BAR_Y + BAR_H);
+      g.lineBetween(BAR_X + (width / 4) * i, BAR_Y, BAR_X + (width / 4) * i, BAR_Y + BAR_H);
     }
 
     // What waiting gives back: everything past this mark has to be found.
-    const mark = BAR_X + Math.round((BAR_W - 4) * ASTRAL.reserve);
+    const mark = BAR_X + Math.round((width - 4) * ASTRAL.reserve);
     g.fillStyle(0xf2c46b, 1);
-    g.fillRect(mark - 1, BAR_Y - 3, 2, BAR_H + 6);
+    if (this.capacity === 1) g.fillRect(mark - 1, BAR_Y - 3, 2, BAR_H + 6);
 
     this.energyLabel
       .setText(

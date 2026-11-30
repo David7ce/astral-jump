@@ -6,6 +6,7 @@ import { decorColumns } from '../content/decor';
 import { nextVolume } from '../core/volume';
 import { blinkTo, DoubleTap } from '../systems/blink';
 import { shiftState } from '../ui/layout';
+import { LAB_BAR } from '../lab/bar';
 import type { LabHost, ThreadLab } from '../lab/ThreadLab';
 import { parseLevel, type ParsedLevel, type TileKind } from '../content/level';
 import { Emitter, type Bus, type GameEvents } from '../core/events';
@@ -181,7 +182,27 @@ export class GameScene extends Phaser.Scene {
     music.setVolume(0.9);
 
     this.lab = this.labMaker?.(this.labHost()) ?? null;
+    if (this.lab) {
+      // Death keeps what was learnt: the bar travels with the run.
+      this.vitals.setCapacity(this.run.labBar ?? LAB_BAR.start);
+      this.vitals.energy = this.vitals.maxEnergy;
+      this.vitals.reserve = 1;
+      this.vitals.pace = LAB_BAR.pace;
+    }
+    this.hud.setCapacity(this.vitals.maxEnergy / this.run.character.stats.maxEnergy);
     if (!data.at) this.cameras.main.fadeIn(420, 5, 4, 12);
+  }
+
+  /** Each voice and each pill lengthens the bar once, deaths included. */
+  private growBar(amount: number, id: string): void {
+    if (this.run.labGot.has(id)) {
+      this.vitals.refillEnergy(this.vitals.maxEnergy);
+      return;
+    }
+    this.run.labGot.add(id);
+    this.vitals.grow(amount);
+    this.run.labBar = this.vitals.maxEnergy;
+    this.hud.setCapacity(this.vitals.maxEnergy / this.run.character.stats.maxEnergy);
   }
 
   private labHost(): LabHost {
@@ -618,7 +639,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     // Leaving the body inside a veil would wedge the astral in it.
-    const held = this.keys.astralHeld && (this.astral.active || !this.embeddedIn('veil')) && (this.lab?.canLeave ?? true);
+    const held = this.keys.astralHeld && (this.astral.active || !this.embeddedIn('veil'));
     if (this.lab && this.keys.consume('interact')) this.lab.light();
     this.astral.update(dt, held, this.canMaterialise());
     this.hud.setEnergy(this.vitals.ratio, this.astral.active, this.astral.locked);
@@ -808,7 +829,8 @@ export class GameScene extends Phaser.Scene {
         const glow = pickup.image.getData('glow') as Phaser.GameObjects.Image | undefined;
         glow?.destroy();
       } else if (pickup.kind === 'potion') {
-        this.vitals.refillEnergy(ASTRAL.potionEnergy);
+        if (this.lab) this.growBar(LAB_BAR.pill, pickup.id);
+        else this.vitals.refillEnergy(ASTRAL.potionEnergy);
         audio.sfx('potion');
         this.bus.emit('potion:taken', { kind: 'energy' });
       } else {
@@ -872,6 +894,7 @@ export class GameScene extends Phaser.Scene {
       const key = `ally:${this.run.level.id}:${ally.spec.name}`;
       if (this.run.seen.has(key)) continue;
       this.run.seen.add(key);
+      if (this.lab) this.growBar(LAB_BAR.voice, key);
       if (ally.spec.gift) {
         this.vitals.refillEnergy(ally.spec.gift);
         audio.sfx('save');
@@ -1124,6 +1147,9 @@ export class GameScene extends Phaser.Scene {
       if (this.labMaker) {
         this.run.checkpoint = null;
         this.run.timeMs = 0;
+        this.run.labBar = undefined;
+        this.run.labGot.clear();
+        this.run.seen.clear();
         this.scene.restart({ run: this.run, lab: this.labMaker });
         return;
       }
@@ -1201,6 +1227,7 @@ export class GameScene extends Phaser.Scene {
     this.hud.setTime(this.run.timeMs);
     this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
     this.hud.setEnergy(ratio, this.astral.active, this.astral.locked);
+    this.hud.setCapacity(this.vitals.maxEnergy / this.run.character.stats.maxEnergy);
     this.showKey();
   }
 

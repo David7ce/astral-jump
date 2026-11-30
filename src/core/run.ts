@@ -30,6 +30,9 @@ export class Run {
   timeMs = 0;
   /** Map replays must not replace or erase the active saved run. */
   replay = false;
+  /** Prototype only: length of the bar and what already made it grow. */
+  labBar?: number;
+  readonly labGot = new Set<string>();
   /** Rooms of the tower this run is climbing: records only compare like with like. */
   rooms = towerRooms().length;
 
