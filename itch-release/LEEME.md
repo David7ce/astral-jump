@@ -1,4 +1,4 @@
-# Publicar Astral Jump 0.5.0 en itch.io
+# Publicar Astral Jump 0.5.1 en itch.io
 
 Todo lo necesario para rellenar la página `david7ce.itch.io/astral-jump`, en el
 mismo orden que el formulario de itch («Edit game»). Copia y pega cada valor.
@@ -7,8 +7,8 @@ mismo orden que el formulario de itch («Edit game»). Copia y pega cada valor.
 
 | Archivo | Para qué |
 |---|---|
-| `astral-jump-0.5.0.html` | **El juego entero en un solo archivo** (1,3 MB). Se sube tal cual a itch, se puede incrustar en un `<iframe>` o abrir con doble clic sin servidor. |
-| `astral-jump-0.5.0.zip` | El mismo build en zip, con `index.html` en la raíz y rutas relativas, probado servido desde una subcarpeta como hace itch. Usa uno de los dos. |
+| `astral-jump-0.5.1.html` | **El juego entero en un solo archivo** (1,3 MB). Se sube tal cual a itch, se puede incrustar en un `<iframe>` o abrir con doble clic sin servidor. |
+| `astral-jump-0.5.1.zip` | El mismo build en zip, con `index.html` en la raíz y rutas relativas, probado servido desde una subcarpeta como hace itch. Usa uno de los dos. |
 | `description.md` | Título, URL y descripción corta. |
 | `images/cover-630x500.png` | Portada (tamaño recomendado por itch). |
 | `images/cover-1260x1000.png` | La misma portada al doble, por si la quieres más nítida (itch acepta la misma proporción). |
@@ -39,7 +39,7 @@ Leave your body to walk through walls, slow time and fly, while the blue bar pay
 (Si no quieres el aviso de donación al descargar, `No payments`.)
 
 **Uploads**
-1. *Upload files* → `astral-jump-0.5.0.html` (recomendado: un solo archivo) o `astral-jump-0.5.0.zip`.
+1. *Upload files* → `astral-jump-0.5.1.html` (recomendado: un solo archivo) o `astral-jump-0.5.1.zip`.
 2. Marca **«This file will be played in the browser»**.
 3. Borra el *External file* antiguo (el enlace al zip `v0.1.0`): es una versión vieja y confunde.
 
@@ -76,7 +76,7 @@ Code, the procedural pixel art (drawn in code, no image files), the synthesised 
 
 **Download & install instructions** — si además ofreces el `.html` como descarga para jugar sin conexión:
 ```
-Download astral-jump-0.5.0.html and open it in any modern browser (double click). No install, no internet needed. Each player name keeps its own save, record and attic in that browser.
+Download astral-jump-0.5.1.html and open it in any modern browser (double click). No install, no internet needed. Each player name keeps its own save, record and attic in that browser.
 ```
 
 **Community** — `Comments` (lo normal en un jam: los jugadores dejan su opinión ahí).
@@ -100,6 +100,12 @@ Download astral-jump-0.5.0.html and open it in any modern browser (double click)
 2. Comprueba que el botón de pantalla completa funciona.
 3. Pásalo a `Public`.
 4. Envía la entrada al jam: <https://itch.io/jam/game-off-2026> → *Submit your project* (cierre **1 dic, 21:37 hora de Canarias**). El push a GitHub no inscribe.
+
+## Qué cambió en 0.5.1 respecto a 0.5.0
+
+- **Menú del título** en una sola lista, con Continuar primero si hay partida; empezar de cero pide confirmación. El ático aparece bloqueado con su cuenta de esquirlas.
+- **Tiempos (`B`)**: tabla local con la mejor partida de cada jugador y cuerpo en ese navegador. El ático y las repeticiones del mapa no cuentan.
+- Las descripciones de los personajes ya no se cortan y el texto de Nao es neutro en español.
 
 ## Qué cambió en 0.5.0 respecto a 0.4.0
 
