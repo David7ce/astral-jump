@@ -100,7 +100,7 @@ Download astral-jump-1.0.0.html and open it in any modern browser (double click)
 5. `screenshot-03-stalker.png` — el acechador y el cuerpo vacío en 2-3
 6. `screenshot-06-bell.png` — la campana y el amanecer
 7. `screenshot-02-wheels.png` — las ruedas de medianoche
-8. `screenshot-08-map.png` — el mapa del mundo
+8. `screenshot-07-attic.png` — el ático, con la esfera sobre el muro
 
 ## Antes de publicar
 
