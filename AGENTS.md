@@ -2,7 +2,7 @@
 
 Game Off 2026 entry. Phaser 3 + TypeScript + Vite, no binary assets. Open work
 and its state live in the AgenticHub central roadmap
-(`AgenticHub/workspace-panel/working/ROADMAP.md`); this repo has no roadmap of its
+(`AgenticHub/workspaces-panel/working/ROADMAP.md`); this repo has no roadmap of its
 own.
 
 ## Commands
