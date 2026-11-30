@@ -70,7 +70,7 @@ pixel-art, 2d, singleplayer, short, atmospheric, time-manipulation, gamepad, gam
   - Text & Dialog porque parte de los textos (por ejemplo, la despedida de Lumen en la 3-3) se escribieron con IA. Si revisas y reescribes tú todos los textos, puedes desmarcarlo.
 - **Statement of AI usage**:
 ```
-Code, the procedural pixel art (drawn in code, no image files), the synthesised Web Audio sound and parts of the story text were written with AI assistance — OpenCode and Claude Code, using DeepSeek V4.1 Flash, GPT-6 Luna, Claude Sonnet 5.5 and Claude Opus 5.5. Game design, direction, level choices and the final review are by the author. No image, sound or music generator models were used, and the build contains no image, font or audio files.
+Code, the procedural pixel art (drawn in code, no image files), the synthesised Web Audio sound, most of the story text and part of the level design were made with AI assistance — OpenCode and Claude Code, using DeepSeek V4.1 Flash, GPT-6 Luna, Claude Sonnet 5.5 and Claude Opus 5.5. Game concept, direction, design decisions, playtesting and the final review are by the author. No image, sound or music generator models were used, and the build contains no image, font or audio files.
 ```
 
 **App store links** — vacío.
