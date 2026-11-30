@@ -159,7 +159,7 @@ test('each voice lengthens the bar once, and a saved run remembers it', () => {
 test('lamps save once and without a flash', () => {
   const scene = readFileSync(new URL('../src/scenes/GameScene.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(scene, /main\.flash/);
-  assert.match(scene, /lightLamp\(lamp: Lamp\): void \{\n\s+if \(this\.run\.lit\.has\(lamp\.id\)\) return;/);
+  assert.match(scene, /lightLamp\(lamp: Lamp\): void \{\s+if \(this\.run\.lit\.has\(lamp\.id\)\) return;/);
 });
 
 test('the light of a lamp covers a small place around it', () => {
