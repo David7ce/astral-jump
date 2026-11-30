@@ -200,12 +200,12 @@ export const CHAPTERS: readonly ChapterDef[] = [
       es: [
         'En lo alto, la puerta astral espera a quien recuerde su nombre.',
         'No estás solo: otros proyectores dejaron faroles encendidos en la escalera.',
-        'Aquí un hilo te ata al cuerpo: solo un farol puede llevarlo más lejos.',
+        'Aquí un cordón de oro te ata al cuerpo: solo un farol puede llevarlo más lejos.',
       ],
       en: [
         'At the top, the astral door waits for whoever remembers its name.',
         'You are not alone: other projectors left lamps burning on the stair.',
-        'Here a thread ties you to your body: only a lantern can take it further.',
+        'Here a golden cord ties you to your body: only a lantern can take it further.',
       ],
     },
     outro: {

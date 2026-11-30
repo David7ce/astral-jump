@@ -19,6 +19,12 @@ export type SfxName =
   | 'door'
   | 'blip'
   | 'type'
+  | 'lamp'
+  | 'charge'
+  | 'stalk'
+  | 'saw'
+  | 'echo'
+  | 'bell'
   | 'win';
 
 const MASTER = 0.72;
@@ -280,6 +286,36 @@ export class AudioEngine {
         break;
       case 'blip':
         this.tone({ freq: 520, type: 'square', dur: 0.045, gain: 0.035 });
+        break;
+      case 'lamp':
+        // A match and a warm note: short, because the tower has many lamps.
+        this.noise(0.12, 0.05, 2400);
+        this.tone({ freq: 392, type: 'sine', dur: 0.3, gain: 0.07, wet: 0.3 });
+        this.tone({ freq: 587.33, type: 'sine', dur: 0.36, gain: 0.05, delay: 0.06, wet: 0.4 });
+        break;
+      case 'charge':
+        this.tone({ freq: 90, to: 180, type: 'sawtooth', dur: 0.4, gain: 0.08 });
+        this.noise(0.14, 0.06, 500);
+        this.noise(0.14, 0.06, 500, 0.2);
+        break;
+      case 'stalk':
+        this.tone({ freq: 138.6, to: 130.8, type: 'triangle', dur: 0.7, gain: 0.08, wet: 0.4 });
+        this.tone({ freq: 196, to: 185, type: 'sine', dur: 0.7, gain: 0.05, wet: 0.5 });
+        break;
+      case 'saw':
+        this.noise(0.1, 0.03, 4200);
+        this.tone({ freq: 760, to: 620, type: 'sawtooth', dur: 0.09, gain: 0.012 });
+        break;
+      case 'echo':
+        this.tone({ freq: 660, to: 220, type: 'sine', dur: 0.8, gain: 0.07, wet: 0.8 });
+        this.tone({ freq: 663, to: 208, type: 'sine', dur: 0.8, gain: 0.05, delay: 0.16, wet: 0.8 });
+        break;
+      case 'bell':
+        // Inharmonic partials over a low strike: bronze, not a synth chord.
+        [[130.8, 2.6, 0.16], [261.6, 2.2, 0.1], [311.1, 1.8, 0.08], [392, 1.4, 0.05], [523.3, 1, 0.05], [698.5, 0.7, 0.03]].forEach(
+          ([freq, dur, gain]) => this.tone({ freq, type: 'sine', dur, gain, wet: 0.6 })
+        );
+        this.noise(0.06, 0.08, 1800);
         break;
       case 'type':
         this.noise(0.018, 0.035, 3200);

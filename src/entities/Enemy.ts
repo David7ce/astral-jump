@@ -14,6 +14,8 @@ export interface FoeSight {
   veilAt: (x: number, y: number) => boolean;
   /** Inside the light of a lamp: nobody goes in, nobody is hit. */
   safe: (at: Point) => boolean;
+  /** Something to be heard, if the player is close enough. */
+  cry: (name: 'charge' | 'stalk', at: Point) => void;
 }
 
 interface Foe {
@@ -50,6 +52,7 @@ class GroundFoe implements Foe {
   /** Turncoat: seconds since the player projected, and whether it has risen. */
   private rising = 0;
   private flying = false;
+  private hunting = false;
   private seat: Point = { x: 0, y: 0 };
 
   constructor(scene: Phaser.Scene, kind: FoeKind, spawn: SpawnPoint, level: ParsedLevel) {
@@ -112,7 +115,9 @@ class GroundFoe implements Foe {
   private charger(sight: FoeSight, dt: number): void {
     const prey = sight.astral ? sight.body : sight.player;
     const level = prey !== null && prey.y > this.floor - TILE * 2 && prey.y < this.floor + TILE / 2;
+    const before = this.mode.mode;
     this.mode = charge(this.mode, this.view.x, level ? prey.x : null, dt);
+    if (before === 'patrol' && this.mode.mode === 'warn') sight.cry('charge', this.view);
     this.view.setTint(this.mode.mode === 'warn' ? 0xffd0a0 : 0xffffff);
     if (this.mode.mode === 'warn') {
       this.view.setFlipX(this.mode.dir < 0).setAngle(Math.sin(this.mode.left * 60) * 5);
@@ -129,6 +134,8 @@ class GroundFoe implements Foe {
   /** It only moves when the body is left alone, and the slow world does not slow it. */
   private stalker(sight: FoeSight): void {
     const target = sight.body ?? sight.player;
+    if (sight.body && !this.hunting) sight.cry('stalk', this.view);
+    this.hunting = sight.body !== null;
     if (sight.body) {
       const far = sight.body.x - this.view.x;
       this.advance(Math.sign(far) * Math.min(Math.abs(far), FOE.stalker.speed * sight.dt));

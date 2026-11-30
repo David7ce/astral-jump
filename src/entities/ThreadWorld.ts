@@ -16,6 +16,7 @@ export interface ThreadHost {
   ghost: () => Point | null;
   hurt: (fromX: number) => boolean;
   refill: () => void;
+  sound: (name: 'saw' | 'echo') => void;
   /** The body has just travelled to a lantern. */
   arrived: (lamp: Lamp) => void;
 }
@@ -33,6 +34,7 @@ export class ThreadWorld {
   private readonly cutters: Array<{ view: Phaser.GameObjects.Image; x: number; from: number; to: number; period: number }> = [];
   private readonly echoes: Array<{ spec: EchoSpec; path: Echo; view: Phaser.GameObjects.Image }> = [];
   private clock = 0;
+  private hum = 0;
 
   constructor(host: ThreadHost, objects: readonly LevelObject[]) {
     this.host = host;
@@ -103,6 +105,14 @@ export class ThreadWorld {
     this.pull(ghost, length * TILE);
     if (this.stepEchoes(ghost)) return;
 
+    // A saw is heard before it is met, faster the closer it is.
+    const near = Math.min(...this.cutters.map(({ view }) => Math.hypot(view.x - player.x, view.y - player.y)));
+    this.hum -= dt;
+    if (near < 5 * TILE && this.hum <= 0) {
+      this.hum = 0.1 + (near / TILE) * 0.05;
+      this.host.sound('saw');
+    }
+
     // The cord never breaks: a cutter only hurts what it touches.
     for (const cutter of this.cutters) {
       if (Math.hypot(cutter.view.x - player.x, cutter.view.y - (player.y - 24)) <= 28) {
@@ -156,6 +166,7 @@ export class ThreadWorld {
         continue;
       }
       const at = echo.path.push(this.clock, player);
+      if (at && !echo.view.visible) this.host.sound('echo');
       echo.view.setVisible(at !== null);
       if (!at) continue;
       echo.view.setPosition(at.x, at.y).setFlipX(at.x > player.x);

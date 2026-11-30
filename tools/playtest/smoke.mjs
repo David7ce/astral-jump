@@ -336,10 +336,15 @@ try {
   await run(`s.run.replay = false; s.run.midnight = false; s.run.hp = 3; s.run.chapterIndex = 2; s.run.levelIndex = 4; s.scene.restart({ run: s.run }); return 1`);
   await wait(900);
   await run('s.placeBody({ x: s.door.x, y: s.door.y }); return 1');
-  await wait(3500);
+  await wait(1600);
+  await shot('bell');
+  check('3-5 the bell rings and it dawns', await run('return s.bell !== null && s.finishing'));
+  await wait(5400);
   const active = () => run(`return window.__game.scene.getScenes(true).map((x) => x.scene.key).join()`);
+  await wait(700);
+  await shot('story');
   check('3-5 ends the tower', (await active()) === 'story', await active());
-  for (let i = 0; i < 6 && (await active()) === 'story'; i += 1) {
+  for (let i = 0; i < 8 && (await active()) === 'story'; i += 1) {
     await wait(700);
     await key(' ', true);
     await key(' ', false);

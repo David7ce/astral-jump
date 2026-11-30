@@ -59,7 +59,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         .setAlpha(alpha)
         .setVisible(false)
         .setDepth(DEPTH.player);
-    this.echoes = [0.14, 0.07].map((alpha) =>
+    this.echoes = [0.2, 0.14, 0.09, 0.05].map((alpha) =>
       ghostly(alpha).setBlendMode(Phaser.BlendModes.SCREEN).setDepth(DEPTH.player - 1)
     );
     this.spirit = ghostly(0.85);
@@ -192,17 +192,19 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.spirit.angle += (target - this.spirit.angle) * ease;
     this.spirit
       .setPosition(this.x, this.y - 30 + Math.sin(this.drift / 520) * 3)
-      .setFlipX(this.facing === -1);
+      .setFlipX(this.facing === -1)
+      .setScale(1 + 0.16 * this.rush, 1 - 0.08 * this.rush);
 
     this.trailTimer += delta;
     if (this.trailTimer >= 45) {
       this.trailTimer = 0;
       this.trail.unshift({ x: this.spirit.x, y: this.spirit.y, angle: this.spirit.angle });
-      this.trail.length = Math.min(this.trail.length, 7);
+      this.trail.length = Math.min(this.trail.length, 9);
     }
     this.echoes.forEach((echo, index) => {
-      const past = this.trail[index * 2 + 2];
-      echo.setVisible(past !== undefined);
+      const past = this.trail[index * 2 + (this.rush > 0.4 ? 1 : 2)];
+      // Two more appear in its wake once it has gathered speed.
+      echo.setVisible(past !== undefined && (index < 2 || this.rush > 0.4));
       if (past) echo.setPosition(past.x, past.y).setAngle(past.angle).setFlipX(this.facing === -1);
     });
   }

@@ -39,7 +39,7 @@ crawl, the walls stop being walls, and the blue bar starts paying for every seco
   that exists in both worlds: not inside a wall, not in mid-air, not on a slab
   only the astral can touch.
 - **Thirteen rooms in three chapters, each with its own law**: in the second your empty
-  body is in danger, in the third a thread ties you to it. An altar that
+  body is in danger, in the third a golden cord ties you to it. An altar that
   saves the run; shards are memory fragments that give a little energy back.
 - **Three bodies:** **Iris** (balanced), **Nao** (fast and light, the bar drains
   faster) and **Vero** (slow and sturdy, cheaper projection).

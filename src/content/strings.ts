@@ -81,7 +81,7 @@ const ES = {
   'toast.level': '{name}',
   'toast.astral': 'Proyección astral · salto ×2: salto astral',
   'toast.voice': 'Una voz más: tu barra crece',
-  'toast.thread': 'El hilo no deja saltar: vuela hasta un farol y suelta SHIFT',
+  'toast.thread': 'El cordón no deja saltar: vuela hasta un farol y suelta SHIFT',
 
   'pause.title': 'PAUSA',
   'pause.resume': 'Continuar',
@@ -204,7 +204,7 @@ const EN: Record<keyof typeof ES, string> = {
   'toast.level': '{name}',
   'toast.astral': 'Astral projection · jump ×2: astral jump',
   'toast.voice': 'One more voice: your bar grows',
-  'toast.thread': 'The thread holds you: fly to a lantern and let go of SHIFT',
+  'toast.thread': 'The cord holds you: fly to a lantern and let go of SHIFT',
 
   'pause.title': 'PAUSED',
   'pause.resume': 'Resume',

@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { CHAPTERS, ENDING, totalShards } from '../content/chapters';
 import { t, lines } from '../content/strings';
+import { audio } from '../audio/engine';
+import { Typewriter } from '../ui/typewriter';
 import { music } from '../audio/music';
 import { loadSettings, writeSave, eraseSave, saveSettings } from '../core/save';
 import { gamepad } from '../core/gamepad';
@@ -25,6 +27,11 @@ export class StoryScene extends Phaser.Scene {
   private lang: Lang = 'es';
   private lineObjects: Phaser.GameObjects.Text[] = [];
   private allRevealed = false;
+  private readonly writer = new Typewriter(() => audio.sfx('type'), 46);
+  private texts: string[] = [];
+  private writing = 0;
+  private pause = 0;
+  private prompt!: Phaser.GameObjects.Text;
   private ready = false;
 
   constructor() {
@@ -40,6 +47,9 @@ export class StoryScene extends Phaser.Scene {
 
   create(): void {
     this.lineObjects = [];
+    this.texts = [];
+    this.writing = 0;
+    this.pause = 0.35;
     this.allRevealed = false;
     this.ready = false;
 
@@ -111,17 +121,11 @@ export class StoryScene extends Phaser.Scene {
           wordWrap: { width: 720 },
         })
         .setOrigin(0.5)
-        .setAlpha(0)
         .setShadow(2, 2, '#05040c', 4);
+      // Centred by its full width, then written from the left: it does not dance.
+      object.setOrigin(0, 0.5).setX(Math.round((VIEW_W - object.width) / 2)).setText('');
       this.lineObjects.push(object);
-      this.tweens.add({
-        targets: object,
-        alpha: 1,
-        y: object.y - 4,
-        duration: 520,
-        delay: 220 + index * 420,
-        ease: 'Sine.easeOut',
-      });
+      this.texts.push(line);
     });
 
     if (isEnding) {
@@ -135,7 +139,7 @@ export class StoryScene extends Phaser.Scene {
         .setLetterSpacing(6);
     }
 
-    const prompt = this.add
+    this.prompt = this.add
       .text(VIEW_W / 2, VIEW_H - 72, t(this.lang, isEnding ? 'story.credits' : 'story.next'), {
         fontFamily: 'monospace',
         fontSize: '17px',
@@ -143,15 +147,7 @@ export class StoryScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setAlpha(0);
-    this.tweens.add({
-      targets: prompt,
-      alpha: 1,
-      duration: 400,
-      delay: 220 + text.length * 420,
-    });
-    this.time.delayedCall(220 + text.length * 420, () => {
-      this.allRevealed = true;
-    });
+    this.writer.start(this.texts[0] ?? '');
 
     music.play(this.kind === 'ending' ? 'finale' : chapter.theme);
     music.setAstral(false);
@@ -168,18 +164,36 @@ export class StoryScene extends Phaser.Scene {
     });
   }
 
+  /** Everything at once: whoever has read it does not have to wait. */
+  private reveal(): void {
+    this.allRevealed = true;
+    this.writing = this.texts.length;
+    this.lineObjects.forEach((line, index) => line.setText(this.texts[index]));
+    this.tweens.add({ targets: this.prompt, alpha: 1, duration: 300 });
+  }
+
+  private write(dt: number): void {
+    if (this.allRevealed) return;
+    this.pause -= dt;
+    if (this.pause > 0) return;
+    this.lineObjects[this.writing]?.setText(this.writer.step(dt));
+    if (!this.writer.done) return;
+    this.writing += 1;
+    this.pause = 0.35;
+    if (this.writing >= this.texts.length) this.reveal();
+    else this.writer.start(this.texts[this.writing]);
+  }
+
   private skip(): void {
     if (!this.ready) return;
-    this.allRevealed = true;
-    for (const line of this.lineObjects) line.setAlpha(1);
+    this.reveal();
     this.advance();
   }
 
   private advance(): void {
     if (!this.ready) return;
     if (!this.allRevealed) {
-      this.allRevealed = true;
-      for (const line of this.lineObjects) line.setAlpha(1);
+      this.reveal();
       return;
     }
     this.continue();
@@ -219,7 +233,8 @@ export class StoryScene extends Phaser.Scene {
     this.scene.start('game', { run });
   }
 
-  update(): void {
+  update(_time: number, delta: number): void {
+    this.write(Math.min(delta / 1000, 0.05));
     gamepad.update();
     const pressed = gamepad.pressed;
     // The B button reports `astral` and `back` at once, so the order decides:

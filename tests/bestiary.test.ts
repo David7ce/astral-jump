@@ -149,3 +149,17 @@ test('the wake-up rules: a blow goes back to the body, the pause waits for the f
   assert.match(scene, /reason === 'hurt'\) return this\.ghostStood \? body : \(this\.safe \?\? body\)/);
   assert.match(scene, /Core\.Events\.BLUR/);
 });
+
+test('every sound the game asks for exists', () => {
+  const engine = readFileSync(new URL('../src/audio/engine.ts', import.meta.url), 'utf8');
+  for (const name of ['lamp', 'charge', 'stalk', 'saw', 'echo', 'bell', 'type']) assert.match(engine, new RegExp(`case '${name}':`), name);
+});
+
+test('what ties you to the body has one name', () => {
+  const dir = ['chapters', 'tower', 'voices', 'strings'];
+  for (const file of dir) {
+    const text = readFileSync(new URL(`../src/content/${file}.ts`, import.meta.url), 'utf8');
+    const copy = (text.match(/'[^'\n]* [^'\n]*'/g) ?? []).join(' ');
+    assert.doesNotMatch(copy, /\bhilo\b|\bthread\b/i, file);
+  }
+});

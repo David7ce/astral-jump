@@ -91,6 +91,8 @@ export class GameScene extends Phaser.Scene {
   private pickups: Pickup[] = [];
   private allies: AllyRuntime[] = [];
   private door!: Phaser.GameObjects.Image;
+  /** Only the last room of the tower has one. */
+  private bell: Phaser.GameObjects.Image | null = null;
   private lamps!: Lamps;
   private sphere!: Sphere;
 
@@ -133,6 +135,7 @@ export class GameScene extends Phaser.Scene {
     this.safe = null;
     this.ghostRide = null;
     this.bodyInDanger = false;
+    this.bell = null;
     this.lightWait = 0;
     this.wallTiles = [];
     this.slabTiles = [];
@@ -474,6 +477,7 @@ export class GameScene extends Phaser.Scene {
         ghost: () => this.leftBody(),
         hurt: (x) => this.hurt(x),
         refill: () => this.vitals.refillEnergy(this.vitals.maxEnergy),
+        sound: (name) => audio.sfx(name),
         arrived: (lamp) => this.arriveAt(lamp),
       },
       this.run.level.objects
@@ -525,6 +529,64 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5, 1)
       .setScale(1.7)
       .setDepth(DEPTH.platforms);
+    if (this.run.isLastLevelOfChapter && this.run.rules.anchored) this.hangBell(x, y);
+  }
+
+  /** The bell of the stopped tower, hanging still over its last door. */
+  private hangBell(x: number, y: number): void {
+    const top = y - 250;
+    this.add.rectangle(x, 0, 4, top + 8, 0x2e2650).setOrigin(0.5, 0).setDepth(DEPTH.tiles - 1);
+    this.add
+      .image(x, top + 48, 'glow')
+      .setTint(0xffb45c)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setAlpha(0.25)
+      .setScale(3)
+      .setDepth(DEPTH.astralGlow);
+    this.bell = this.add.image(x, top, 'bell').setOrigin(0.5, 0).setScale(3).setDepth(DEPTH.platforms);
+  }
+
+  /** Three strokes: the tower gives the hour again, and the sun comes up with them. */
+  private ringBell(done: () => void): void {
+    const bell = this.bell;
+    if (!bell) {
+      done();
+      return;
+    }
+    this.hud.hush();
+    const { x, y } = this.door;
+    const sun = this.add
+      .image(x, y + 120, 'glow')
+      .setTint(0xffc878)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setScale(5)
+      .setAlpha(0)
+      .setDepth(DEPTH.far + 2);
+    const dawn = this.add
+      .rectangle(0, 0, VIEW_W, VIEW_H, 0xffa860, 0)
+      .setOrigin(0)
+      .setScrollFactor(0)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(DEPTH.fog - 1);
+    this.tweens.add({ targets: sun, y: y - 110, scale: 15, alpha: 0.95, duration: 3400, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: dawn, fillAlpha: 0.22, duration: 3400 });
+    this.cameras.main.stopFollow();
+    this.cameras.main.pan(x, y - 120, 700, 'Sine.easeInOut');
+    const stroke = (index: number) => {
+      audio.sfx('bell');
+      this.cameras.main.shake(160, 0.003);
+      this.tweens.add({
+        targets: bell,
+        angle: { from: 0, to: index % 2 === 0 ? 16 : -16 },
+        duration: 300,
+        yoyo: true,
+        ease: 'Sine.easeInOut',
+      });
+      const ring = this.add.circle(x, bell.y + 30, 14).setStrokeStyle(2, 0xffd890, 0.8).setDepth(DEPTH.fx);
+      this.tweens.add({ targets: ring, scale: 18, alpha: 0, duration: 1300, onComplete: () => ring.destroy() });
+    };
+    for (const index of [0, 1, 2]) this.time.delayedCall(350 + index * 1050, () => stroke(index));
+    this.time.delayedCall(3500, done);
   }
 
   private buildUi(): void {
@@ -703,6 +765,9 @@ export class GameScene extends Phaser.Scene {
           player: { x: this.player.x, y: this.player.y },
           body: this.run.rules.bodyVulnerable ? this.leftBody() : null,
           safe: (at) => this.lamps.safe(at),
+          cry: (name, at) => {
+            if (Math.abs(at.x - this.player.x) < VIEW_W / 2) audio.sfx(name);
+          },
           veilAt: (x, y) => this.cells.get(`${Math.floor(x / TILE)},${Math.floor(y / TILE)}`) === 'veil',
         },
         (x) => this.hurt(x)
@@ -820,7 +885,7 @@ export class GameScene extends Phaser.Scene {
     };
     this.run.hp = this.vitals.hp;
     if (this.run.persists) writeSave(this.run.toSave());
-    audio.sfx('save');
+    audio.sfx('lamp');
     this.bus.emit('checkpoint:saved', { healed });
   }
 
@@ -1255,7 +1320,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.pause();
     this.player.body.enable = false;
     const last = this.run.isLastLevelOfChapter && this.run.chapterIndex >= CHAPTERS.findIndex((c) => c.id === 'tower');
-    this.openDoor(last, () => {
+    this.ringBell(() => this.openDoor(last, () => {
       if (this.run.replay) {
         this.scene.start('world-map', { character: this.run.character.id, selectedId: this.run.level.id });
         return;
@@ -1272,7 +1337,7 @@ export class GameScene extends Phaser.Scene {
           chapterIndex: this.run.chapterIndex,
         });
       }
-    });
+    }));
   }
 
   // -------------------------------------------------------------------------
