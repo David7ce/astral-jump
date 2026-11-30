@@ -90,7 +90,7 @@ test('scenes decide to write or erase a save only through run.persists', () => {
 test('every pill of every room can be jumped to', () => {
   for (const level of levels()) {
     const parsed = parseLevel(level);
-    const pills = parsed.spawns.filter((spawn) => spawn.kind === 'potion' || spawn.kind === 'health');
+    const pills = parsed.spawns.filter((spawn) => spawn.kind === 'potion');
     assert.equal(pillSpots(parsed).length, pills.length, level.id);
   }
   assert.ok(levels().some((level) => pillSpots(parseLevel(level)).length > 1));

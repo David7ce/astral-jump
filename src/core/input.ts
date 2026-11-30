@@ -24,7 +24,7 @@ export type Action =
   | 'back';
 
 export interface PadEvent {
-  control: 'left' | 'right' | 'jump' | 'astral' | 'light';
+  control: 'left' | 'right' | 'jump' | 'astral' | 'light' | 'down';
   down: boolean;
 }
 
@@ -42,7 +42,7 @@ export class Input {
   private readonly e: Phaser.Input.Keyboard.Key;
 
   private readonly edges = new Set<Action>();
-  private readonly pad = { left: false, right: false, jump: false, astral: false, light: false };
+  private readonly pad = { left: false, right: false, jump: false, astral: false, light: false, down: false };
   private readonly dispose: Array<() => void> = [];
 
   private gpMove = 0;
@@ -171,7 +171,7 @@ export class Input {
 
   /** The astral drops through the ledge under it. */
   get downHeld(): boolean {
-    return this.down.isDown || this.s.isDown || this.gpDown;
+    return this.down.isDown || this.s.isDown || this.pad.down || this.gpDown;
   }
 
   /** Holding SHIFT (or the pad button) projects; letting go comes back. */

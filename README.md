@@ -46,8 +46,9 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 
 There are three hearts, for everyone (one in Midnight). The astral bar drains while projected (16/s,
 characters vary, about seven seconds with Iris) and waiting gives back only a quarter of it (3.5/s for Iris, after a two-second delay); every room starts with a full bar. Empty it and projection locks for
-a moment. Potions refill it; health potions restore a heart; shards are memory
-fragments that also give a little energy.
+a moment. Potions refill it; shards are memory fragments that also give a little
+energy. There are no life potions: each room has one altar, and lighting it gives a
+heart back. A lit altar or lantern is a **safe place**: no enemy enters its light.
 
 You cannot come back to the body inside a wall, in mid-air, or standing on an
 astral slab: the projection holds until your feet are on something that exists in
@@ -153,7 +154,9 @@ src/
   entities/
     Player.ts            movement, coyote time, jump buffer, poses
     Enemy.ts             the enemies of both planes
-    ThreadWorld.ts       lanterns, plates, gates, cutters and echoes
+    ThreadWorld.ts       the thread, plates, gates, cutters and echoes
+    Lamps.ts             altars and lanterns: light, save, safe place
+    Sphere.ts            the reach of the astral, and where its world ends
     Platforms.ts         moving platforms and spinner wheels, with carry
   audio/
     engine.ts            Web Audio graph: compressor, generated reverb, SFX

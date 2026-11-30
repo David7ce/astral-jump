@@ -74,9 +74,9 @@ const ES = {
   'hud.key.pending': 'busca suelo',
   'hud.key.blocked': 'sin energía',
 
-  'toast.saved': 'Zona de guardado',
+  'toast.saved': 'Guardado · zona segura',
+  'toast.savedHeal': 'Guardado · zona segura · +1 corazón',
   'toast.energy': '+ energía',
-  'toast.health': '+ vida',
   'toast.shard': 'Esquirla {n}',
   'toast.empty': 'Sin energía astral',
   'toast.level': '{name}',
@@ -198,9 +198,9 @@ const EN: Record<keyof typeof ES, string> = {
   'hud.key.pending': 'find ground',
   'hud.key.blocked': 'no energy',
 
-  'toast.saved': 'Save point',
+  'toast.saved': 'Saved · safe place',
+  'toast.savedHeal': 'Saved · safe place · +1 heart',
   'toast.energy': '+ energy',
-  'toast.health': '+ life',
   'toast.shard': 'Shard {n}',
   'toast.empty': 'Out of astral energy',
   'toast.level': '{name}',

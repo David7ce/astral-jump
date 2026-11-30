@@ -29,9 +29,9 @@ export interface GameEvents {
   'astral:enter': { free: boolean };
   'astral:exit': { reason: 'manual' | 'empty' | 'hurt' | 'level' };
   'astral:denied': { reason: 'empty' | 'burnout' };
-  'potion:taken': { kind: 'energy' | 'health' };
+  'potion:taken': Record<string, never>;
   'shard:taken': { id: string; total: number };
-  'checkpoint:saved': { label: string };
+  'checkpoint:saved': { healed: boolean };
 }
 
 export type Bus = Emitter<GameEvents>;

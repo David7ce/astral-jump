@@ -12,6 +12,8 @@ export interface FoeSight {
   /** The body left behind, while it can be hit. */
   body: Point | null;
   veilAt: (x: number, y: number) => boolean;
+  /** Inside the light of a lamp: nobody goes in, nobody is hit. */
+  safe: (at: Point) => boolean;
 }
 
 interface Foe {
@@ -24,9 +26,14 @@ interface Foe {
   /** Sleeps if it stands on the ground; says whether it did. */
   sleep(seconds: number): boolean;
   readonly y: number;
+  readonly awake: boolean;
 }
 
 const heart = (at: Point): Point => ({ x: at.x, y: at.y - 22 });
+
+/** A step into the light of a lamp; coming out of one is always allowed. */
+const barred = (sight: FoeSight, at: Point, next: Point): boolean =>
+  !sight.safe({ x: at.x, y: at.y + 22 }) && sight.safe({ x: next.x, y: next.y + 22 });
 
 /** Everything that walks: shade, charger, stalker, and the turncoat on its feet. */
 class GroundFoe implements Foe {
@@ -81,6 +88,10 @@ class GroundFoe implements Foe {
     }
     const faded = sight.astral && sight.body === null && !this.flying;
     this.view.setAlpha(this.asleep > 0 ? 0.35 : faded ? 0.32 : 1);
+  }
+
+  get awake(): boolean {
+    return this.asleep === 0 && !this.flying;
   }
 
   private patrol(speed: number, dt: number): void {
@@ -146,7 +157,7 @@ class GroundFoe implements Foe {
 
   private fly(sight: FoeSight, seat: Point, prey: Point | null, speed: number, back: number): void {
     const next = seek(this.view, seat, prey ? heart(prey) : null, sight.dt, speed, back);
-    if (sight.astral && sight.veilAt(next.x, next.y)) return;
+    if (sight.astral && (sight.veilAt(next.x, next.y) || barred(sight, this.view, next))) return;
     this.view.setPosition(next.x, next.y);
   }
 
@@ -234,8 +245,12 @@ class AirFoe implements Foe {
     const prey = sight.astral && this.spent === 0 ? heart(sight.player) : null;
     const next = seek(this.view, this.home, prey, sight.dt, FOE.seeker.speed, FOE.seeker.back);
     // A veil stops whatever is astral, them included.
-    if (sight.astral && sight.veilAt(next.x, next.y)) return;
+    if (sight.astral && (sight.veilAt(next.x, next.y) || barred(sight, this.view, next))) return;
     this.view.setPosition(next.x, next.y);
+  }
+
+  get awake(): boolean {
+    return this.spent === 0;
   }
 
   hitsBody(): boolean {
@@ -274,11 +289,24 @@ export class Foes {
     for (const foe of this.all) foe.step(sight);
     for (const foe of this.all) {
       const body = sight.astral ? sight.body : sight.player;
-      const hit = (body !== null && foe.hitsBody(body)) || (sight.astral && foe.hitsAstral(sight.player));
+      const hit =
+        (body !== null && !sight.safe(body) && foe.hitsBody(body)) ||
+        (sight.astral && !sight.safe(sight.player) && foe.hitsAstral(sight.player));
       if (!hit) continue;
       if (hurt(foe.x)) foe.sleep(FOE.spent);
       return;
     }
+  }
+
+  /** Is something on foot, and awake, close to that body? */
+  threatens(body: Point): boolean {
+    return this.all.some(
+      (foe) =>
+        foe.awake &&
+        PLANES[foe.kind].includes('material') &&
+        Math.abs(foe.x - body.x) < 4 * TILE &&
+        Math.abs(foe.y - body.y) < 40
+    );
   }
 
   /** The light of the body: puts to sleep whoever walks in front of it. */

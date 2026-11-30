@@ -254,10 +254,6 @@ const SPRITES: Record<string, SpriteSpec> = {
     rows: POTION_ROWS,
     palette: { '#': '#0d0a16', o: '#8a5a3c', c: '#39d6d0', C: '#c8fffb' },
   },
-  'pickup-health': {
-    rows: POTION_ROWS,
-    palette: { '#': '#0d0a16', o: '#8a5a3c', c: '#e2496a', C: '#ffc2cf' },
-  },
   shard: {
     rows: [
       '...##...',
@@ -568,6 +564,34 @@ export function makeProps(scene: Phaser.Scene): void {
     g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 64, 64);
+  });
+
+  // A ball of glass: empty in the middle, light on the rim and one highlight.
+  makeRawTexture(scene, 'sphere', 512, 512, (ctx) => {
+    const g = ctx.createRadialGradient(256, 256, 120, 256, 256, 255);
+    g.addColorStop(0, 'rgba(120,200,255,0)');
+    g.addColorStop(0.72, 'rgba(120,200,255,0.05)');
+    g.addColorStop(0.93, 'rgba(140,220,255,0.24)');
+    g.addColorStop(0.985, 'rgba(220,248,255,0.75)');
+    g.addColorStop(1, 'rgba(220,248,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 512);
+    const shine = ctx.createRadialGradient(160, 120, 0, 160, 120, 120);
+    shine.addColorStop(0, 'rgba(255,255,255,0.2)');
+    shine.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = shine;
+    ctx.fillRect(40, 0, 240, 240);
+    // Meridians and parallels, so it reads as a volume and not as a ring.
+    ctx.strokeStyle = 'rgba(190,235,255,0.13)';
+    ctx.lineWidth = 1.5;
+    for (const squeeze of [0.35, 0.72]) {
+      ctx.beginPath();
+      ctx.ellipse(256, 256, 252 * squeeze, 252, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(256, 256, 252, 252 * squeeze, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   });
 
   // Life: three of these, always.

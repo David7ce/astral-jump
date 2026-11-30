@@ -22,7 +22,9 @@ import { Vitals } from '../systems/vitals';
 import { AstralSystem } from '../systems/astral';
 import { Player } from '../entities/Player';
 import { Foes } from '../entities/Enemy';
-import { ThreadWorld } from '../entities/ThreadWorld';
+import { Lamps, type Lamp } from '../entities/Lamps';
+import { Sphere } from '../entities/Sphere';
+import { LANTERN_REACH, ThreadWorld } from '../entities/ThreadWorld';
 import { FOE, isFoe, type FoeKind } from '../systems/bestiary';
 import type { Point } from '../systems/thread';
 import { MovingPlatform, Spinner, type Carried } from '../entities/Platforms';
@@ -41,7 +43,7 @@ interface GameData {
 
 interface Pickup {
   image: Phaser.GameObjects.Image;
-  kind: 'potion' | 'health' | 'shard';
+  kind: 'potion' | 'shard';
   id: string;
 }
 
@@ -89,7 +91,8 @@ export class GameScene extends Phaser.Scene {
   private pickups: Pickup[] = [];
   private allies: AllyRuntime[] = [];
   private door!: Phaser.GameObjects.Image;
-  private altar: Phaser.GameObjects.Image | null = null;
+  private lamps!: Lamps;
+  private sphere!: Sphere;
 
   private motes!: Phaser.GameObjects.Particles.ParticleEmitter;
   private astralVeil!: Phaser.GameObjects.Rectangle;
@@ -104,6 +107,7 @@ export class GameScene extends Phaser.Scene {
   /** Last place where the body stood on something that does not move. */
   private safe: Point | null = null;
   private lightWait = 0;
+  private bodyInDanger = false;
   private tap = new DoubleTap(0.28);
   private blinkWait = 0;
   private invuln = 0;
@@ -128,6 +132,7 @@ export class GameScene extends Phaser.Scene {
     this.elapsed = 0;
     this.safe = null;
     this.ghostRide = null;
+    this.bodyInDanger = false;
     this.lightWait = 0;
     this.wallTiles = [];
     this.slabTiles = [];
@@ -171,6 +176,9 @@ export class GameScene extends Phaser.Scene {
     this.buildObjects();
     this.buildSpawns(data.respawn === true, data.at);
     this.buildUi();
+    this.sphere = new Sphere(this, rules.thread * TILE);
+    this.backdrop.maskAstral(this.sphere.mask);
+    this.astralVeil.setMask(this.sphere.mask);
     this.wireEvents();
 
     this.keys = new Input(this);
@@ -335,6 +343,14 @@ export class GameScene extends Phaser.Scene {
         ? this.run.checkpoint
         : null;
 
+    this.lamps = new Lamps(this, this.level, this.run.level.id, this.run.lit);
+    // Whoever continues from a lamp finds it burning.
+    const home = checkpoint && this.lamps.near(checkpoint, 48);
+    if (home) {
+      this.run.lit.add(home.id);
+      this.lamps.show(home, 0);
+    }
+
     const spawnX = at ? at.x : checkpoint ? checkpoint.x : this.level.player.tx * TILE + TILE / 2;
     const spawnY = at ? at.y : checkpoint ? checkpoint.y : this.level.player.ty * TILE + TILE;
 
@@ -343,10 +359,9 @@ export class GameScene extends Phaser.Scene {
       const y = spawn.ty * TILE + TILE;
 
       switch (spawn.kind) {
-        case 'potion':
-        case 'health': {
+        case 'potion': {
           const image = this.add
-            .image(x, y - 6, spawn.kind === 'potion' ? 'pickup-energy' : 'pickup-health')
+            .image(x, y - 6, 'pickup-energy')
             .setOrigin(0.5, 1)
             .setDepth(DEPTH.actors);
           this.tweens.add({
@@ -402,24 +417,6 @@ export class GameScene extends Phaser.Scene {
         }
         case 'door':
           break;
-        case 'altar': {
-          const glow = this.add
-            .image(x, y - 34, 'glow')
-            .setTint(0xffb44d)
-            .setAlpha(0.4)
-            .setScale(1.1)
-            .setBlendMode(Phaser.BlendModes.ADD)
-            .setDepth(DEPTH.astralGlow);
-          this.tweens.add({
-            targets: glow,
-            alpha: { from: 0.25, to: 0.55 },
-            duration: 1400,
-            yoyo: true,
-            repeat: -1,
-          });
-          this.altar = this.add.image(x, y, 'altar').setOrigin(0.5, 1).setDepth(DEPTH.platforms);
-          break;
-        }
         case 'ally': {
           const spec = this.run.level.objects.find(
             (object): object is AllySpec =>
@@ -472,13 +469,13 @@ export class GameScene extends Phaser.Scene {
       {
         scene: this,
         player: this.player,
+        lamps: this.lamps,
         length: this.run.rules.thread,
         ghost: () => this.leftBody(),
         hurt: (x) => this.hurt(x),
         refill: () => this.vitals.refillEnergy(this.vitals.maxEnergy),
-        arrived: (at) => this.arriveAt(at),
+        arrived: (lamp) => this.arriveAt(lamp),
       },
-      this.level,
       this.run.level.objects
     );
 
@@ -596,8 +593,8 @@ export class GameScene extends Phaser.Scene {
       audio.sfx('denied');
       if (reason === 'burnout') this.hud.toast(t(this.lang, 'toast.empty'), 'bad');
     });
-    this.bus.on('potion:taken', ({ kind }) => {
-      this.hud.toast(t(this.lang, kind === 'energy' ? 'toast.energy' : 'toast.health'), 'good');
+    this.bus.on('potion:taken', () => {
+      this.hud.toast(t(this.lang, 'toast.energy'), 'good');
     });
     this.bus.on('shard:taken', ({ total }) => {
       this.hud.setShards(total);
@@ -606,8 +603,8 @@ export class GameScene extends Phaser.Scene {
         'good'
       );
     });
-    this.bus.on('checkpoint:saved', () => {
-      this.hud.toast(t(this.lang, 'toast.saved'), 'good');
+    this.bus.on('checkpoint:saved', ({ healed }) => {
+      this.hud.toast(t(this.lang, healed ? 'toast.savedHeal' : 'toast.saved'), 'good');
     });
   }
 
@@ -633,7 +630,11 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    if (this.dead || this.finishing) return;
+    if (this.dead || this.finishing) {
+      this.sphere.step(dt, null, this.player);
+      this.paintWorlds();
+      return;
+    }
 
     this.run.timeMs += dt * 1000;
     this.hud.setTime(this.run.timeMs);
@@ -701,6 +702,7 @@ export class GameScene extends Phaser.Scene {
           astral: this.astral.active,
           player: { x: this.player.x, y: this.player.y },
           body: this.run.rules.bodyVulnerable ? this.leftBody() : null,
+          safe: (at) => this.lamps.safe(at),
           veilAt: (x, y) => this.cells.get(`${Math.floor(x / TILE)},${Math.floor(y / TILE)}`) === 'veil',
         },
         (x) => this.hurt(x)
@@ -708,9 +710,13 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.dead) return;
     this.readSigns();
+    this.warnBody();
 
     this.checkPickups();
-    this.checkAltar();
+    this.checkLamps();
+    this.lamps.step(dt, this.leftBody() ? this.player : null, LANTERN_REACH);
+    this.sphere.step(dt, this.leftBody(), this.player);
+    this.paintWorlds();
     this.checkDoor();
     this.checkAllies();
 
@@ -794,15 +800,55 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** A lantern took the body: it is a save point too. */
-  private arriveAt({ x, y }: Point): void {
-    this.run.hp = this.vitals.hp;
+  private arriveAt(lamp: Lamp): void {
     this.invuln = Math.max(this.invuln, 0.6);
-    const lamp = `${this.run.level.id}:${x},${y}`;
-    if (this.run.lit.has(lamp)) return;
-    this.run.lit.add(lamp);
-    this.run.checkpoint = { chapterIndex: this.run.chapterIndex, levelIndex: this.run.levelIndex, x, y };
+    this.lightLamp(lamp);
+  }
+
+  /** Once per run: a soft light that stays, a save and a place nobody can hit. */
+  private lightLamp(lamp: Lamp): void {
+    if (this.run.lit.has(lamp.id)) return;
+    this.run.lit.add(lamp.id);
+    this.lamps.show(lamp);
+    const healed = lamp.kind === 'altar' && this.vitals.hp < this.vitals.maxHp;
+    if (healed) this.vitals.heal(1);
+    this.run.checkpoint = {
+      chapterIndex: this.run.chapterIndex,
+      levelIndex: this.run.levelIndex,
+      x: lamp.x,
+      y: lamp.y,
+    };
+    this.run.hp = this.vitals.hp;
     if (this.run.persists) writeSave(this.run.toSave());
     audio.sfx('save');
+    this.bus.emit('checkpoint:saved', { healed });
+  }
+
+  /** The body blushes, and its thread with it, when something is about to reach it. */
+  private warnBody(): void {
+    const body = this.leftBody();
+    const danger =
+      body !== null && this.run.rules.bodyVulnerable && !this.lamps.safe(body) && this.foes.threatens(body);
+    if (danger && !this.bodyInDanger) audio.sfx('denied');
+    this.bodyInDanger = danger;
+    if (!this.ghost) return;
+    const beat = Math.sin(this.elapsed * 14) > 0;
+    this.ghost.setTint(danger ? (beat ? 0xff5a5a : 0xffb0a0) : 0x8fe6ff);
+  }
+
+  /** Inside the sphere the room looks astral; outside it stays as it was. */
+  private paintWorlds(): void {
+    const { stone } = this.run.rules;
+    const paint = (tile: Phaser.GameObjects.Image, on: number, off: number) => {
+      const inside = this.sphere.holds(tile.x, tile.y);
+      const alpha = inside ? on : off;
+      if (tile.alpha === alpha) return inside;
+      tile.setAlpha(alpha);
+      return inside;
+    };
+    for (const tile of this.wallTiles) tile.setTint(paint(tile, 0.5, 1) ? 0xa8ecff : stone);
+    for (const tile of this.slabTiles) paint(tile, 1, 0.16);
+    for (const tile of this.veilTiles) paint(tile, 1, VEIL_ALPHA);
   }
 
   /**
@@ -894,41 +940,21 @@ export class GameScene extends Phaser.Scene {
         this.bus.emit('shard:taken', { id: pickup.id, total: this.run.shards.size });
         const glow = pickup.image.getData('glow') as Phaser.GameObjects.Image | undefined;
         glow?.destroy();
-      } else if (pickup.kind === 'potion') {
+      } else {
         this.vitals.refillEnergy(ASTRAL.potionEnergy);
         audio.sfx('potion');
-        this.bus.emit('potion:taken', { kind: 'energy' });
-      } else {
-        this.vitals.heal(ASTRAL.potionHealth);
-        audio.sfx('potion');
-        this.bus.emit('potion:taken', { kind: 'health' });
+        this.bus.emit('potion:taken', {});
       }
       pickup.image.destroy();
     }
   }
 
-  private checkAltar(): void {
-    if (!this.altar || this.run.lit.has(`${this.run.level.id}:altar`)) return;
-    const near =
-      Phaser.Math.Distance.Between(
-        this.player.x,
-        this.player.y,
-        this.altar.x,
-        this.altar.y - 16
-      ) < 38;
-    if (!near) return;
-    this.run.lit.add(`${this.run.level.id}:altar`);
-    this.run.checkpoint = {
-      chapterIndex: this.run.chapterIndex,
-      levelIndex: this.run.levelIndex,
-      x: this.player.x,
-      y: this.player.y,
-    };
-    this.run.hp = this.vitals.hp;
-    this.run.energy = this.vitals.energy;
-    if (this.run.persists) writeSave(this.run.toSave());
-    audio.sfx('save');
-    this.bus.emit('checkpoint:saved', { label: this.run.level.id });
+  private checkLamps(): void {
+    if (this.lamps.all.length === 0) return;
+    // In the tower only the body lights them; before, whoever passes by.
+    if (this.run.rules.anchored && this.astral.active) return;
+    const lamp = this.lamps.near(this.player, 40);
+    if (lamp && (lamp.kind === 'altar' || this.player.onGround)) this.lightLamp(lamp);
   }
 
   private checkDoor(): void {
@@ -1042,15 +1068,6 @@ export class GameScene extends Phaser.Scene {
       duration: 220,
     });
 
-    for (const tile of this.wallTiles) {
-      tile.setTint(active ? 0xa8ecff : this.run.rules.stone);
-      tile.setAlpha(active ? 0.5 : 1);
-    }
-    for (const tile of this.slabTiles) {
-      tile.setAlpha(active ? 1 : 0.16);
-    }
-    for (const tile of this.veilTiles) tile.setAlpha(active ? 1 : VEIL_ALPHA);
-
     if (active) {
       this.motes.start();
       this.leaveBody();
@@ -1123,7 +1140,7 @@ export class GameScene extends Phaser.Scene {
     const steps = 12;
 
     thread.clear();
-    thread.lineStyle(1.5, 0xf2c46b, 0.85);
+    thread.lineStyle(1.5, this.bodyInDanger ? 0xff5a5a : 0xf2c46b, 0.85);
     thread.beginPath();
     for (let i = 0; i <= steps; i += 1) {
       const t = i / steps;

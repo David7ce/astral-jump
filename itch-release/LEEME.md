@@ -1,22 +1,22 @@
-# Publicar Astral Jump 0.7.1 en itch.io
+# Publicar Astral Jump 0.7.2 en itch.io
 
 Todo lo necesario para rellenar la página `david7ce.itch.io/astral-jump`, en el
 mismo orden que el formulario de itch («Edit game»). Copia y pega cada valor.
 
 ## Qué hay en esta carpeta
 
-| Archivo | Para qué |
-|---|---|
-| `astral-jump-0.7.1.html` | **El juego entero en un solo archivo** (1,3 MB). Se sube tal cual a itch, se puede incrustar en un `<iframe>` o abrir con doble clic sin servidor. |
-| `astral-jump-0.7.1.zip` | El mismo build en zip, con `index.html` en la raíz y rutas relativas, probado servido desde una subcarpeta como hace itch. Usa uno de los dos. |
-| `description.md` | Título, URL y descripción corta. |
-| `description.html` | Descripción larga, lista para pegar (solo inglés). |
-| `images/embed-bg-960x540.png` | Imagen del marco antes de «Run game» (Edit theme → Embed BG); fuente en `.cover/embed.html`. |
-| `images/wall-crossing.gif` | El cruce del muro de la 1-4 en movimiento, con muros y velos hasta el techo. |
-| `images/cover-630x500.png` | Portada (tamaño recomendado por itch). |
-| `images/cover-1260x1000.png` | La misma portada al doble, por si la quieres más nítida (itch acepta la misma proporción). |
-| `images/screenshot-0*.png` | 5 capturas a 1280×720, en inglés, sin repetir el nombre del juego ni el de un capítulo. |
-| `.cover/` | La fuente de la portada (HTML + fondo), por si hay que regenerarla. No se sube. |
+| Archivo                       | Para qué                                                                                                                                           |
+|-------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| `astral-jump-0.7.2.html`      | **El juego entero en un solo archivo** (1,3 MB). Se sube tal cual a itch, se puede incrustar en un `<iframe>` o abrir con doble clic sin servidor. |
+| `astral-jump-0.7.2.zip`       | El mismo build en zip, con `index.html` en la raíz y rutas relativas, probado servido desde una subcarpeta como hace itch. Usa uno de los dos.     |
+| `description.md`              | Título, URL y descripción corta.                                                                                                                   |
+| `description.html`            | Descripción larga, lista para pegar (solo inglés).                                                                                                 |
+| `images/embed-bg-960x540.png` | Imagen del marco antes de «Run game» (Edit theme → Embed BG); fuente en `.cover/embed.html`.                                                       |
+| `images/wall-crossing.gif`    | El cruce del muro de la 1-4 en movimiento, con muros y velos hasta el techo.                                                                       |
+| `images/cover-630x500.png`    | Portada (tamaño recomendado por itch).                                                                                                             |
+| `images/cover-1260x1000.png`  | La misma portada al doble, por si la quieres más nítida (itch acepta la misma proporción).                                                         |
+| `images/screenshot-0*.png`    | 5 capturas a 1280×720, en inglés, sin repetir el nombre del juego ni el de un capítulo.                                                            |
+| `.cover/`                     | La fuente de la portada (HTML + fondo), por si hay que regenerarla. No se sube.                                                                    |
 
 ## Campos del formulario
 
@@ -42,7 +42,7 @@ Hold SHIFT. Leave your body. Walk through the wall.
 (Si no quieres el aviso de donación al descargar, `No payments`.)
 
 **Uploads**
-1. *Upload files* → `astral-jump-0.7.1.html` (recomendado: un solo archivo) o `astral-jump-0.7.1.zip`.
+1. *Upload files* → `astral-jump-0.7.2.html` (recomendado: un solo archivo) o `astral-jump-0.7.2.zip`.
 2. Marca **«This file will be played in the browser»**.
 3. Borra el *External file* antiguo (el enlace al zip `v0.1.0`): es una versión vieja y confunde.
 
@@ -79,7 +79,7 @@ Code, the procedural pixel art (drawn in code, no image files), the synthesised 
 
 **Download & install instructions** — si además ofreces el `.html` como descarga para jugar sin conexión:
 ```
-Download astral-jump-0.7.1.html and open it in any modern browser (double click). No install, no internet needed. Each player name keeps its own save, record and attic in that browser.
+Download astral-jump-0.7.2.html and open it in any modern browser (double click). No install, no internet needed. Each player name keeps its own save, record and attic in that browser.
 ```
 
 **Community** — `Comments` (lo normal en un jam: los jugadores dejan su opinión ahí).
@@ -106,6 +106,13 @@ Download astral-jump-0.7.1.html and open it in any modern browser (double click)
 2. Comprueba que el botón de pantalla completa funciona.
 3. Pásalo a `Public`.
 4. Envía la entrada al jam: <https://itch.io/jam/game-off-2026> → *Submit your project* (cierre **1 dic, 21:37 hora de Canarias**). El push a GitHub no inscribe.
+
+## Qué cambió en 0.7.2 respecto a 0.7.1
+
+- **Esfera en vez de círculo:** nace del cuerpo; dentro el mundo es astral y en su borde vuelve a ser material.
+- **Altares y faroles** se encienden con luz suave al pasar y quedan como zona segura: nadie entra ni golpea.
+- **Sin pociones de vida:** el altar de cada sala devuelve un corazón, una vez.
+- **El cuerpo avisa** (rojo y sonido) cuando algo se acerca. Botón ▼ en móvil.
 
 ## Qué cambió en 0.7.1 respecto a 0.7.0
 

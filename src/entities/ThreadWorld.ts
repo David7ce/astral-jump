@@ -1,14 +1,15 @@
 import Phaser from 'phaser';
 import { DEPTH, TILE } from '../config';
-import type { ParsedLevel } from '../content/level';
-import { cutsThread, Echo, leash, nearestAnchor, type Point } from '../systems/thread';
+import { cutsThread, Echo, leash, type Point } from '../systems/thread';
 import type { EchoSpec, LevelObject } from '../types';
+import type { Lamp, Lamps } from './Lamps';
 import type { Player } from './Player';
 
 /** What the thread needs from the room. */
 export interface ThreadHost {
   scene: Phaser.Scene;
   player: Player;
+  lamps: Lamps;
   /** How far the astral goes, in tiles. */
   length: number;
   /** The body left behind, or null while the player is in it. */
@@ -16,7 +17,7 @@ export interface ThreadHost {
   hurt: (fromX: number) => boolean;
   refill: () => void;
   /** The body has just travelled to a lantern. */
-  arrived: (at: Point) => void;
+  arrived: (lamp: Lamp) => void;
 }
 
 const feet = (tx: number, ty: number): Point => ({ x: tx * TILE + TILE / 2, y: (ty + 1) * TILE });
@@ -24,34 +25,18 @@ const feet = (tx: number, ty: number): Point => ({ x: tx * TILE + TILE / 2, y: (
 /** How close to a lantern the astral has to let go, in pixels. */
 export const LANTERN_REACH = 44;
 
-/** Lanterns, plates and gates, cutters and echoes: what ties body and astral. */
+/** The thread, plates and gates, cutters and echoes: what ties body and astral. */
 export class ThreadWorld {
   private readonly host: ThreadHost;
-  private readonly lanterns: Array<Point & { glow: Phaser.GameObjects.Image }>;
   private readonly gates = new Map<string, Phaser.GameObjects.Rectangle>();
   private readonly plates: Array<{ at: Point; gate: string; view: Phaser.GameObjects.Rectangle }> = [];
   private readonly cutters: Array<{ view: Phaser.GameObjects.Image; x: number; from: number; to: number; period: number }> = [];
   private readonly echoes: Array<{ spec: EchoSpec; path: Echo; view: Phaser.GameObjects.Image }> = [];
-  private readonly ring: Phaser.GameObjects.Arc;
   private clock = 0;
 
-  constructor(host: ThreadHost, level: ParsedLevel, objects: readonly LevelObject[]) {
+  constructor(host: ThreadHost, objects: readonly LevelObject[]) {
     this.host = host;
     const { scene, player } = host;
-
-    this.lanterns = level.spawns
-      .filter((spawn) => spawn.kind === 'lantern')
-      .map(({ tx, ty }) => {
-        const at = feet(tx, ty);
-        scene.add.image(at.x, at.y, 'lantern').setOrigin(0.5, 1).setDepth(DEPTH.platforms);
-        const glow = scene.add
-          .image(at.x, at.y - 34, 'glow')
-          .setTint(0xffc46b)
-          .setAlpha(0.35)
-          .setBlendMode(Phaser.BlendModes.ADD)
-          .setDepth(DEPTH.astralGlow);
-        return { ...at, glow };
-      });
 
     for (const object of objects) {
       if (object.type === 'gate') {
@@ -95,11 +80,6 @@ export class ThreadWorld {
       }
     }
 
-    this.ring = scene.add
-      .circle(0, 0, host.length * TILE)
-      .setStrokeStyle(1, 0xf2c46b, 0.35)
-      .setDepth(DEPTH.fx)
-      .setVisible(false);
   }
 
   /** Once per frame, after the player has moved. */
@@ -114,16 +94,13 @@ export class ThreadWorld {
     }
     this.stepPlates(ghost);
 
-    this.ring.setVisible(ghost !== null);
-    for (const lantern of this.lanterns) lantern.glow.setScale(1).setAlpha(0.35);
     if (!ghost) {
       // The body warms itself at a lantern: the bar comes back whole.
-      if (player.onGround && nearestAnchor(this.lanterns, player, 30)) this.host.refill();
+      if (player.onGround && this.host.lamps.near(player, 30, 'lantern')) this.host.refill();
       for (const echo of this.echoes) this.hush(echo);
       return;
     }
     this.pull(ghost, length * TILE);
-    nearestAnchor(this.lanterns, player, LANTERN_REACH)?.glow.setScale(1.7).setAlpha(0.9);
     if (this.stepEchoes(ghost)) return;
 
     const from = { x: ghost.x, y: ghost.y - 26 };
@@ -154,7 +131,6 @@ export class ThreadWorld {
 
   private pull(ghost: Point, length: number): void {
     const { player } = this.host;
-    this.ring.setPosition(ghost.x, ghost.y - 22);
     const held = leash(ghost, player, length);
     if (held.taut) {
       const body = player.body;
@@ -166,7 +142,6 @@ export class ThreadWorld {
       const up = Math.sign(held.y - ghost.y);
       if (body.velocity.y * up > 0) body.velocity.y = 0;
     }
-    this.ring.setStrokeStyle(held.taut ? 2 : 1, 0xf2c46b, held.taut ? 0.9 : 0.35);
   }
 
   private hush(echo: { path: Echo; view: Phaser.GameObjects.Image }): void {
@@ -195,10 +170,10 @@ export class ThreadWorld {
 
   /** The lantern that takes the body, if the astral let go next to one. */
   comeBack(): Point | null {
-    const lantern = nearestAnchor(this.lanterns, this.host.player, LANTERN_REACH);
+    const lantern = this.host.lamps.near(this.host.player, LANTERN_REACH, 'lantern');
     if (!lantern) return null;
     this.host.refill();
-    this.host.arrived({ x: lantern.x, y: lantern.y });
+    this.host.arrived(lantern);
     return { x: lantern.x, y: lantern.y };
   }
 }

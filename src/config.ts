@@ -45,7 +45,6 @@ export const ASTRAL = {
   shardEnergy: 8,
   /** Potion sizes. */
   potionEnergy: 45,
-  potionHealth: 1,
   /** Astral jump: tiles ahead, energy it costs, and seconds between two. */
   blinkTiles: 5,
   blinkCost: 22,

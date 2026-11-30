@@ -18,7 +18,7 @@ export interface ParsedTile {
   ty: number;
 }
 
-export type SpawnKind = 'potion' | 'health' | 'shard' | FoeKind | 'lantern' | 'altar' | 'door' | 'ally';
+export type SpawnKind = 'potion' | 'shard' | FoeKind | 'lantern' | 'altar' | 'door' | 'ally';
 
 export interface SpawnPoint {
   kind: SpawnKind;
@@ -78,7 +78,6 @@ export function standable(level: ParsedLevel, x: number, y: number): boolean {
 
 const SPAWN_CHARS: Record<string, SpawnKind> = {
   p: 'potion',
-  '+': 'health',
   '*': 'shard',
   e: 'walker',
   w: 'wisp',

@@ -10,6 +10,7 @@ import { Vitals } from '../src/systems/vitals.ts';
 import { CHAPTERS, levels } from '../src/content/chapters.ts';
 import { rulesFor } from '../src/content/rules.ts';
 import { emblemFor } from '../src/content/emblems.ts';
+import { covered, SAFE_RADIUS } from '../src/systems/safety.ts';
 import { solve } from './solver.ts';
 
 const tower = CHAPTERS[2].levels;
@@ -161,5 +162,20 @@ test('each voice lengthens the bar once, and a saved run remembers it', () => {
 test('lamps save once and without a flash', () => {
   const scene = readFileSync(new URL('../src/scenes/GameScene.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(scene, /main\.flash/);
-  assert.equal(scene.match(/run\.lit\.add/g)?.length, 2);
+  assert.match(scene, /lightLamp\(lamp: Lamp\): void \{\n\s+if \(this\.run\.lit\.has\(lamp\.id\)\) return;/);
+});
+
+test('the light of a lamp covers a small place around it', () => {
+  const lamp = { x: 100, y: 512 };
+  assert.ok(covered([lamp], { x: 100 + SAFE_RADIUS, y: 512 }));
+  assert.ok(!covered([lamp], { x: 101 + SAFE_RADIUS, y: 512 }));
+  assert.ok(!covered([], lamp));
+  for (const { thread } of [0, 1, 2].map((index) => rulesFor(index))) assert.ok(SAFE_RADIUS * 3 < thread * 32);
+});
+
+test('no room has life potions: an altar in every room heals instead', () => {
+  for (const level of levels()) {
+    assert.ok(!level.map.join('').includes('+'), level.id);
+    assert.equal(parseLevel(level).spawns.filter((spawn) => spawn.kind === 'altar').length, 1, level.id);
+  }
 });

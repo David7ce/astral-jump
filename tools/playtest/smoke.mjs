@@ -203,6 +203,29 @@ try {
   await key('Shift', false);
   check('1-1 the range holds at fourteen tiles', ranged.x <= 18 * 32 + 20 && ranged.x > 14 * 32, JSON.stringify(ranged));
 
+  // A lit lamp is a safe place for the body and for the astral.
+  await room('2-2', 41, 4);
+  await run(`const l = s.lamps.all[0]; l.x = s.player.x; l.y = s.player.y; l.lit = true; s.foes.all.forEach((f) => { f.from = 0; f.to = 9999; }); return 1`);
+  await wait(4000);
+  check('a lit lamp protects', (await state()).hp === 3);
+  await room('1-1', 4);
+  await run('s.vitals.hp = 1; s.placeBody({ x: s.lamps.all[0].x, y: 512 }); return 1');
+  await wait(1200);
+  await shot('1-1-lamp');
+  check('1-1 the altar lights, heals one and saves', (await run('return s.lamps.all[0].lit && s.vitals.hp === 2 && s.run.checkpoint !== null')));
+  await run('s.run.checkpoint = null; s.vitals.hp = 1; s.placeBody({ x: 10 * 32, y: 512 }); return 1');
+  await wait(200);
+  await run('s.placeBody({ x: s.lamps.all[0].x, y: 512 }); return 1');
+  await wait(300);
+  check('1-1 the altar does it once', (await run('return s.vitals.hp === 1 && s.run.checkpoint === null')));
+  await room('2-3', 48);
+  await key('Shift', true);
+  await until(() => false, 900);
+  await shot('2-3-danger');
+  const warned = await run('return s.bodyInDanger');
+  await key('Shift', false);
+  check('2-3 the body warns before it is hit', warned);
+
   await room('3-1', 20);
   await key('Shift', true);
   await key('ArrowRight', true);
@@ -216,8 +239,8 @@ try {
   await run('s.placeBody({ x: 46 * 32, y: 512 }); s.invuln = 0; return 1');
   const walked = await until((n) => n.hp < 3, 6000);
   check('3-2 the turncoat hits on foot', walked !== null, JSON.stringify(walked));
-  await room('3-2', 43);
-  await run('s.foes.all[1].view.x = 47 * 32; return 1');
+  await room('3-2', 46);
+  await run('s.foes.all[1].view.x = 50 * 32; return 1');
   await key('Shift', true);
   await key(' ', true);
   await wait(300);
@@ -226,7 +249,7 @@ try {
   await shot('3-2-turncoat');
   const flown = await until((n) => n.hp < 3, 6000);
   await key('Shift', false);
-  check('3-2 the turncoat rises and hits the astral', flown !== null && flown.tx === 43, JSON.stringify(flown));
+  check('3-2 the turncoat rises and hits the astral', flown !== null && flown.tx === 46, JSON.stringify(flown));
 
   await room('3-3', 25);
   const gate = () => run(`return [...s.threads.gates.values()][0].body.enable`);

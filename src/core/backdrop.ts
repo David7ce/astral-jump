@@ -450,6 +450,11 @@ export class Backdrop {
     this.update(0, 0, 0);
   }
 
+  /** The astral sky only shows through the mask. */
+  maskAstral(mask: Phaser.Display.Masks.GeometryMask): void {
+    this.astral.setMask(mask);
+  }
+
   setAstral(active: boolean, duration = 260): void {
     if (active === this.active) return;
     this.active = active;
