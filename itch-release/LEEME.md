@@ -139,7 +139,7 @@ Download astral-jump-0.7.4.html and open it in any modern browser (double click)
 - **Capítulo 3 rehecho** y sala nueva 3-5, trece en total. Los récords de doce salas quedan aparte.
 - **Medianoche**, frases de Iris, Nao y Vero, barra más larga por capítulo, pausa al perder el foco.
 - Un golpe en el astral devuelve al cuerpo y obliga a soltar SHIFT; antes podía dejarte dentro de un muro.
-- Las capturas y el GIF siguen siendo de la 0.6. La 0.6.4 está en la raíz del repositorio como alternativa.
+- Las capturas y el GIF siguen siendo de la 0.6. La 0.6.4 ya no está empaquetada: se rehace desde el commit `0327f83`.
 
 ## Qué cambió en 0.6.4 respecto a 0.6.3
 
