@@ -12,6 +12,8 @@ test('map unlocks the next room and then the next chapter', () => {
   assert.ok(mapProgress(settings, null).unlocked.has('1-2'));
   settings = completeLevel(settings, 0, 1);
   settings = completeLevel(settings, 0, 2);
+  assert.ok(!mapProgress(settings, null).unlocked.has('2-1'));
+  settings = completeLevel(settings, 0, 3);
   assert.ok(mapProgress(settings, null).unlocked.has('2-1'));
   assert.ok(mapProgress(settings, null).completed.has('1-3'));
 });

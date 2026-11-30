@@ -8,7 +8,7 @@
  */
 import type { LevelDef } from '../types';
 
-export type TileKind = 'ground' | 'wall' | 'platform' | 'astral' | 'hazard';
+export type TileKind = 'ground' | 'wall' | 'platform' | 'astral' | 'veil' | 'hazard';
 
 export interface ParsedTile {
   kind: TileKind;
@@ -38,7 +38,7 @@ export interface ParsedLevel {
 
 /**
  * Two worlds, two sets of solids. Ground and ledges exist in both; walls are
- * only real in the material world and astral slabs only while projected.
+ * only real in the material world; astral slabs and veils only while projected.
  */
 export const MATERIAL_SOLID: ReadonlySet<TileKind> = new Set<TileKind>([
   'ground',
@@ -50,6 +50,7 @@ export const ASTRAL_SOLID: ReadonlySet<TileKind> = new Set<TileKind>([
   'ground',
   'platform',
   'astral',
+  'veil',
 ]);
 
 export function parseTemplate(template: string): string[] {
@@ -96,6 +97,7 @@ export function parseLevel(level: LevelDef): ParsedLevel {
       else if (char === 'W') tiles.push({ kind: 'wall', tx, ty });
       else if (char === '=') tiles.push({ kind: 'platform', tx, ty });
       else if (char === '~') tiles.push({ kind: 'astral', tx, ty });
+      else if (char === 'V') tiles.push({ kind: 'veil', tx, ty });
       else if (char === '^') tiles.push({ kind: 'hazard', tx, ty });
       else if (char === 'P') player = { tx, ty };
       else if (char === 'D') {

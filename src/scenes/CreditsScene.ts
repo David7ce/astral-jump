@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { totalShards } from '../content/chapters';
 import { t } from '../content/strings';
 import { music } from '../audio/music';
-import { loadSettings, recordRun, saveSettings } from '../core/save';
+import { FIRST_ROOMS } from '../core/leaderboard';
+import { activeProfile, leaderboard, loadSettings, recordRun, saveSettings } from '../core/save';
 import { gamepad } from '../core/gamepad';
 import { formatTime } from '../core/time';
 import { VIEW_H, VIEW_W } from '../config';
@@ -41,13 +42,23 @@ export class CreditsScene extends Phaser.Scene {
 
     const time = Math.round(this.run?.timeMs ?? 0);
     if (this.run && !this.run.isBonus && !this.run.replay) {
-      recordRun(this.run.character.id, time, this.run.shards.size);
+      recordRun(this.run.character.id, time, this.run.shards.size, this.run.rooms);
     }
+    const bestRooms = settings.bestRooms ?? FIRST_ROOMS;
+    const rooms = this.run?.rooms ?? bestRooms;
+    const longer = rooms > bestRooms;
+    const faster = rooms === bestRooms && time < this.bestMs;
     // The attic is a victory lap: it never competes for the main record.
-    if (!this.run?.isBonus && !this.run?.replay && time > 0 && (this.bestMs === 0 || time < this.bestMs)) {
-      this.newRecord = this.bestMs > 0;
+    if (!this.run?.isBonus && !this.run?.replay && time > 0 && (this.bestMs === 0 || longer || faster)) {
+      const old = this.bestMs;
+      // The record of the shorter tower moves to the board instead of being lost.
+      const logged = leaderboard().some(
+        (row) => row.playerId === activeProfile()?.id && row.character !== null && row.rooms === bestRooms && row.timeMs <= old
+      );
+      if (longer && old > 0 && !logged) recordRun('', old, 0, bestRooms);
+      this.newRecord = old > 0 && !longer;
       this.bestMs = time;
-      saveSettings({ ...settings, bestTimeMs: time });
+      saveSettings({ ...settings, bestTimeMs: time, bestRooms: rooms });
     }
   }
 

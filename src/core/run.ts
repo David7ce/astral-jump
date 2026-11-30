@@ -3,6 +3,8 @@
  * Scenes read and mutate this; it is the only progress that gets persisted.
  */
 import { CHAPTERS, ENDING, shardIds } from '../content/chapters';
+import { towerRooms } from './players';
+import { FIRST_ROOMS } from './leaderboard';
 import { characterById } from '../content/characters';
 import type {
   ChapterDef,
@@ -28,6 +30,8 @@ export class Run {
   timeMs = 0;
   /** Map replays must not replace or erase the active saved run. */
   replay = false;
+  /** Rooms of the tower this run is climbing: records only compare like with like. */
+  rooms = towerRooms().length;
 
   constructor(characterId: string, save?: SaveData | null) {
     this.character = characterById(characterId);
@@ -45,6 +49,7 @@ export class Run {
     this.seen = new Set(save.seenStory);
     this.checkpoint = save.checkpoint;
     this.timeMs = Math.max(0, save.timeMs ?? 0);
+    this.rooms = save.rooms ?? FIRST_ROOMS;
   }
 
   get chapter(): ChapterDef {
@@ -113,6 +118,7 @@ export class Run {
       seenStory: [...this.seen],
       savedAt: now,
       timeMs: Math.round(this.timeMs),
+      rooms: this.rooms,
     };
   }
 }

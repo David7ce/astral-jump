@@ -123,6 +123,8 @@ export interface SaveData {
   savedAt: number;
   /** Play time so far, in milliseconds. Optional so 0.1 saves still load. */
   timeMs?: number;
+  /** Rooms of the tower when the run began; none before 0.6. */
+  rooms?: number;
 }
 
 export interface Settings {
@@ -130,6 +132,11 @@ export interface Settings {
   language: Lang;
   /** Fastest finished run, in milliseconds. */
   bestTimeMs?: number;
+  /** Rooms the tower had when that record was set; none before 0.6. */
+  bestRooms?: number;
+  /** 0..1, device-wide. */
+  musicVolume?: number;
+  sfxVolume?: number;
   /** True once the run ended with all nine shards: the attic opens on the title. */
   bonusUnlocked?: boolean;
   /** Permanent map progress, independent from the active run. */

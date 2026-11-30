@@ -6,7 +6,7 @@ const save = { character: 'vero', chapterIndex: 1, shards: ['s2', 's3'] };
 
 test('a player with nothing has an empty card', () => {
   assert.deepEqual(summarise({}, null, null), {
-    bestMs: 0, attic: false, chapter: 0, hasSave: false, character: null, shards: 0, rooms: 0,
+    bestMs: 0, bestRooms: undefined, attic: false, chapter: 0, hasSave: false, character: null, shards: 0, rooms: 0,
   });
 });
 
@@ -19,7 +19,7 @@ test('shards from the map and from the saved run count once', () => {
   assert.equal(summarise({ collectedShards: ['s1', 's2'] }, save, null).shards, 3);
 });
 
-test('rooms counts the nine of the tower and leaves the attic out', () => {
+test('rooms counts those of the tower and leaves the attic out', () => {
   assert.equal(summarise({ completedLevels: ['1-1', '1-2', '4-1', 'ghost'] }, null, null).rooms, 2);
 });
 

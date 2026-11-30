@@ -3,10 +3,11 @@ import { CHAPTERS } from '../content/chapters';
 import { CHARACTERS } from '../content/characters';
 import { VIEW_H, VIEW_W } from '../config';
 import { gamepad } from '../core/gamepad';
-import { mapProgress } from '../core/progress';
+import { mapProgress, missingShards } from '../core/progress';
 import { Run } from '../core/run';
 import { loadSave, loadSettings } from '../core/save';
-import type { CharacterId, Lang } from '../types';
+import { t } from '../content/strings';
+import type { CharacterId, Lang, LevelDef } from '../types';
 
 interface MapData { character?: CharacterId; selectedId?: string }
 
@@ -21,6 +22,7 @@ export class WorldMapScene extends Phaser.Scene {
   private unlocked = new Set<string>();
   private completed = new Set<string>();
   private leaving = false;
+  private collected: string[] = [];
   private selectedId?: string;
 
   constructor() { super('world-map'); }
@@ -33,6 +35,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.entries = [];
     this.nodes = [];
     this.leaving = false;
+    this.collected = [...(loadSettings().collectedShards ?? []), ...(loadSave()?.shards ?? [])];
     const progress = mapProgress(loadSettings(), loadSave());
     this.unlocked = progress.unlocked;
     this.completed = progress.completed;
@@ -51,7 +54,7 @@ export class WorldMapScene extends Phaser.Scene {
       const name = visible ? chapter.name[this.lang] : '???';
       text(48, y, `${chapter.bonus ? '★' : ci + 1} · ${name}`, '16px', '#f2c46b');
       chapter.levels.forEach((level, li) => {
-        const x = 420 + li * 142;
+        const x = 380 + li * 138;
         const index = this.entries.length;
         this.entries.push({ chapter: ci, level: li, id: level.id, x, y });
         const node = text(x, y - 5, '', '16px', '#8fe6ff')
@@ -83,15 +86,20 @@ export class WorldMapScene extends Phaser.Scene {
   private refresh(): void {
     this.entries.forEach((entry, index) => {
       const unlocked = this.unlocked.has(entry.id);
-      this.nodes[index].setText(unlocked ? `${entry.id}${this.completed.has(entry.id) ? ' ✓' : ''}` : '???')
+      this.nodes[index].setText(unlocked ? `${entry.id}${this.completed.has(entry.id) ? ' ✓' : ''}${missingShards(CHAPTERS[entry.chapter].levels[entry.level], this.collected) > 0 ? ' ◆' : ''}` : '???')
         .setColor(unlocked ? '#f2e8d5' : '#7f8798')
         .setBackgroundColor(index === this.selected ? '#354363' : '#151029');
     });
     const entry = this.entries[this.selected];
     const level = CHAPTERS[entry.chapter].levels[entry.level];
     this.label.setText(this.unlocked.has(entry.id)
-      ? `${entry.id} · ${level.name[this.lang]}`
+      ? `${entry.id} · ${level.name[this.lang]}${this.shardNote(level)}`
       : this.lang === 'es' ? 'Sala bloqueada' : 'Locked room');
+  }
+
+  private shardNote(level: LevelDef): string {
+    const missing = missingShards(level, this.collected);
+    return missing > 0 ? ` · ${t(this.lang, 'map.shards', { n: missing })}` : '';
   }
 
   private step(delta: number): void {

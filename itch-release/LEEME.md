@@ -1,4 +1,4 @@
-# Publicar Astral Jump 0.5.2 en itch.io
+# Publicar Astral Jump 0.6.0 en itch.io
 
 Todo lo necesario para rellenar la página `david7ce.itch.io/astral-jump`, en el
 mismo orden que el formulario de itch («Edit game»). Copia y pega cada valor.
@@ -7,8 +7,8 @@ mismo orden que el formulario de itch («Edit game»). Copia y pega cada valor.
 
 | Archivo | Para qué |
 |---|---|
-| `astral-jump-0.5.2.html` | **El juego entero en un solo archivo** (1,3 MB). Se sube tal cual a itch, se puede incrustar en un `<iframe>` o abrir con doble clic sin servidor. |
-| `astral-jump-0.5.2.zip` | El mismo build en zip, con `index.html` en la raíz y rutas relativas, probado servido desde una subcarpeta como hace itch. Usa uno de los dos. |
+| `astral-jump-0.6.0.html` | **El juego entero en un solo archivo** (1,3 MB). Se sube tal cual a itch, se puede incrustar en un `<iframe>` o abrir con doble clic sin servidor. |
+| `astral-jump-0.6.0.zip` | El mismo build en zip, con `index.html` en la raíz y rutas relativas, probado servido desde una subcarpeta como hace itch. Usa uno de los dos. |
 | `description.md` | Título, URL y descripción corta. |
 | `description.html` | Descripción larga, lista para pegar (solo inglés). |
 | `images/embed-bg-960x540.png` | Imagen del marco antes de «Run game» (Edit theme → Embed BG); fuente en `.cover/embed.html`. |
@@ -36,13 +36,13 @@ Hold SHIFT. Leave your body. Walk through the wall.
 
 **Kind of project** — `HTML` (se juega en el navegador)
 
-**Release status** — `Released` (el juego está completo: nueve salas, final, créditos y ático). Si prefieres seguir iterando tras el jam, `In development` también es válido.
+**Release status** — `Released` (el juego está completo: doce salas, final, créditos y ático). Si prefieres seguir iterando tras el jam, `In development` también es válido.
 
 **Pricing** — `0.00€ or donate` · *Suggested donation*: `2.00€`
 (Si no quieres el aviso de donación al descargar, `No payments`.)
 
 **Uploads**
-1. *Upload files* → `astral-jump-0.5.2.html` (recomendado: un solo archivo) o `astral-jump-0.5.2.zip`.
+1. *Upload files* → `astral-jump-0.6.0.html` (recomendado: un solo archivo) o `astral-jump-0.6.0.zip`.
 2. Marca **«This file will be played in the browser»**.
 3. Borra el *External file* antiguo (el enlace al zip `v0.1.0`): es una versión vieja y confunde.
 
@@ -79,7 +79,7 @@ Code, the procedural pixel art (drawn in code, no image files), the synthesised 
 
 **Download & install instructions** — si además ofreces el `.html` como descarga para jugar sin conexión:
 ```
-Download astral-jump-0.5.2.html and open it in any modern browser (double click). No install, no internet needed. Each player name keeps its own save, record and attic in that browser.
+Download astral-jump-0.6.0.html and open it in any modern browser (double click). No install, no internet needed. Each player name keeps its own save, record and attic in that browser.
 ```
 
 **Community** — `Comments` (lo normal en un jam: los jugadores dejan su opinión ahí).
@@ -106,6 +106,14 @@ Download astral-jump-0.5.2.html and open it in any modern browser (double click)
 2. Comprueba que el botón de pantalla completa funciona.
 3. Pásalo a `Public`.
 4. Envía la entrada al jam: <https://itch.io/jam/game-off-2026> → *Submit your project* (cierre **1 dic, 21:37 hora de Canarias**). El push a GitHub no inscribe.
+
+## Qué cambió en 0.6.0 respecto a 0.5.2
+
+- **Velos:** barreras que detienen al astral y dejan pasar al cuerpo. Obligan a alternar; ya no se cruza media sala volando.
+- **Tres salas nuevas** (1-4, 2-4 y 3-4), doce en total, y velos en 1-3, 2-3 y 3-3.
+- **Récords por número de salas:** los de la torre de nueve se conservan aparte, debajo.
+- El mapa marca con ◆ las salas con esquirlas pendientes; volumen de música y efectos por separado en la pausa; columnas en primer plano.
+- «Shadow/sombra» pasa a «astral self/cuerpo astral».
 
 ## Qué cambió en 0.5.2 respecto a 0.5.1
 

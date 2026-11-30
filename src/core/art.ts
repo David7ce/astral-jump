@@ -180,6 +180,19 @@ export function makeTiles(scene: Phaser.Scene): void {
     pen.rect(0, 5, 16, 1, '#123f5e');
   });
 
+  // A veil: the opposite of a wall. Threads of light, not stone, so it reads as
+  // something a body can push through and a projection cannot.
+  makeTexture(scene, 'tile-veil', 16, 16, (pen) => {
+    for (let x = 1; x < 16; x += 4) {
+      pen.rect(x, 0, 1, 16, '#f2c46b');
+      pen.rect(x + 1, 0, 1, 16, '#8a5a2c');
+    }
+    for (let y = 3; y < 16; y += 8) {
+      pen.rect(3, y, 2, 2, '#ffe9b8');
+      pen.rect(11, y + 4, 2, 1, '#ffe9b8');
+    }
+  });
+
   // A wall: the thing the astral body walks through. It reads as carved stone,
   // not as floor, so the player learns which surface is which.
   makeTexture(scene, 'tile-wall', 16, 16, (pen) => {
@@ -431,7 +444,7 @@ export function makeProps(scene: Phaser.Scene): void {
     ctx.fillRect(0, 0, 64, 64);
   });
 
-  // The shadow's wings: one arched arm per side with feathers hanging from it,
+  // The astral's wings: one arched arm per side with feathers hanging from it,
   // lit from above. Three frames (down, mid, raised) give the flap; the texture
   // is symmetric, so a single image is enough and it mirrors with the character.
   const wingFrame = (key: string, lift: number) => {

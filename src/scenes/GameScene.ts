@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { ASTRAL, DEPTH, PLAYER, TILE, VIEW_H, VIEW_W } from '../config';
 import { lines, t } from '../content/strings';
 import { totalShards } from '../content/chapters';
+import { decorColumns } from '../content/decor';
+import { nextVolume } from '../core/volume';
 import { parseLevel, type ParsedLevel, type TileKind } from '../content/level';
 import { Emitter, type Bus, type GameEvents } from '../core/events';
 import { Input } from '../core/input';
@@ -40,6 +42,9 @@ interface AllyRuntime {
   image: Phaser.GameObjects.Image;
 }
 
+/** How much of a veil shows while it does not block. */
+const VEIL_ALPHA = 0.3;
+
 export class GameScene extends Phaser.Scene {
   private run!: Run;
   private lang: Lang = 'es';
@@ -62,6 +67,8 @@ export class GameScene extends Phaser.Scene {
 
   private wallTiles: Phaser.GameObjects.Image[] = [];
   private slabTiles: Phaser.GameObjects.Image[] = [];
+  private veilTiles: Phaser.GameObjects.Image[] = [];
+  private veilGroup!: Phaser.Physics.Arcade.StaticGroup;
   private cells = new Map<string, TileKind>();
   private wallCells = new Set<string>();
 
@@ -110,6 +117,7 @@ export class GameScene extends Phaser.Scene {
     this.altarArmed = true;
     this.wallTiles = [];
     this.slabTiles = [];
+    this.veilTiles = [];
     this.ghost = null;
     this.thread = null;
     this.cells.clear();
@@ -140,6 +148,7 @@ export class GameScene extends Phaser.Scene {
 
     this.backdrop = new Backdrop(this, this.worldH, this.run.chapterIndex);
     this.buildTiles();
+    this.buildDecor();
     this.buildObjects();
     this.buildSpawns(data.respawn === true);
     this.buildUi();
@@ -163,6 +172,7 @@ export class GameScene extends Phaser.Scene {
     this.groundGroup = this.physics.add.staticGroup();
     this.wallGroup = this.physics.add.staticGroup();
     this.slabGroup = this.physics.add.staticGroup();
+    this.veilGroup = this.physics.add.staticGroup();
     this.hazardGroup = this.physics.add.staticGroup();
 
     for (const tile of this.level.tiles) {
@@ -210,6 +220,16 @@ export class GameScene extends Phaser.Scene {
           this.slabTiles.push(image);
           break;
         }
+        case 'veil': {
+          const image = this.veilGroup.create(
+            cx,
+            tile.ty * TILE + TILE / 2,
+            'tile-veil'
+          ) as Phaser.Physics.Arcade.Image;
+          image.setDepth(DEPTH.astralOverlay).setAlpha(VEIL_ALPHA);
+          this.veilTiles.push(image);
+          break;
+        }
         case 'hazard': {
           const image = this.hazardGroup.create(cx, tile.ty * TILE + TILE - 8, 'tile-hazard') as
             Phaser.Physics.Arcade.Image;
@@ -217,6 +237,20 @@ export class GameScene extends Phaser.Scene {
           break;
         }
       }
+    }
+  }
+
+  /** Columns in front of the actors. Depth only: they collide with nothing. */
+  private buildDecor(): void {
+    for (const tx of decorColumns(this.level)) {
+      const x = tx * TILE + TILE / 2;
+      const column = this.add.graphics().setDepth(DEPTH.player + 2);
+      column.fillStyle(0x0b0916, 0.9);
+      column.fillRect(x - 7, 9 * TILE, 14, 7 * TILE);
+      column.fillRect(x - 13, 9 * TILE - 10, 26, 10);
+      column.fillRect(x - 11, 16 * TILE - 10, 22, 10);
+      column.fillStyle(0x2e2650, 0.9);
+      column.fillRect(x - 4, 9 * TILE, 2, 7 * TILE - 10);
     }
   }
 
@@ -369,6 +403,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.slabGroup, undefined, () =>
       this.astral.active
     );
+    this.physics.add.collider(this.player, this.veilGroup, undefined, () => this.astral.active);
     this.physics.add.overlap(this.player, this.hazardGroup, () => this.hurt(this.player.x));
 
     for (const walker of this.walkers) {
@@ -531,7 +566,9 @@ export class GameScene extends Phaser.Scene {
       this.player.setAlpha(this.invuln > 0 && Math.floor(this.invuln * 12) % 2 === 0 ? 0.35 : 1);
     }
 
-    this.astral.update(dt, this.keys.astralHeld, this.canMaterialise());
+    // Leaving the body inside a veil would wedge the astral in it.
+    const held = this.keys.astralHeld && (this.astral.active || !this.embeddedIn('veil'));
+    this.astral.update(dt, held, this.canMaterialise());
     this.hud.setEnergy(this.vitals.ratio, this.astral.active, this.astral.locked);
     this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
     this.hud.setHint(!this.astral.active, this.astral.active);
@@ -635,6 +672,10 @@ export class GameScene extends Phaser.Scene {
 
   /** Is any part of the body inside a wall cell? */
   private embeddedInWall(): boolean {
+    return this.embeddedIn('wall');
+  }
+
+  private embeddedIn(kind: TileKind): boolean {
     const body = this.player.body;
     const x0 = Math.floor(body.left / TILE);
     const x1 = Math.floor((body.right - 1) / TILE);
@@ -642,7 +683,7 @@ export class GameScene extends Phaser.Scene {
     const y1 = Math.floor((body.bottom - 1) / TILE);
     for (let y = y0; y <= y1; y += 1) {
       for (let x = x0; x <= x1; x += 1) {
-        if (this.wallCells.has(`${x},${y}`)) return true;
+        if (this.cells.get(`${x},${y}`) === kind) return true;
       }
     }
     return false;
@@ -820,6 +861,7 @@ export class GameScene extends Phaser.Scene {
     for (const tile of this.slabTiles) {
       tile.setAlpha(active ? 1 : 0.16);
     }
+    for (const tile of this.veilTiles) tile.setAlpha(active ? 1 : VEIL_ALPHA);
     for (const walker of this.walkers) walker.setAstral(active);
 
     if (active) {
@@ -831,7 +873,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** The body stays where the projection started, with a thread to the shadow. */
+  /** The body stays where the projection started, with a thread to the astral. */
   private leaveBody(): void {
     const x = this.player.x;
     const y = this.player.y;
@@ -863,7 +905,7 @@ export class GameScene extends Phaser.Scene {
     this.thread?.destroy();
     this.thread = null;
 
-    // A small arrival: the body lands where the shadow stopped.
+    // A small arrival: the body lands where the astral stopped.
     const spark = this.add
       .image(this.player.x, this.player.y - 24, 'glow')
       .setBlendMode(Phaser.BlendModes.SCREEN)
@@ -984,6 +1026,15 @@ export class GameScene extends Phaser.Scene {
     if (this.paused) this.renderPause();
   }
 
+  private changeVolume(channel: 'music' | 'sfx'): void {
+    const music = channel === 'music' ? nextVolume(audio.musicVolume) : audio.musicVolume;
+    const sfx = channel === 'sfx' ? nextVolume(audio.sfxVolume) : audio.sfxVolume;
+    audio.setVolumes(music, sfx);
+    saveSettings({ ...loadSettings(), musicVolume: music, sfxVolume: sfx });
+    if (channel === 'sfx') audio.sfx('shard');
+    this.renderPause();
+  }
+
   private toggleLanguage(): void {
     this.lang = this.lang === 'es' ? 'en' : 'es';
     saveSettings({ ...loadSettings(), language: this.lang });
@@ -1021,6 +1072,14 @@ export class GameScene extends Phaser.Scene {
           state: audio.isMuted ? t(this.lang, 'pause.on') : t(this.lang, 'pause.off'),
         }),
         run: () => this.toggleMute(),
+      },
+      {
+        label: t(this.lang, 'pause.music', { n: Math.round(audio.musicVolume * 100) }),
+        run: () => this.changeVolume('music'),
+      },
+      {
+        label: t(this.lang, 'pause.sfx', { n: Math.round(audio.sfxVolume * 100) }),
+        run: () => this.changeVolume('sfx'),
       },
       {
         label: t(this.lang, 'pause.restart'),
@@ -1078,7 +1137,7 @@ export class GameScene extends Phaser.Scene {
 
     entries.forEach((entry, index) => {
       const text = this.add
-        .text(VIEW_W / 2, 226 + index * 44, '', {
+        .text(VIEW_W / 2, 212 + index * 33, '', {
           fontFamily: 'monospace',
           fontSize: '20px',
           color: '#d9d2c4',

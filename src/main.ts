@@ -13,6 +13,9 @@ import { TitleScene } from './scenes/TitleScene';
 import { WorldMapScene } from './scenes/WorldMapScene';
 import { wireTouchPad } from './ui/touch';
 
+const saved = loadSettings();
+audio.setVolumes(saved.musicVolume ?? 1, saved.sfxVolume ?? 1);
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',

@@ -132,15 +132,18 @@ export function profileSummary(id: string): ProfileSummary {
 }
 
 /** Logs a finished run of the active player on the local board. */
-export function recordRun(character: string, timeMs: number, shards: number): void {
+export function recordRun(character: string, timeMs: number, shards: number, rooms: number): void {
   const id = activeId();
-  if (id) addRun(store, { playerId: id, character, timeMs, shards });
+  if (id) addRun(store, { playerId: id, character, timeMs, shards, rooms });
 }
 
 export function leaderboard(): BoardRow[] {
   return board(
     store,
-    profiles().map(({ id, name }) => ({ id, name, bestMs: profileSummary(id).bestMs }))
+    profiles().map(({ id, name }) => {
+      const { bestMs, bestRooms } = profileSummary(id);
+      return { id, name, bestMs, bestRooms };
+    })
   );
 }
 
@@ -156,6 +159,9 @@ export function loadSettings(): Settings {
     mute: device.mute ?? DEFAULT_SETTINGS.mute,
     language: device.language ?? DEFAULT_SETTINGS.language,
     bestTimeMs: progress.bestTimeMs,
+    bestRooms: progress.bestRooms,
+    musicVolume: device.musicVolume ?? 1,
+    sfxVolume: device.sfxVolume ?? 1,
     bonusUnlocked: progress.bonusUnlocked,
     completedLevels: progress.completedLevels,
     unlockedLevels: progress.unlockedLevels,
@@ -164,11 +170,17 @@ export function loadSettings(): Settings {
 }
 
 export function saveSettings(settings: Settings): void {
-  write(SETTINGS_KEY, { mute: settings.mute, language: settings.language });
+  write(SETTINGS_KEY, {
+    mute: settings.mute,
+    language: settings.language,
+    musicVolume: settings.musicVolume,
+    sfxVolume: settings.sfxVolume,
+  });
   const id = activeId();
   if (!id) return;
   write(profileKey(id, 'progress'), {
     bestTimeMs: settings.bestTimeMs,
+    bestRooms: settings.bestRooms,
     bonusUnlocked: settings.bonusUnlocked,
     completedLevels: settings.completedLevels,
     unlockedLevels: settings.unlockedLevels,

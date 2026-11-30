@@ -4,7 +4,7 @@ Draft copy for the Game Off 2026 submission. The owner pastes it into the itch
 project and uploads `astral-jump-<version>.zip`; nothing here is published by an
 agent.
 
-**Version note:** this copy matches v0.5.2 (nine rooms). The paste-ready page —
+**Version note:** this copy matches v0.6.0 (twelve rooms). The paste-ready page —
 every itch form field, `description.html`, cover and screenshots — lives in
 `itch-release/` (see `itch-release/LEEME.md`). Do not upload the v0.4.0 zip: its
 asset paths were root-absolute and it loads blank on itch.
@@ -15,7 +15,7 @@ Astral Jump
 
 ## Tagline
 
-Your body cannot pass. Your shadow can.
+Your body cannot pass. Your astral self can.
 
 ## Short description (itch "short description" field)
 
@@ -28,17 +28,17 @@ Astral Jump is a pixel-art platformer about leaving your body, made for **Game
 Off 2026** (theme **SHIFT**).
 
 You are an oneironaut climbing a tower that stopped at midnight. Your body cannot
-cross its walls; your shadow can. Hold **Shift** to project: the world drops to a
+cross its walls; your astral self can. Hold **Shift** to project: the world drops to a
 crawl, the walls stop being walls, and the blue bar starts paying for every second.
 
 - **Two worlds, one body.** The material body walks and jumps; the projection is
   faster, sees time ×2.5 slower and **flies** while you hold jump.
 - **The threats swap sides.** Shades hurt the body and drift harmlessly past the
-  shadow; wisps ignore the body and burn the projection.
+  astral self; wisps ignore the body and burn the projection.
 - **Coming back has a rule.** The projection holds until your feet are on ground
   that exists in both worlds: not inside a wall, not in mid-air, not on a slab
   only the astral can touch.
-- **Nine rooms in three chapters**, side-scrolling corridors and an altar that
+- **Twelve rooms in three chapters**, side-scrolling corridors and an altar that
   saves the run; shards are memory fragments that give a little energy back.
 - **Three bodies:** **Iris** (balanced), **Nao** (fast and light, the bar drains
   faster) and **Vero** (slow and sturdy, cheaper projection).
@@ -61,7 +61,7 @@ Astral Jump es un plataformas pixel art sobre salir del propio cuerpo, hecho par
 **Game Off 2026** (tema **SHIFT**).
 
 Eres un onironauta que sube una torre que se detuvo a medianoche. Tu cuerpo no
-puede cruzar sus muros; tu sombra, sí. Mantén **Shift** para proyectarte: el mundo
+puede cruzar sus muros; tu cuerpo astral, sí. Mantén **Shift** para proyectarte: el mundo
 va a cámara lenta, las paredes dejan de ser paredes y la barra azul empieza a
 cobrar cada segundo.
 
@@ -72,7 +72,7 @@ cobrar cada segundo.
 - **Volver tiene su regla.** La proyección se mantiene hasta que los pies pisan
   suelo que existe en los dos mundos: ni dentro de un muro, ni en el aire, ni sobre
   una losa que solo el astral toca.
-- **Nueve salas en tres capítulos**, corredores de desplazamiento lateral y un
+- **Doce salas en tres capítulos**, corredores de desplazamiento lateral y un
   altar que guarda la partida; las esquirlas son recuerdos que devuelven energía.
 - **Tres cuerpos:** **Iris** (equilibrada), **Nao** (rápida y ligera, la barra se
   gasta antes) y **Vero** (lenta y resistente, proyección más barata).

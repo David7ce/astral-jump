@@ -8,7 +8,7 @@ import { formatTime } from '../core/time';
 import { VIEW_H, VIEW_W } from '../config';
 
 const ROWS = 10;
-const COLUMNS = [150, 200, 450, 610, 810] as const;
+const COLUMNS = [150, 200, 420, 520, 660, 810] as const;
 
 /** The board of times: every player of this browser, fastest first. */
 export class TimesScene extends Phaser.Scene {
@@ -40,11 +40,12 @@ export class TimesScene extends Phaser.Scene {
     if (rows.length === 0) {
       text(VIEW_W / 2, 260, t(lang, 'times.empty'), 16, '#98a6c4').setOrigin(0.5);
     } else {
-      const align = (column: number) => (column === 4 ? 1 : 0);
+      const align = (column: number) => (column === COLUMNS.length - 1 ? 1 : 0);
       const heads = [
         '#',
         t(lang, 'times.player'),
         t(lang, 'times.body'),
+        t(lang, 'times.rooms'),
         t(lang, 'times.shards'),
         t(lang, 'times.time'),
       ];
@@ -55,7 +56,7 @@ export class TimesScene extends Phaser.Scene {
         if (mine) this.add.rectangle(130, y - 5, 700, 28, 0x354363, 0.55).setOrigin(0);
         const body = CHARACTERS.find((character) => character.id === row.character)?.name ?? '-';
         const shards = row.shards === null ? '-' : `${row.shards}/${totalShards()}`;
-        const cells = [`${index + 1}`, row.name, body, shards, formatTime(row.timeMs)];
+        const cells = [`${index + 1}`, row.name, body, `${row.rooms}`, shards, formatTime(row.timeMs)];
         cells.forEach((cell, i) =>
           text(COLUMNS[i], y, cell, 15, mine ? '#ffffff' : '#c9d2e4').setOrigin(align(i), 0)
         );

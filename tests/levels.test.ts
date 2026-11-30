@@ -57,10 +57,10 @@ test('both worlds keep a floor: ground is solid in each, walls only in one', () 
   assert.ok(!MATERIAL_SOLID.has('astral') && ASTRAL_SOLID.has('astral'));
 });
 
-test('three main chapters, three levels each, and nine shards', () => {
+test('three main chapters, four levels each, and nine shards', () => {
   const main = CHAPTERS.filter((chapter) => !chapter.bonus);
   assert.equal(main.length, 3);
-  for (const chapter of main) assert.equal(chapter.levels.length, 3);
+  for (const chapter of main) assert.equal(chapter.levels.length, 4);
   assert.equal(totalShards(), 9);
 });
 

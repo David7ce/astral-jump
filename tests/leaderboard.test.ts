@@ -14,8 +14,8 @@ test('the fastest run comes first and carries the player name', () => {
   addRun(store, run('a', 9000));
   addRun(store, run('b', 5000, 'vero', 9));
   assert.deepEqual(board(store, [ana, beto]), [
-    { playerId: 'b', name: 'Beto', character: 'vero', timeMs: 5000, shards: 9 },
-    { playerId: 'a', name: 'Ana', character: 'iris', timeMs: 9000, shards: 0 },
+    { playerId: 'b', name: 'Beto', character: 'vero', timeMs: 5000, shards: 9, rooms: 9 },
+    { playerId: 'a', name: 'Ana', character: 'iris', timeMs: 9000, shards: 0, rooms: 9 },
   ]);
 });
 
@@ -42,7 +42,7 @@ test('each body keeps its own row', () => {
 
 test('a record from before the board shows without body or shards', () => {
   assert.deepEqual(board(memoryStore(), [{ ...ana, bestMs: 7000 }]), [
-    { playerId: 'a', name: 'Ana', character: null, timeMs: 7000, shards: null },
+    { playerId: 'a', name: 'Ana', character: null, timeMs: 7000, shards: null, rooms: 9 },
   ]);
 });
 

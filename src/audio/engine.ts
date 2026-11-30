@@ -29,6 +29,9 @@ export class AudioEngine {
   private reverb: ConvolverNode | null = null;
   private started = false;
   private muted = false;
+  musicVolume = 1;
+  sfxVolume = 1;
+  private playingSfx = false;
 
   get context(): AudioContext | null {
     return this.ctx;
@@ -103,6 +106,16 @@ export class AudioEngine {
     }
   }
 
+  setVolumes(music: number, sfx: number): void {
+    this.musicVolume = music;
+    this.sfxVolume = sfx;
+  }
+
+  /** Every sound goes through `tone` or `noise`; this is the fader of its side. */
+  private get fader(): number {
+    return this.playingSfx ? this.sfxVolume : this.musicVolume;
+  }
+
   /** Slow the air down: the music is heard from underwater while projected. */
   setAstral(active: boolean, seconds = 0.35): void {
     if (!this.ctx || !this.musicFilter) return;
@@ -151,7 +164,7 @@ export class AudioEngine {
       to = freq,
       type = 'sine',
       dur = 0.2,
-      gain = 0.16,
+      gain: level = 0.16,
       delay = 0,
       attack = 0.008,
       wet = 0,
@@ -159,6 +172,9 @@ export class AudioEngine {
       detune = 0,
       at,
     } = options;
+    const gain = level * this.fader;
+    // An exponential ramp cannot end at zero.
+    if (gain <= 0) return;
     const ctx = this.ctx;
     const start = at ?? ctx.currentTime + delay;
     const osc = ctx.createOscillator();
@@ -188,8 +204,10 @@ export class AudioEngine {
     osc.stop(start + dur + 0.03);
   }
 
-  noise(dur = 0.25, gain = 0.12, cutoff = 1400, delay = 0, at?: number): void {
+  noise(dur = 0.25, level = 0.12, cutoff = 1400, delay = 0, at?: number): void {
     if (!this.ctx || !this.musicFilter) return;
+    const gain = level * this.fader;
+    if (gain <= 0) return;
     const ctx = this.ctx;
     const start = at ?? ctx.currentTime + delay;
     const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
@@ -209,6 +227,12 @@ export class AudioEngine {
 
   sfx(name: SfxName): void {
     if (!this.ctx) return;
+    this.playingSfx = true;
+    this.playSfx(name);
+    this.playingSfx = false;
+  }
+
+  private playSfx(name: SfxName): void {
     switch (name) {
       case 'jump':
         this.tone({ freq: 300, to: 520, type: 'triangle', dur: 0.16, gain: 0.1 });

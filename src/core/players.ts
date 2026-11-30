@@ -5,6 +5,7 @@ import type { SaveData, Settings } from '../types';
 export interface ProfileSummary {
   /** Best finished run, in milliseconds; 0 when there is no record yet. */
   bestMs: number;
+  bestRooms: number | undefined;
   /** The attic is open for this player. */
   attic: boolean;
   /** 1-based chapter with a saved run; 0 when there is no save. */
@@ -31,6 +32,7 @@ export function summarise(
   const completed = new Set(progress.completedLevels ?? []);
   return {
     bestMs: progress.bestTimeMs ?? 0,
+    bestRooms: progress.bestRooms,
     attic: progress.bonusUnlocked === true,
     chapter: save ? save.chapterIndex + 1 : 0,
     hasSave: save !== null,

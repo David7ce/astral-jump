@@ -4,7 +4,7 @@ A pixel-art platformer about **astral projection**, made for
 [Game Off 2026](https://itch.io/jam/game-off-2026) (theme **SHIFT**).
 
 You are an oneironaut climbing a tower that stopped at midnight. Your body cannot
-cross its walls; your shadow can. Hold **Shift** to leave the body: the world
+cross its walls; your astral self can. Hold **Shift** to leave the body: the world
 slows to a crawl, the walls stop being walls, and a bar pays for every second.
 
 [Download the latest build](https://github.com/David7ce/astral-jump/releases/latest).
@@ -32,6 +32,7 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 | Ground, ledges (`#`, `=`) | solid | solid |
 | Walls (`W`) | solid | **pass through** |
 | Astral slabs (`~`) | you see a faint outline | solid, walk on them, drawn over the body |
+| Veils (`V`) | **walk through** | solid, floor to ceiling |
 | Spikes (`^`) | hurt | hurt |
 | Shades (`e`) | hurt on touch | float past them, harmless |
 | Wisps (`w`) | harmless | **hurt on touch** |
@@ -50,11 +51,11 @@ nudges you to the nearest free tile.
 
 ## Chapters
 
-1. **El umbral** — the wall, the first astral slab, and the broken gallery: walls in a row, a slab bridge and a ledge over spikes. *(1-1–1-3)*
-2. **Las ruedas** — spinning wheels, shades, and the corridor of hours: a mover and a wheel over pits, then a slab under a wisp. *(2-1–2-3)*
+1. **El umbral** — the wall, the first astral slab, and the broken gallery: walls in a row, a slab bridge and a ledge over spikes. *(1-1–1-4)*
+2. **Las ruedas** — spinning wheels, shades, and the corridor of hours: a mover and a wheel over pits, then a slab under a wisp. *(2-1–2-4)*
 3. **La torre astral** — vertical climbs, wisps, the allies who kept a lamp on,
    and the final passage: a wall to the sky, a stair over spikes, Lumen's
-   farewell and the astral door. *(3-1–3-3)*
+   farewell and the astral door. *(3-1–3-4)*
 4. **El ático** *(hidden)* — opens from the title after a run ends with all nine
    shards: one room, two voices, and what the tower kept upstairs. *(4-1)*
 
@@ -179,7 +180,7 @@ claude-opus-5.5.
 
 ## Status
 
-Playable prototype, end to end: title → character → nine rooms → three story
+Playable prototype, end to end: title → character → twelve rooms → three story
 cards → ending → credits. The mechanics were checked in a browser (movement, jump,
 flight, wall phasing, the bar burning out, death and respawn, shards, the mover
 carry, the wheels, dialogue, doors, pause and settings, the clock and the record,
