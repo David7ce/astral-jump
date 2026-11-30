@@ -1,4 +1,4 @@
-# Publicar Astral Jump 0.5.1 en itch.io
+# Publicar Astral Jump 0.5.2 en itch.io
 
 Todo lo necesario para rellenar la página `david7ce.itch.io/astral-jump`, en el
 mismo orden que el formulario de itch («Edit game»). Copia y pega cada valor.
@@ -7,9 +7,11 @@ mismo orden que el formulario de itch («Edit game»). Copia y pega cada valor.
 
 | Archivo | Para qué |
 |---|---|
-| `astral-jump-0.5.1.html` | **El juego entero en un solo archivo** (1,3 MB). Se sube tal cual a itch, se puede incrustar en un `<iframe>` o abrir con doble clic sin servidor. |
-| `astral-jump-0.5.1.zip` | El mismo build en zip, con `index.html` en la raíz y rutas relativas, probado servido desde una subcarpeta como hace itch. Usa uno de los dos. |
+| `astral-jump-0.5.2.html` | **El juego entero en un solo archivo** (1,3 MB). Se sube tal cual a itch, se puede incrustar en un `<iframe>` o abrir con doble clic sin servidor. |
+| `astral-jump-0.5.2.zip` | El mismo build en zip, con `index.html` en la raíz y rutas relativas, probado servido desde una subcarpeta como hace itch. Usa uno de los dos. |
 | `description.md` | Título, URL y descripción corta. |
+| `description.html` | Descripción larga, lista para pegar (inglés y resumen en español). |
+| `images/wall-crossing.gif` | El cruce del muro de la 1-1 en movimiento. |
 | `images/cover-630x500.png` | Portada (tamaño recomendado por itch). |
 | `images/cover-1260x1000.png` | La misma portada al doble, por si la quieres más nítida (itch acepta la misma proporción). |
 | `images/screenshot-0*.png` | 5 capturas a 1280×720, en inglés, sin repetir el nombre del juego ni el de un capítulo. |
@@ -26,7 +28,7 @@ Astral Jump
 
 **Short description or tagline**
 ```
-Leave your body to walk through walls, slow time and fly, while the blue bar pays for every second.
+Hold SHIFT. Leave your body. Walk through the wall.
 ```
 
 **Classification** — `Games`
@@ -39,7 +41,7 @@ Leave your body to walk through walls, slow time and fly, while the blue bar pay
 (Si no quieres el aviso de donación al descargar, `No payments`.)
 
 **Uploads**
-1. *Upload files* → `astral-jump-0.5.1.html` (recomendado: un solo archivo) o `astral-jump-0.5.1.zip`.
+1. *Upload files* → `astral-jump-0.5.2.html` (recomendado: un solo archivo) o `astral-jump-0.5.2.zip`.
 2. Marca **«This file will be played in the browser»**.
 3. Borra el *External file* antiguo (el enlace al zip `v0.1.0`): es una versión vieja y confunde.
 
@@ -52,7 +54,7 @@ Leave your body to walk through walls, slow time and fly, while the blue bar pay
 
 El juego arranca **en inglés** aunque el sistema esté en español; en el título, `L` cambia a español y la elección se recuerda por navegador.
 
-**Description** — el texto largo está en `docs/ITCH.md` (inglés y español); para algo breve basta la descripción corta de `description.md`.
+**Description** — pega `description.html` en la vista de código del editor (botón `<>`).
 
 **Genre** — `Platformer`
 
@@ -76,7 +78,7 @@ Code, the procedural pixel art (drawn in code, no image files), the synthesised 
 
 **Download & install instructions** — si además ofreces el `.html` como descarga para jugar sin conexión:
 ```
-Download astral-jump-0.5.1.html and open it in any modern browser (double click). No install, no internet needed. Each player name keeps its own save, record and attic in that browser.
+Download astral-jump-0.5.2.html and open it in any modern browser (double click). No install, no internet needed. Each player name keeps its own save, record and attic in that browser.
 ```
 
 **Community** — `Comments` (lo normal en un jam: los jugadores dejan su opinión ahí).
@@ -88,11 +90,12 @@ Download astral-jump-0.5.1.html and open it in any modern browser (double click)
 **Gameplay video or trailer** — opcional; no hay vídeo.
 
 **Screenshots** (en este orden)
-1. `screenshot-01-players.png` — «Who's playing?»: tres jugadores con su récord y su ático
-2. `screenshot-02-threshold.png` — el umbral al atardecer, ante el muro
-3. `screenshot-03-wheels.png` — medianoche de latón en las ruedas
-4. `screenshot-04-astral.png` — proyectado, flotando ante el muro de la 3-3
-5. `screenshot-05-attic.png` — la aurora del ático
+1. `wall-crossing.gif` — proyectarse y cruzar el muro de la 1-1
+2. `screenshot-01-players.png` — «Who's playing?»: una tarjeta por jugador
+3. `screenshot-02-threshold.png` — el umbral al atardecer, ante el muro
+4. `screenshot-03-wheels.png` — medianoche de latón en las ruedas
+5. `screenshot-04-astral.png` — proyectado, flotando ante el muro de la 3-3
+6. `screenshot-05-attic.png` — la aurora del ático
 
 ## Antes de publicar
 
@@ -100,6 +103,11 @@ Download astral-jump-0.5.1.html and open it in any modern browser (double click)
 2. Comprueba que el botón de pantalla completa funciona.
 3. Pásalo a `Public`.
 4. Envía la entrada al jam: <https://itch.io/jam/game-off-2026> → *Submit your project* (cierre **1 dic, 21:37 hora de Canarias**). El push a GitHub no inscribe.
+
+## Qué cambió en 0.5.2 respecto a 0.5.1
+
+- **Panel «¿Quién juega?»** con una tarjeta por jugador (retrato, capítulo, récord, salas, esquirlas y ático). El campo de nombre solo aparece al crear (`N`) o renombrar (`F2`).
+- Mantener pulsada la `X` ya no borra un jugador, y `Esc` responde «no».
 
 ## Qué cambió en 0.5.1 respecto a 0.5.0
 
