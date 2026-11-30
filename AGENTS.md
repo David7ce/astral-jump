@@ -10,6 +10,8 @@ own.
 - `npm run dev` — Vite on `http://localhost:5173`.
 - `npm test` — `tsx --test`; pins the ASCII maps (20 rows, floor under spawn and
   door), the ally markers and the shard count.
+- `node tools/playtest/smoke.mjs` — a minute and a half in a headless browser of its
+  own: every room, enemy and rule once. It touches no window of the owner's.
 - `npm run build` — `tsc --noEmit` then `vite build`; this is the gate, keep it green.
 - `npm run zip` — the build plus `astral-jump-<version>.zip` with `index.html` at
   the root, which is what itch.io wants.
@@ -23,6 +25,12 @@ own.
   [`src/content/level.ts`](src/content/level.ts) are the rule. If a mechanic
   changes collision, it goes in that table and in the README's table, and the
   level teaches it before it is needed.
+- **Chapters differ by rules, not by exceptions.** `src/content/rules.ts` says what
+  each one asks for. Chapter 3 ties the body to a thread: `tests/solver.ts` proves
+  its rooms can be finished, have no dead ends and need every lantern. A new room
+  there goes through the solver before it is played.
+- **Every enemy declares its planes** in `src/systems/bestiary.ts`; the scene never
+  asks what kind it is.
 - **Art is generated.** Every pixel comes from [`src/core/art.ts`](src/core/art.ts),
   drawn on a 16-unit grid at 2×. Do not add sprite sheets, fonts or audio files
   without checking the licence and writing it down here and in the README.

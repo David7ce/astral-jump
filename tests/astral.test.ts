@@ -5,6 +5,10 @@ import { ASTRAL, TILE } from '../src/config.ts';
 import { levels } from '../src/content/chapters.ts';
 import { parseLevel, type TileKind } from '../src/content/level.ts';
 import { pillSpots } from '../src/core/devjump.ts';
+import { CHARACTERS } from '../src/content/characters.ts';
+import { Emitter, type GameEvents } from '../src/core/events.ts';
+import { AstralSystem } from '../src/systems/astral.ts';
+import { Vitals } from '../src/systems/vitals.ts';
 import { Run } from '../src/core/run.ts';
 import { blinkTo, DoubleTap } from '../src/systems/blink.ts';
 import { leanFor } from '../src/systems/glide.ts';
@@ -12,6 +16,18 @@ import { leanFor } from '../src/systems/glide.ts';
 const at = (cells: Record<string, TileKind>) => (x: number, y: number) => cells[`${x},${y}`];
 const body = { x: 5 * TILE + 16, top: 15 * TILE + 4, bottom: 16 * TILE };
 const reach = ASTRAL.blinkTiles * TILE;
+
+test('after a blow the key has to be let go before projecting again', () => {
+  const astral = new AstralSystem(new Vitals(CHARACTERS[0].stats), new Emitter<GameEvents>());
+  astral.update(0.1, true, true);
+  assert.equal(astral.active, true);
+  astral.forceExit('hurt');
+  astral.update(0.1, true, true);
+  assert.equal(astral.active, false, 'still held');
+  astral.update(0.1, false, true);
+  astral.update(0.1, true, true);
+  assert.equal(astral.active, true, 'pressed again');
+});
 
 test('an astral jump crosses its whole reach in the open, both ways', () => {
   assert.equal(blinkTo(body, 1, 100, at({})), body.x + reach);

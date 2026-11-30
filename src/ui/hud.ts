@@ -35,6 +35,7 @@ export class Hud {
 
   /** Length of the bar, 1 being the widest one. */
   private capacity = 1;
+  private reserve: number = ASTRAL.reserve;
   private energyRatio = -1;
   private astral = false;
   private low = false;
@@ -193,7 +194,8 @@ export class Hud {
     this.drawEnergy();
   }
 
-  setCapacity(capacity: number): void {
+  setCapacity(capacity: number, reserve: number = ASTRAL.reserve): void {
+    this.reserve = reserve;
     this.capacity = Math.max(0.2, Math.min(1, capacity));
     this.drawEnergy();
   }
@@ -222,9 +224,9 @@ export class Hud {
     }
 
     // What waiting gives back: everything past this mark has to be found.
-    const mark = BAR_X + Math.round((width - 4) * ASTRAL.reserve);
+    const mark = BAR_X + Math.round((width - 4) * this.reserve);
     g.fillStyle(0xf2c46b, 1);
-    if (this.capacity === 1) g.fillRect(mark - 1, BAR_Y - 3, 2, BAR_H + 6);
+    if (this.reserve < 1) g.fillRect(mark - 1, BAR_Y - 3, 2, BAR_H + 6);
 
     this.energyLabel
       .setText(
@@ -269,7 +271,7 @@ export class Hud {
       .setText(text)
       .setColor(tone === 'bad' ? BAD : tone === 'good' ? CYAN : CREAM)
       .setAlpha(1);
-    this.toastTimer = 2.4;
+    this.toastTimer = Math.max(2.4, text.length * 0.06);
   }
 
   update(dt: number): void {

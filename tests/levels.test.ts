@@ -57,10 +57,10 @@ test('both worlds keep a floor: ground is solid in each, walls only in one', () 
   assert.ok(!MATERIAL_SOLID.has('astral') && ASTRAL_SOLID.has('astral'));
 });
 
-test('three main chapters, four levels each, and nine shards', () => {
+test('three main chapters, a thirteenth room to close the tower, and nine shards', () => {
   const main = CHAPTERS.filter((chapter) => !chapter.bonus);
   assert.equal(main.length, 3);
-  for (const chapter of main) assert.equal(chapter.levels.length, 4);
+  assert.deepEqual(main.map((chapter) => chapter.levels.length), [4, 4, 5]);
   assert.equal(totalShards(), 9);
 });
 
@@ -75,8 +75,8 @@ test('side scrolling rooms end at a door near their edge, with enemies', () => {
       `${level.id} door at ${parsed.door.tx} sits before the last columns`
     );
     assert.equal(level.map[16][parsed.width - 1], '#');
-    assert.ok(parsed.spawns.filter((spawn) => spawn.kind === 'walker').length >= 4, `${level.id} walkers`);
-    assert.ok(parsed.spawns.filter((spawn) => spawn.kind === 'wisp').length >= 3, `${level.id} wisps`);
+    assert.ok(parsed.spawns.filter((spawn) => ['walker', 'charger', 'stalker', 'turncoat'].includes(spawn.kind)).length >= 4, `${level.id} walkers`);
+    assert.ok(parsed.spawns.filter((spawn) => ['wisp', 'seeker'].includes(spawn.kind)).length >= 3, `${level.id} wisps`);
     assert.ok(parsed.spawns.some((spawn) => spawn.kind === 'potion'), `${level.id} has a potion`);
   });
 });

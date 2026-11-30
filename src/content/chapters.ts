@@ -6,10 +6,12 @@
  * Tiles: `.` empty · `#` ground · `W` wall (material only) · `=` ledge (both
  * worlds) · `~` astral slab (astral only) · `V` veil (stops the astral only) · `^` spikes · `P` spawn · `D` door ·
  * `S` save altar · `p`/`+` energy/health potion · `*` shard · `e` walker ·
- * `w` wisp · `n` ally.
+ * `w` wisp · `n` ally · `c` charger · `h` stalker · `k` seeker · `g` turncoat ·
+ * `L` lantern.
  */
 import type { ChapterDef, LevelDef, Localized } from '../types';
 import { parseLevel, parseTemplate } from './level';
+import { TOWER_LEVELS } from './tower';
 
 const map = parseTemplate;
 const name = (es: string, en: string): Localized => ({ es, en });
@@ -109,12 +111,12 @@ export const CHAPTERS: readonly ChapterDef[] = [
     story: {
       es: [
         'Las ruedas de latón miden el tiempo que la torre perdió.',
-        'Los que se quedaron aquí no ven tu cuerpo, pero sí tu luz.',
+        'Los que se quedaron aquí ven tu cuerpo cuando lo dejas vacío.',
         'Las pociones sostienen la proyección. Las esquirlas, la memoria.',
       ],
       en: [
         'The brass wheels measure the time the tower lost.',
-        'Those who stayed here cannot see your body, but they see your light.',
+        'Those who stayed here see your body when you leave it empty.',
         'Potions hold the projection up. Shards, your memory.',
       ],
     },
@@ -156,6 +158,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
           { type: 'spinner', tx: 15, ty: 13, radius: 2.6, pads: 4, period: 7 },
           { type: 'spinner', tx: 32, ty: 13, radius: 2.6, pads: 4, period: -8 },
           { type: 'mover', tx: 47, ty: 15, axis: 'x', distance: 4, period: 5, length: 2 },
+          { type: 'sign', tx: 5, text: name('E: luz. Duerme a lo que camina y cuesta energía', 'E: light. It puts walkers to sleep and costs energy') },
         ],
       },
       {
@@ -166,7 +169,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
           .
           .
           .
-          ................................................D..
+          .............................................c..D..
           ........................................===============
           ........................WW......w....*
           ........................WW........====
@@ -183,7 +186,9 @@ export const CHAPTERS: readonly ChapterDef[] = [
           ##############
           ##############
         `),
-        objects: [],
+        objects: [
+          { type: 'sign', tx: 37, text: name('El embestidor avisa antes de correr: salta', 'The charger warns before it runs: jump') },
+        ],
       },
     ],
   },
@@ -195,12 +200,12 @@ export const CHAPTERS: readonly ChapterDef[] = [
       es: [
         'En lo alto, la puerta astral espera a quien recuerde su nombre.',
         'No estás solo: otros proyectores dejaron faroles encendidos en la escalera.',
-        'Los faroles hablan, y el suyo también.',
+        'Aquí un hilo te ata al cuerpo: solo un farol puede llevarlo más lejos.',
       ],
       en: [
         'At the top, the astral door waits for whoever remembers its name.',
         'You are not alone: other projectors left lamps burning on the stair.',
-        'The lamps talk, and yours does too.',
+        'Here a thread ties you to your body: only a lantern can take it further.',
       ],
     },
     outro: {
@@ -208,119 +213,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
       en: ['The door opens inwards.', 'And the sun comes up.'],
     },
     theme: 'tower',
-    levels: [
-      {
-        id: '3-1',
-        name: name('Faroles en la escalera', 'Lamps on the stair'),
-        map: map(`
-          .
-          .
-          .
-          .
-          ...............................................+*.D..
-          ..............................................==========
-          .................................w.......n
-          ..................................+....=====
-          ..................................==WW
-          ....................................WW
-          ..............................====..WW
-          .
-          ..........*
-          ......................w
-          .
-          ..P...n............S..p
-          #########..........#######
-          #########..........#######
-          #########..........#######
-          #########..........#######
-        `),
-        objects: [
-          { type: 'spinner', tx: 13, ty: 13, radius: 2.6, pads: 4, period: 7 },
-          { type: 'mover', tx: 27, ty: 15, axis: 'y', distance: 4, period: 6, length: 3 },
-          {
-            type: 'ally',
-            tx: 6,
-            ty: 15,
-            name: 'Lumen',
-            gift: 30,
-            lines: {
-              es: [
-                'No cierres los ojos: proyéctate.',
-                'La barra azul es tu aliento. Si se vacía, vuelves al cuerpo de golpe.',
-              ],
-              en: [
-                'Do not close your eyes. Project.',
-                'The blue bar is your breath. If it empties, you come back to your body at once.',
-              ],
-            },
-          },
-          {
-            type: 'ally',
-            tx: 41,
-            ty: 6,
-            name: 'Oria',
-            gift: 45,
-            lines: {
-              es: [
-                'Te vi pasar por mi pared. Nadie lo había hecho en años.',
-                'La puerta del final no se abre con llaves. Se abre con lo que recuerdes.',
-              ],
-              en: [
-                'I saw you pass through my wall. Nobody had done that in years.',
-                'The last door does not open with keys. It opens with what you remember.',
-              ],
-            },
-          },
-        ],
-      },
-      {
-        id: '3-2',
-        name: name('La puerta', 'The door'),
-        map: map(`
-          .
-          .
-          .
-          .
-          .
-          .
-          .
-          .
-          .
-          .
-          .............................................*
-          .
-          .
-          ............*
-          .......................................w
-          ..P......S........p.e..............+..n.e..........D..
-          ###########~~~.~~########........########........######
-          ###########......########........########........######
-          ###########......########........########........######
-          ###########......########........########........######
-        `),
-        objects: [
-          { type: 'spinner', tx: 29, ty: 13, radius: 2.4, pads: 4, period: 6 },
-          { type: 'mover', tx: 42, ty: 15, axis: 'x', distance: 5, period: 4.5, length: 2 },
-          {
-            type: 'ally',
-            tx: 38,
-            ty: 15,
-            name: 'Sella',
-            gift: 40,
-            lines: {
-              es: [
-                'La puerta cuenta las esquirlas que llevas, no las que te faltan.',
-                'Cuando entres, no mires atrás: el cuerpo se queda, el astral sube.',
-              ],
-              en: [
-                'The door counts the shards you carry, not the ones you miss.',
-                'When you go in, do not look back: the body stays, the astral self rises.',
-              ],
-            },
-          },
-        ],
-      },
-    ],
+    levels: TOWER_LEVELS,
   },
   {
     id: 'attic',
@@ -365,7 +258,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
           ..................................................+D....
           ...........................................n...=========
           ..........................................====..........
-          ....................................w...................
+          ....................................k...................
           .................WW..................====...............
           .................WW.....................................
           .................WW.............====....................
@@ -426,8 +319,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
 /**
  * The third room of each main chapter is a wide side-scrolling passage. They are
  * appended after the original rooms so saved chapter/level indices and shard
- * coordinates stay valid. 1-3 and 2-3 end at the right edge; 3-3 ends at the
- * astral door, so the last thing the run asks for is one more wall.
+ * coordinates stay valid. Chapter 3 keeps all of its rooms in `tower.ts`.
  */
 CHAPTERS[0].levels.push({
   id: '1-3',
@@ -476,7 +368,7 @@ CHAPTERS[1].levels.push({
                 .......................WW...................w..V...............+.......w........
                 .......................WW......................V......w......=====..............
                 .......................WW......................V................................
-                ..P...S..p.............WW..e.............p...e.V..............^^^...e.....eD....
+                ..P...S..p.............WW..e.............p...h.V..............^^^...c.....eD....
                 ###########..........########..........############~~~~~~~######################
                 ###########..........########..........############.......######################
                 ###########..........########..........############.......######################
@@ -485,53 +377,7 @@ CHAPTERS[1].levels.push({
   objects: [
     { type: 'mover', tx: 11, ty: 14, axis: 'x', distance: 6, period: 6, length: 3 },
     { type: 'spinner', tx: 34, ty: 13, radius: 2.6, pads: 4, period: 7 },
-  ],
-});
-
-CHAPTERS[2].levels.push({
-  id: '3-3',
-  name: name('El último tránsito', 'The final passage'),
-  map: map(`
-                ........................................V.......................................
-                ........................................V.......................................
-                ........................................V.......................................
-                ..............WW........................V.......................................
-                ..............WW........................V.......................w...............
-                ..............WW........................V.......................................
-                ..............WW........................V.......................................
-                ..............WW........................V....................====...............
-                ..............WW........................V................w......................
-                ..............WW...............w........V.................................WW....
-                ..............WW........................V..............====...............WW....
-                ..............WW........................V.................................WW....
-                ..............WW......w......~~~~~......V.................................WW....
-                ..............WW........................V.........====....................WW....
-                ..............WW........................V.................................WW....
-                ..P...S...p...WW...e..................+pVe..e..e..^^^^^^^^^^^^^^^^^..n....WWD...
-                #########################............###########################################
-                #########################............###########################################
-                #########################............###########################################
-                #########################............###########################################
-  `),
-  objects: [
-    { type: 'mover', tx: 26, ty: 14, axis: 'x', distance: 7, period: 5, length: 2 },
-    {
-      type: 'ally',
-      tx: 69,
-      ty: 15,
-      name: 'Lumen',
-      gift: 50,
-      lines: {
-        es: [
-          'Has llegado más lejos que mi farol.',
-          'Detrás de este muro hay una sala más. Es donde yo me quedé.',
-        ],
-        en: [
-          'You got further than my lamp ever did.',
-          'Behind this wall there is one more room. It is where I stayed.',
-        ],
-      },
-    },
+    { type: 'sign', tx: 38, text: name('El acechador camina hacia tu cuerpo cuando lo dejas solo', 'The stalker walks to your body when you leave it alone') },
   ],
 });
 
@@ -587,56 +433,16 @@ CHAPTERS[1].levels.push({
     ...................V.............WW...V.............V...........WW......V.......
     ...................V.............WW...V.............V...........WW......V.......
     ...................V.............WW...V.............V...........WW......V.......
-    ..P...S............V..........p..WW...V..e.+........V........p..WW.e.^^.V...D...
+    ..P...S............V..........p.hWW...V..c.+........V........p..WW.e.^^.V...D...
     ##########.........V........#################.......V......#####################
     ##########.........V........#################.......V......#####################
     ##########.........V........#################.......V......#####################
     ##########.........V........#################.......V......#####################
   `),
   objects: [
+    { type: 'sign', tx: 28, text: name('Duérmelo con la luz antes de dejar tu cuerpo', 'Put it to sleep with the light before you leave your body') },
     { type: 'mover', tx: 10, ty: 16, axis: 'x', distance: 15, period: 6.5, length: 3 },
     { type: 'mover', tx: 45, ty: 16, axis: 'x', distance: 11, period: 5, length: 3 },
-  ],
-});
-
-CHAPTERS[2].levels.push({
-  id: '3-4',
-  name: name('Lo que queda', 'What remains'),
-  map: map(`
-    ..........WW....V...........V.....V.........WW..V.................V......WW.....
-    ..........WW....V...........V.....V.........WW..V.................V......WW.....
-    ..........WW....V...........V.....V.........WW..V.................V......WW.....
-    ..........WW....V...........V.....V.........WW..V.................V......WW.....
-    ..........WW....V...........V.....V.........WW..V.................V......WW.....
-    ..........WW....V...........V.....V.........WW..V.................V......WW.....
-    ..........WW....V...........V.....V.........WW..V.................V......WW.....
-    ..........WW....V...........V.....V.........WW..V.................V......WW.....
-    ..........WW....V...........V.....V.........WW..V.......w.........V......WW.....
-    ..........WW....V...........V.....V.........WW..V.................V....w.WW.....
-    ..........WW....V......w....V.....V.........WW..V.................V......WW.....
-    ..........WW....V...........V.....V.........WW..V.................V......WW.....
-    ..........WW....V...........V.....V.........WW..V.................V......WW.....
-    ..........WW....V...........V.....V.........WW..V.................V......WW.....
-    ..........WW....V...........V.....V.........WW..V.................V......WW.....
-    ..P...S...WW....V...........V.....V.....ep.+WW..Vp.^^^^^^^^^^^..e.V..n...WW..D..
-    ####################~~~~~~####....V...##########################################
-    ####################......####....V...##########################################
-    ####################......####....V...##########################################
-    ####################......####....V...##########################################
-  `),
-  objects: [
-    { type: 'mover', tx: 30, ty: 16, axis: 'x', distance: 5, period: 5, length: 3 },
-    {
-      type: 'ally',
-      tx: 69,
-      ty: 15,
-      name: 'Lumen',
-      gift: 50,
-      lines: {
-        es: ['Aquí se me apagó el farol. A ti no.', 'Este sí es el último muro. Crúzalo y no vuelvas la vista.'],
-        en: ['This is where my lamp went out. Yours did not.', 'This one is the last wall. Cross it and do not look back.'],
-      },
-    },
   ],
 });
 

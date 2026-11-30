@@ -79,7 +79,53 @@ export interface AllySpec {
   gift?: number;
 }
 
-export type LevelObject = MoverSpec | SpinnerSpec | AllySpec;
+/** Goes up and down; what it crosses of the thread, it cuts. Rows in tiles, period in seconds. */
+export interface CutterSpec {
+  type: 'cutter';
+  tx: number;
+  from: number;
+  to: number;
+  period: number;
+}
+
+/** The weight of the body on the plate opens the gate. */
+export interface PlateSpec {
+  type: 'plate';
+  tx: number;
+  ty: number;
+  gate: string;
+}
+
+export interface GateSpec {
+  type: 'gate';
+  tx: number;
+  id: string;
+}
+
+/** While the body waits inside the stretch, an echo repeats the astral `delay` seconds later. */
+export interface EchoSpec {
+  type: 'echo';
+  from: number;
+  to: number;
+  delay: number;
+}
+
+/** Said once, when the player reaches the column. */
+export interface SignSpec {
+  type: 'sign';
+  tx: number;
+  text: Localized;
+}
+
+export type LevelObject =
+  | MoverSpec
+  | SpinnerSpec
+  | AllySpec
+  | CutterSpec
+  | PlateSpec
+  | GateSpec
+  | EchoSpec
+  | SignSpec;
 
 export interface LevelDef {
   id: string;
@@ -123,6 +169,8 @@ export interface SaveData {
   savedAt: number;
   /** Play time so far, in milliseconds. Optional so 0.1 saves still load. */
   timeMs?: number;
+  /** The harder run, opened by finishing the tower. */
+  midnight?: boolean;
   /** Rooms of the tower when the run began; none before 0.6. */
   rooms?: number;
 }
@@ -139,6 +187,9 @@ export interface Settings {
   sfxVolume?: number;
   /** True once the run ended with all nine shards: the attic opens on the title. */
   bonusUnlocked?: boolean;
+  /** Midnight is open, and its fastest run: apart from the board of times. */
+  midnightUnlocked?: boolean;
+  midnightBestMs?: number;
   /** Permanent map progress, independent from the active run. */
   completedLevels?: string[];
   unlockedLevels?: string[];

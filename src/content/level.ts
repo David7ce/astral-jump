@@ -6,6 +6,8 @@
  * pins every shipped level to the same 56×20 grid, which is what catches a row
  * that grew by a character.
  */
+import { TILE } from '../config';
+import type { FoeKind } from '../systems/bestiary';
 import type { LevelDef } from '../types';
 
 export type TileKind = 'ground' | 'wall' | 'platform' | 'astral' | 'veil' | 'hazard';
@@ -16,7 +18,7 @@ export interface ParsedTile {
   ty: number;
 }
 
-export type SpawnKind = 'potion' | 'health' | 'shard' | 'walker' | 'wisp' | 'altar' | 'door' | 'ally';
+export type SpawnKind = 'potion' | 'health' | 'shard' | FoeKind | 'lantern' | 'altar' | 'door' | 'ally';
 
 export interface SpawnPoint {
   kind: SpawnKind;
@@ -34,6 +36,8 @@ export interface ParsedLevel {
   player: { tx: number; ty: number };
   door: { tx: number; ty: number };
   altar: { tx: number; ty: number } | null;
+  /** Columns closed by a gate. */
+  gates: number[];
 }
 
 /**
@@ -62,12 +66,27 @@ export function parseTemplate(template: string): string[] {
   return rows.map((row) => row.padEnd(width, '.'));
 }
 
+/** Can a body stand there? A checkpoint saved on an older map may hang over a pit. */
+export function standable(level: ParsedLevel, x: number, y: number): boolean {
+  const at = new Map(level.tiles.map((tile) => [`${tile.tx},${tile.ty}`, tile.kind]));
+  const tx = Math.floor(x / TILE);
+  const ty = Math.floor((y - 1) / TILE);
+  const floor = at.get(`${tx},${ty + 1}`);
+  const here = at.get(`${tx},${ty}`);
+  return (floor === 'ground' || floor === 'platform') && here !== 'wall' && here !== 'ground' && here !== 'hazard';
+}
+
 const SPAWN_CHARS: Record<string, SpawnKind> = {
   p: 'potion',
   '+': 'health',
   '*': 'shard',
   e: 'walker',
   w: 'wisp',
+  c: 'charger',
+  h: 'stalker',
+  k: 'seeker',
+  g: 'turncoat',
+  L: 'lantern',
   n: 'ally',
   S: 'altar',
   D: 'door',
@@ -115,5 +134,6 @@ export function parseLevel(level: LevelDef): ParsedLevel {
   if (!player) throw new Error(`level ${level.id} has no player spawn (P)`);
   if (!door) throw new Error(`level ${level.id} has no door (D)`);
 
-  return { width, height: level.map.length, tiles, spawns, player, door, altar };
+  const gates = level.objects.flatMap((object) => (object.type === 'gate' ? [object.tx] : []));
+  return { width, height: level.map.length, tiles, spawns, player, door, altar, gates };
 }

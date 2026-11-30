@@ -1,12 +1,13 @@
 /**
  * One reader for every pad. Browsers expose gamepads only through polling, so
  * `update()` is called once per frame and the edge detection lives here, next to
- * the button map. Standard layout: A/✕ jump, B/○ astral, Start pause, D-pad or
+ * the button map. Standard layout: A/✕ jump, B/○ astral, X/□ light, Start pause, D-pad or
  * left stick to move and navigate.
  */
 export interface PadButtons {
   jump: boolean;
   astral: boolean;
+  light: boolean;
   pause: boolean;
   back: boolean;
   up: boolean;
@@ -19,6 +20,7 @@ function empty(): PadButtons {
   return {
     jump: false,
     astral: false,
+    light: false,
     pause: false,
     back: false,
     up: false,
@@ -72,6 +74,7 @@ export class GamepadReader {
       next.down = axisY >= thresholdY || button(13);
       next.jump = button(0);
       next.astral = button(1) || button(4) || button(5) || button(6) || button(7);
+      next.light = button(2) || button(3);
       next.pause = button(9);
       next.back = button(1) || button(8);
     }

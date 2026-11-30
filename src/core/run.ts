@@ -3,6 +3,7 @@
  * Scenes read and mutate this; it is the only progress that gets persisted.
  */
 import { CHAPTERS, ENDING, shardIds } from '../content/chapters';
+import { MIDNIGHT_HP, rulesFor, type ChapterRules } from '../content/rules';
 import { towerRooms } from './players';
 import { FIRST_ROOMS } from './leaderboard';
 import { characterById } from '../content/characters';
@@ -30,9 +31,8 @@ export class Run {
   timeMs = 0;
   /** Map replays must not replace or erase the active saved run. */
   replay = false;
-  /** Prototype only: length of the bar and what already made it grow. */
-  labBar?: number;
-  readonly labGot = new Set<string>();
+  /** One heart, the body always in danger and a harder bestiary. */
+  midnight = false;
   /** Rooms of the tower this run is climbing: records only compare like with like. */
   rooms = towerRooms().length;
 
@@ -46,7 +46,8 @@ export class Run {
   private restore(save: SaveData): void {
     this.chapterIndex = Math.min(save.chapterIndex, CHAPTERS.length - 1);
     this.levelIndex = Math.min(save.levelIndex, this.chapter.levels.length - 1);
-    this.hp = Math.max(1, Math.min(save.hp, this.character.stats.maxHp));
+    this.midnight = save.midnight === true;
+    this.hp = Math.max(1, Math.min(save.hp, this.maxHp));
     this.energy = Math.max(0, Math.min(save.energy, this.character.stats.maxEnergy));
     this.shards = new Set(save.shards);
     this.seen = new Set(save.seenStory);
@@ -82,6 +83,14 @@ export class Run {
       return 'chapter';
     }
     return 'end';
+  }
+
+  get maxHp(): number {
+    return this.midnight ? MIDNIGHT_HP : this.character.stats.maxHp;
+  }
+
+  get rules(): ChapterRules {
+    return rulesFor(this.chapterIndex, this.midnight);
   }
 
   /** Replays and the attic are outside the run: they never touch its save. */
@@ -132,6 +141,7 @@ export class Run {
       savedAt: now,
       timeMs: Math.round(this.timeMs),
       rooms: this.rooms,
+      ...(this.midnight ? { midnight: true } : {}),
     };
   }
 }

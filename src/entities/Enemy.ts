@@ -1,73 +1,210 @@
 import Phaser from 'phaser';
-import { TILE } from '../config';
+import { ASTRAL, DEPTH, PLAYER, TILE } from '../config';
+import type { ParsedLevel, SpawnPoint } from '../content/level';
+import { charge, FOE, midnightKind, PLANES, seek, stretch, type Charge, type FoeKind } from '../systems/bestiary';
+import type { Point } from '../systems/thread';
 
-/**
- * A shade that patrols a ledge, and a wisp that only exists for the projection.
- * Neither can be fought: the game is about going around them.
- */
-export class Walker {
-  readonly sprite: Phaser.Physics.Arcade.Sprite;
-  private direction = 1;
-  private readonly speed = 78;
+/** What the enemies can know about the room, once per frame. Points are feet. */
+export interface FoeSight {
+  dt: number;
+  astral: boolean;
+  player: Point;
+  /** The body left behind, while it can be hit. */
+  body: Point | null;
+  veilAt: (x: number, y: number) => boolean;
+}
 
-  constructor(scene: Phaser.Scene, x: number, y: number, direction = 1) {
-    this.sprite = scene.physics.add.sprite(x, y, 'walker').setOrigin(0.5, 1);
-    const body = this.sprite.body as Phaser.Physics.Arcade.Body;
-    body.setSize(18, 18);
-    body.setOffset(3, 6);
-    this.direction = direction;
-    this.sprite.setFlipX(direction < 0);
+interface Foe {
+  readonly kind: FoeKind;
+  readonly x: number;
+  step(sight: FoeSight): void;
+  /** Does it touch a body with its feet there, in the material plane? */
+  hitsBody(at: Point): boolean;
+  hitsAstral(at: Point): boolean;
+  /** Sleeps if it stands on the ground; says whether it did. */
+  sleep(seconds: number): boolean;
+  readonly y: number;
+}
+
+const heart = (at: Point): Point => ({ x: at.x, y: at.y - 22 });
+
+/** Everything that walks: shade, charger, stalker, and the turncoat on its feet. */
+class GroundFoe implements Foe {
+  readonly kind: FoeKind;
+  private readonly view: Phaser.GameObjects.Image;
+  private readonly from: number;
+  private readonly to: number;
+  private readonly floor: number;
+  private readonly half: number;
+  private readonly height: number;
+  private dir: 1 | -1;
+  private asleep = 0;
+  private mode: Charge;
+  /** Turncoat: seconds since the player projected, and whether it has risen. */
+  private rising = 0;
+  private flying = false;
+  private seat: Point = { x: 0, y: 0 };
+
+  constructor(scene: Phaser.Scene, kind: FoeKind, spawn: SpawnPoint, level: ParsedLevel) {
+    this.kind = kind;
+    const range = stretch(level, spawn.tx, spawn.ty, kind === 'walker' ? 14 : 7);
+    this.from = range.from * TILE + TILE / 2;
+    this.to = range.to * TILE + TILE / 2;
+    this.floor = (spawn.ty + 1) * TILE;
+    this.dir = spawn.tx % 2 === 0 ? 1 : -1;
+    this.mode = { mode: 'patrol', left: 0, dir: this.dir };
+    this.view = scene.add
+      .image(spawn.tx * TILE + TILE / 2, this.floor, kind)
+      .setOrigin(0.5, 1)
+      .setDepth(DEPTH.actors);
+    this.half = kind === 'walker' ? 9 : 12;
+    this.height = this.view.height - 6;
   }
 
   get x(): number {
-    return this.sprite.x;
+    return this.view.x;
   }
 
   get y(): number {
-    return this.sprite.y;
+    return this.view.y;
   }
 
-  update(solidAt: (x: number, y: number) => boolean): void {
-    const body = this.sprite.body as Phaser.Physics.Arcade.Body;
-    if (body.blocked.left) this.direction = 1;
-    if (body.blocked.right) this.direction = -1;
-
-    // No floor ahead? Turn before walking off the ledge.
-    const aheadX = this.sprite.x + this.direction * 16;
-    const probeY = this.sprite.y + 6;
-    if (!solidAt(aheadX, probeY)) this.direction *= -1;
-
-    this.sprite.setVelocityX(this.speed * this.direction);
-    this.sprite.setFlipX(this.direction < 0);
+  step(sight: FoeSight): void {
+    // The material world is slow while projected; what hunts the body is not.
+    const slow = sight.astral ? sight.dt / ASTRAL.worldTimeScale : sight.dt;
+    this.asleep = Math.max(0, this.asleep - sight.dt);
+    if (this.asleep === 0 || this.flying) {
+      if (this.kind === 'walker') this.patrol(FOE_WALK, slow);
+      else if (this.kind === 'charger') this.charger(sight, slow);
+      else if (this.kind === 'stalker') this.stalker(sight);
+      else this.turncoat(sight, slow);
+    }
+    const faded = sight.astral && sight.body === null && !this.flying;
+    this.view.setAlpha(this.asleep > 0 ? 0.35 : faded ? 0.32 : 1);
   }
 
-  setAstral(on: boolean): void {
-    this.sprite.setAlpha(on ? 0.32 : 1);
-    this.sprite.setTint(on ? 0x6fa8ff : 0xffffff);
+  private patrol(speed: number, dt: number): void {
+    this.advance(this.dir * speed * dt);
+    if (this.view.x >= this.to) this.dir = -1;
+    else if (this.view.x <= this.from) this.dir = 1;
   }
 
-  get bounds(): Phaser.Geom.Rectangle {
-    const body = this.sprite.body as Phaser.Physics.Arcade.Body;
-    return new Phaser.Geom.Rectangle(body.x, body.y, body.width, body.height);
+  /** Moves inside its stretch; false when it ran into the end of it. */
+  private advance(dx: number): boolean {
+    const x = Phaser.Math.Clamp(this.view.x + dx, this.from, this.to);
+    const free = x === this.view.x + dx;
+    this.view.x = x;
+    if (dx !== 0) this.view.setFlipX(dx < 0);
+    return free;
+  }
+
+  private charger(sight: FoeSight, dt: number): void {
+    const prey = sight.astral ? sight.body : sight.player;
+    const level = prey !== null && prey.y > this.floor - TILE * 2 && prey.y < this.floor + TILE / 2;
+    this.mode = charge(this.mode, this.view.x, level ? prey.x : null, dt);
+    this.view.setTint(this.mode.mode === 'warn' ? 0xffd0a0 : 0xffffff);
+    if (this.mode.mode === 'warn') {
+      this.view.setFlipX(this.mode.dir < 0).setAngle(Math.sin(this.mode.left * 60) * 5);
+      return;
+    }
+    this.view.setAngle(0);
+    if (this.mode.mode === 'run') {
+      if (!this.advance(this.mode.dir * FOE.charger.run * dt)) {
+        this.mode = { mode: 'rest', left: FOE.charger.rest, dir: this.mode.dir };
+      }
+    } else if (this.mode.mode === 'patrol') this.patrol(FOE.charger.patrol, dt);
+  }
+
+  /** It only moves when the body is left alone, and the slow world does not slow it. */
+  private stalker(sight: FoeSight): void {
+    const target = sight.body ?? sight.player;
+    if (sight.body) {
+      const far = sight.body.x - this.view.x;
+      this.advance(Math.sign(far) * Math.min(Math.abs(far), FOE.stalker.speed * sight.dt));
+    }
+    this.view.setFlipX(target.x < this.view.x).setTint(sight.body ? 0xffb0b0 : 0xffffff);
+  }
+
+  /** It rises when it sees the astral, and comes down where it took off. */
+  private turncoat(sight: FoeSight, dt: number): void {
+    this.rising = sight.astral ? this.rising + sight.dt : 0;
+    const prey = sight.astral && this.asleep === 0 ? sight.player : null;
+    if (!this.flying) {
+      const far = prey ? Phaser.Math.Distance.Between(this.view.x, this.floor, prey.x, prey.y) : Infinity;
+      if (far > FOE.seeker.sight) this.patrol(FOE.turncoat.walk, dt);
+      else if (this.rising >= FOE.turncoat.rise) {
+        this.seat = { x: this.view.x, y: this.floor - this.view.height / 2 };
+        this.setFlying(true);
+      }
+      return;
+    }
+    this.fly(sight, this.seat, prey, FOE.turncoat.fly, FOE.turncoat.back);
+    const home = Math.abs(this.view.y - this.seat.y) < 1 && Math.abs(this.view.x - this.seat.x) < 1;
+    const gone = prey === null || Phaser.Math.Distance.BetweenPoints(this.seat, heart(prey)) > FOE.seeker.sight;
+    if (home && gone) this.setFlying(false);
+  }
+
+  private fly(sight: FoeSight, seat: Point, prey: Point | null, speed: number, back: number): void {
+    const next = seek(this.view, seat, prey ? heart(prey) : null, sight.dt, speed, back);
+    if (sight.astral && sight.veilAt(next.x, next.y)) return;
+    this.view.setPosition(next.x, next.y);
+  }
+
+  private setFlying(on: boolean): void {
+    if (on === this.flying) return;
+    this.flying = on;
+    this.view
+      .setTexture(on ? 'seeker' : 'turncoat')
+      .setOrigin(0.5, on ? 0.5 : 1)
+      .setTint(on ? 0xff9ad8 : 0xffffff);
+    this.view.setY(on ? this.seat.y : this.floor);
+  }
+
+  hitsBody(at: Point): boolean {
+    if (this.asleep > 0 || this.flying) return false;
+    return (
+      Math.abs(at.x - this.view.x) < this.half + PLAYER.width / 2 - 4 &&
+      at.y > this.floor - this.height + 4 &&
+      at.y - PLAYER.height < this.floor
+    );
+  }
+
+  hitsAstral(at: Point): boolean {
+    if (!this.flying) return false;
+    const { x, y } = heart(at);
+    return Phaser.Math.Distance.Between(this.view.x, this.view.y, x, y) < 24;
+  }
+
+  sleep(seconds: number): boolean {
+    this.asleep = Math.max(this.asleep, seconds);
+    this.mode = { mode: 'patrol', left: 0, dir: this.mode.dir };
+    this.view.setAngle(0);
+    return !this.flying;
   }
 }
 
-export class Wisp {
-  readonly sprite: Phaser.GameObjects.Image;
-  private readonly home: { x: number; y: number };
-  private t = 0;
-  private readonly phase: number;
+const FOE_WALK = 78;
 
-  constructor(scene: Phaser.Scene, x: number, y: number) {
-    this.home = { x, y };
-    this.phase = (x / TILE) * 0.7;
-    this.sprite = scene.add
-      .image(x, y, 'wisp')
+/** What only exists for the astral: the wisp drifts, the seeker comes for you. */
+class AirFoe implements Foe {
+  readonly kind: FoeKind;
+  private readonly view: Phaser.GameObjects.Image;
+  private readonly home: Point;
+  private readonly phase: number;
+  private t = 0;
+  private spent = 0;
+
+  constructor(scene: Phaser.Scene, kind: FoeKind, spawn: SpawnPoint) {
+    this.kind = kind;
+    this.home = { x: spawn.tx * TILE + TILE / 2, y: spawn.ty * TILE };
+    this.phase = spawn.tx * 0.7;
+    this.view = scene.add
+      .image(this.home.x, this.home.y, kind)
       .setScale(1.6)
       .setBlendMode(Phaser.BlendModes.SCREEN)
-      .setAlpha(0.25);
+      .setDepth(DEPTH.actors);
     scene.tweens.add({
-      targets: this.sprite,
+      targets: this.view,
       scale: { from: 1.4, to: 1.8 },
       duration: 1200,
       yoyo: true,
@@ -76,19 +213,83 @@ export class Wisp {
     });
   }
 
-  update(dt: number, astral: boolean): void {
-    this.t += dt;
-    this.sprite.x = this.home.x + Math.sin(this.t * 1.3 + this.phase) * TILE * 0.9;
-    this.sprite.y = this.home.y + Math.cos(this.t * 0.9 + this.phase) * TILE * 0.6;
-    this.sprite.setAlpha(astral ? 1 : 0.25);
-    this.sprite.setTint(astral ? 0xd8fbff : 0x88b8e8);
+  get x(): number {
+    return this.view.x;
   }
 
-  touches(x: number, y: number, radius = 26): boolean {
-    return Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, x, y) < radius;
+  get y(): number {
+    return this.view.y;
   }
 
-  destroy(): void {
-    this.sprite.destroy();
+  step(sight: FoeSight): void {
+    this.t += sight.dt;
+    this.spent = Math.max(0, this.spent - sight.dt);
+    this.view.setAlpha(this.spent > 0 ? 0.4 : sight.astral ? 1 : 0.25);
+    if (this.kind === 'wisp') {
+      this.view.x = this.home.x + Math.sin(this.t * 1.3 + this.phase) * TILE * 0.9;
+      this.view.y = this.home.y + Math.cos(this.t * 0.9 + this.phase) * TILE * 0.6;
+      this.view.setTint(sight.astral ? 0xd8fbff : 0x88b8e8);
+      return;
+    }
+    const prey = sight.astral && this.spent === 0 ? heart(sight.player) : null;
+    const next = seek(this.view, this.home, prey, sight.dt, FOE.seeker.speed, FOE.seeker.back);
+    // A veil stops whatever is astral, them included.
+    if (sight.astral && sight.veilAt(next.x, next.y)) return;
+    this.view.setPosition(next.x, next.y);
+  }
+
+  hitsBody(): boolean {
+    return false;
+  }
+
+  hitsAstral(at: Point): boolean {
+    const { x, y } = heart(at);
+    return this.spent === 0 && Phaser.Math.Distance.Between(this.view.x, this.view.y, x, y) < 26;
+  }
+
+  sleep(seconds: number): boolean {
+    this.spent = seconds;
+    return false;
+  }
+}
+
+/** Every enemy of the room, in both planes. The scene only asks who hit what. */
+export class Foes {
+  private readonly all: Foe[];
+
+  constructor(scene: Phaser.Scene, level: ParsedLevel, spawns: Array<SpawnPoint & { kind: FoeKind }>, midnight: boolean) {
+    this.all = spawns.map((spawn) => {
+      const kind = midnight ? midnightKind(spawn.kind) : spawn.kind;
+      return PLANES[kind].includes('material')
+        ? new GroundFoe(scene, kind, spawn, level)
+        : new AirFoe(scene, kind, spawn);
+    });
+  }
+
+  /**
+   * Moves them all. `hurt` says whether the hit counted; whoever lands one is
+   * spent for a moment, so nobody is hit twice before they can step away.
+   */
+  step(sight: FoeSight, hurt: (fromX: number) => boolean): void {
+    for (const foe of this.all) foe.step(sight);
+    for (const foe of this.all) {
+      const body = sight.astral ? sight.body : sight.player;
+      const hit = (body !== null && foe.hitsBody(body)) || (sight.astral && foe.hitsAstral(sight.player));
+      if (!hit) continue;
+      if (hurt(foe.x)) foe.sleep(FOE.spent);
+      return;
+    }
+  }
+
+  /** The light of the body: puts to sleep whoever walks in front of it. */
+  dazzle(from: Point, dir: 1 | -1): number {
+    const reach = FOE.light.tiles * TILE;
+    let slept = 0;
+    for (const foe of this.all) {
+      const far = (foe.x - from.x) * dir;
+      if (far < -12 || far > reach || Math.abs(foe.y - from.y) > 40) continue;
+      if (PLANES[foe.kind].includes('material') && foe.sleep(FOE.asleep)) slept += 1;
+    }
+    return slept;
   }
 }

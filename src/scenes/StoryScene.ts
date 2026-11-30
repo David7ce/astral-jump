@@ -191,9 +191,16 @@ export class StoryScene extends Phaser.Scene {
     if (this.kind === 'ending') {
       if (run.persists) eraseSave();
       const settings = loadSettings();
+      const midnight = run.persists && settings.midnightUnlocked !== true;
       const unlocked = this.run.shards.size >= totalShards() && !settings.bonusUnlocked;
-      if (unlocked) saveSettings({ ...settings, bonusUnlocked: true });
-      this.scene.start('credits', { run, unlocked });
+      if (unlocked || midnight) {
+        saveSettings({
+          ...settings,
+          bonusUnlocked: unlocked || settings.bonusUnlocked,
+          midnightUnlocked: midnight || settings.midnightUnlocked,
+        });
+      }
+      this.scene.start('credits', { run, unlocked, midnight });
       return;
     }
 

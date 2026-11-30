@@ -26,7 +26,7 @@ const CARD_STEP = CARD_W + 12;
 const CARDS_X = 644;
 const MENU_X = 48;
 const MENU_Y = 196;
-const MENU_STEP = 36;
+const MENU_STEP = 33;
 
 export class TitleScene extends Phaser.Scene {
   private lang: Lang = 'es';
@@ -35,6 +35,7 @@ export class TitleScene extends Phaser.Scene {
   private save: SaveData | null = null;
   private bestMs = 0;
   private bonus = false;
+  private midnight = false;
   private starting = false;
   private menu: MenuItem[] = [];
   private menuIndex = 0;
@@ -56,9 +57,11 @@ export class TitleScene extends Phaser.Scene {
     this.save = loadSave();
     this.bestMs = settings.bestTimeMs ?? 0;
     this.bonus = settings.bonusUnlocked === true;
+    // Whoever has a record finished the tower before Midnight existed.
+    this.midnight = settings.midnightUnlocked === true || this.bestMs > 0;
     this.cards = [];
     this.starting = false;
-    this.menu = titleMenu({ hasSave: this.save !== null, attic: this.bonus });
+    this.menu = titleMenu({ hasSave: this.save !== null, attic: this.bonus, midnight: this.midnight });
     this.menuIndex = Math.max(0, this.menu.findIndex((item) => item.id === data.focus));
     this.rows = [];
     this.armed = false;
@@ -224,7 +227,7 @@ export class TitleScene extends Phaser.Scene {
       case 'continue':
         return t(this.lang, 'title.continue');
       case 'new':
-        return t(this.lang, this.armed ? 'title.newConfirm' : 'title.new');
+        return t(this.lang, this.armed && this.menu[this.menuIndex].id === 'new' ? 'title.newConfirm' : 'title.new');
       case 'map':
         return t(this.lang, 'title.map');
       case 'times':
@@ -233,6 +236,8 @@ export class TitleScene extends Phaser.Scene {
         return this.bonus
           ? t(this.lang, 'title.atticItem')
           : t(this.lang, 'title.atticLocked', { n: this.shards, total: totalShards() });
+      case 'midnight':
+        return t(this.lang, this.midnight ? (this.armed ? 'title.newConfirm' : 'title.midnight') : 'title.midnightLocked');
       case 'players':
         return t(this.lang, 'title.players');
       case 'lang':
@@ -263,7 +268,9 @@ export class TitleScene extends Phaser.Scene {
       ? t(this.lang, 'title.newHint')
       : item.id === 'attic' && !item.enabled
         ? t(this.lang, 'title.atticHint', { total: totalShards() })
-        : t(this.lang, helpFor({ pad: gamepad.connected, touch }));
+        : item.id === 'midnight'
+          ? t(this.lang, item.enabled ? 'title.midnightHint' : 'title.midnightNeeds')
+          : t(this.lang, helpFor({ pad: gamepad.connected, touch }));
     if (this.hint.text !== help) this.hint.setText(help);
   }
 
@@ -274,11 +281,12 @@ export class TitleScene extends Phaser.Scene {
       case 'continue':
         return this.begin(true);
       case 'new':
+      case 'midnight':
         if (this.save && !this.armed) {
           this.armed = true;
           return this.refreshMenu();
         }
-        return this.begin(false);
+        return this.begin(false, item.id === 'midnight');
       case 'map':
         return this.openMap();
       case 'times':
@@ -373,7 +381,7 @@ export class TitleScene extends Phaser.Scene {
     });
   }
 
-  private begin(continueSave: boolean): void {
+  private begin(continueSave: boolean, midnight = false): void {
     if (this.starting) return;
     this.starting = true;
     audio.start();
@@ -384,6 +392,8 @@ export class TitleScene extends Phaser.Scene {
     }
     const character = CHARACTERS[this.selected];
     const run = new Run(character.id);
+    run.midnight = midnight;
+    run.hp = run.maxHp;
     this.scene.start('story', { run, kind: 'story', chapterIndex: 0 });
   }
 

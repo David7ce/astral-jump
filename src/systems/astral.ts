@@ -11,6 +11,8 @@ export class AstralSystem {
   active = false;
   private burnout = 0;
   private lastWant = false;
+  /** After a blow the key has to be let go before projecting again. */
+  private struck = false;
   private readonly vitals: Vitals;
   private readonly bus: Bus;
 
@@ -33,6 +35,9 @@ export class AstralSystem {
    * then holds until the player is somewhere a body fits.
    */
   update(dt: number, want: boolean, canMaterialise: boolean): void {
+    if (!want) this.struck = false;
+    else if (this.struck) want = false;
+
     if (this.burnout > 0) {
       this.burnout = Math.max(0, this.burnout - dt);
       want = false;
@@ -69,6 +74,7 @@ export class AstralSystem {
   forceExit(reason: 'hurt' | 'level'): void {
     if (!this.active) return;
     this.active = false;
+    this.struck = reason === 'hurt';
     this.bus.emit('astral:exit', { reason });
   }
 

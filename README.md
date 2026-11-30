@@ -14,6 +14,7 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 - `←` `→` or `A` `D` — walk · `Space`, `↑` or `W` — jump (hold for height, tap for a short hop)
 - `Shift` — astral projection, **held** while you want it; in the astral, **hold jump to fly, tap it twice for an astral jump**
 - Scroll through each room to its door: every room, passage included, ends at a door.
+- `E` — light, from chapter 2: puts to sleep whoever walks ahead, for a little energy (X on a pad, LIGHT on a phone)
 - `Esc` — pause and settings (language, mute, restart, title) · `R` — restart the room · `M` — mute
 - Title menu: `↑` `↓` choose, `←` `→` body, `Enter` activate. Shortcuts: `C` continue, `L` language (the game opens in English), `V` world map, `B` times, `T` the attic once unlocked, `P` players
 - **Players.** The first time you open the game it asks for a name; that name keeps
@@ -34,12 +35,15 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 | Astral slabs (`~`) | you see a faint outline | solid, walk on them, drawn over the body |
 | Veils (`V`) | **walk through** | solid, floor to ceiling |
 | Spikes (`^`) | hurt | hurt |
-| Shades (`e`) | hurt on touch | float past them, harmless |
-| Wisps (`w`) | harmless | **hurt on touch** |
+| Shades (`e`), chargers (`c`), stalkers (`h`) | hurt on touch | harmless to the astral; from chapter 2 they hit **the body left behind** |
+| Turncoats (`g`) | walk, hurt on touch | **rise and chase** |
+| Wisps (`w`), seekers (`k`) | harmless | **hurt on touch**; seekers chase |
+| Lanterns (`L`) | fill the bar | let go next to one and your body goes there |
+| Gates | solid until the body weighs on their plate | same |
 | Movement | walk and jump | **fly**: hold jump to rise, soft gravity when you let go |
 | Time | normal | ×2.5 slower, the avatar keeps 1.2× speed |
 
-There are three hearts, for everyone. The astral bar drains while projected (16/s,
+There are three hearts, for everyone (one in Midnight). The astral bar drains while projected (16/s,
 characters vary, about seven seconds with Iris) and waiting gives back only a quarter of it (3.5/s for Iris, after a two-second delay); every room starts with a full bar. Empty it and projection locks for
 a moment. Potions refill it; health potions restore a heart; shards are memory
 fragments that also give a little energy.
@@ -49,13 +53,27 @@ astral slab: the projection holds until your feet are on something that exists i
 both worlds. If the bar runs out while you are somewhere impossible, the game
 nudges you to the nearest free tile.
 
+A blow to either half wakes you up in your body.
+
+## What changes as you climb
+
+| | 1 · The threshold | 2 · The wheels | 3 · The astral tower |
+| --- | --- | --- | --- |
+| The body | follows the astral | follows, but it is **in danger** while empty | **stays**; only a lantern moves it, eight tiles of thread at most |
+| New enemies | shades, wisps | chargers, stalkers | seekers, turncoats, cutters, the echo |
+| New tools | astral jump | **light** (`E`) | lanterns, plates and gates |
+| Bar | 100 %, waiting refills a quarter | 110 %, a quarter | 120 %, waiting refills it all |
+
+Those numbers live in [`src/content/rules.ts`](src/content/rules.ts). **Midnight**
+opens when the tower is finished: one heart, the body in danger from the first room,
+every shade a charger and every wisp a seeker. It has its own record.
+
 ## Chapters
 
 1. **El umbral** — the wall, the first astral slab, and the broken gallery: walls in a row, a slab bridge and a ledge over spikes. *(1-1–1-4)*
 2. **Las ruedas** — spinning wheels, shades, and the corridor of hours: a mover and a wheel over pits, then a slab under a wisp. *(2-1–2-4)*
-3. **La torre astral** — vertical climbs, wisps, the allies who kept a lamp on,
-   and the final passage: a wall to the sky, a stair over spikes, Lumen's
-   farewell and the astral door. *(3-1–3-4)*
+3. **La torre astral** — the thread: rooms climbed lantern by lantern, past cutters,
+   plates and echoes, up to the bell, which asks for everything at once. *(3-1–3-5)*
 4. **El ático** *(hidden)* — opens from the title after a run ends with all nine
    shards: one room, two voices, and what the tower kept upstairs. *(4-1)*
 
@@ -99,9 +117,6 @@ npm run release  # both, plus the checks (relative paths, forward-slash zip entr
 In development, `?room=2-4&pill=1` (or `__jump('2-4', 1)` in the console) starts straight
 in a room, on one of its pills. It is stripped from the published build.
 
-`npm run lab` builds the thread prototype, one room on its own, as
-`astral-jump-lab-thread.html`. The game build does not contain it.
-
 ## Structure
 
 ```
@@ -109,7 +124,10 @@ src/
   config.ts              tuning in one place (physics, astral, player)
   types.ts               the data model: chapters, levels, characters, save
   content/
-    chapters.ts          the game as data: 3 chapters, 9 ASCII levels, allies, story
+    chapters.ts          the game as data: chapters, ASCII levels, allies, story
+    tower.ts             chapter 3, the rooms of the thread
+    rules.ts             what each chapter asks for, and Midnight
+    voices.ts            what each body thinks
     level.ts             ASCII parser + which tiles are solid in each world
     characters.ts        the three bodies (palette + stat multipliers)
     strings.ts           every UI string, ES and EN, side by side
@@ -126,9 +144,12 @@ src/
   systems/
     vitals.ts            hp + astral energy, no Phaser
     astral.ts            the projection state machine and its budget
+    bestiary.ts          how every enemy thinks, no Phaser
+    thread.ts            the leash, the lanterns, what cuts them and the echo
   entities/
     Player.ts            movement, coyote time, jump buffer, poses
-    Enemy.ts             Walker (patrols) and Wisp (astral-only threat)
+    Enemy.ts             the enemies of both planes
+    ThreadWorld.ts       lanterns, plates, gates, cutters and echoes
     Platforms.ts         moving platforms and spinner wheels, with carry
   audio/
     engine.ts            Web Audio graph: compressor, generated reverb, SFX
@@ -142,6 +163,7 @@ src/
     GameScene.ts         the level: tiles, spawns, HUD, astral, doors
   ui/
     hud.ts               chapter, level, energy, life, shards, clock, toasts
+    pause.ts             the pause menu
     dialogue.ts          typewriter box used by the allies
     touch.ts             DOM pad -> the same input as the keyboard
 tests/
@@ -186,11 +208,11 @@ claude-opus-5.5.
 
 ## Status
 
-Playable prototype, end to end: title → character → twelve rooms → three story
+Playable prototype, end to end: title → character → thirteen rooms → three story
 cards → ending → credits. The mechanics were checked in a browser (movement, jump,
 flight, wall phasing, the bar burning out, death and respawn, shards, the mover
 carry, the wheels, dialogue, doors, pause and settings, the clock and the record,
 the ending, the unlock and the attic chapter) and the maps were redesigned for
 this pass — **the level difficulty is the owner's to playtest**, not something the
-code can prove. What comes next: tune the rooms with real runs, more enemy types,
-and a proper sound pass by ear.
+code can prove. What comes next: tune the rooms with real runs and a proper sound
+pass by ear.

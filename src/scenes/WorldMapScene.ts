@@ -11,7 +11,7 @@ import { loadSave, loadSettings } from '../core/save';
 import { t } from '../content/strings';
 import type { CharacterId, Lang, LevelDef } from '../types';
 
-const THUMB_W = 122;
+const THUMB_W = 102;
 const THUMB_H = 48;
 /** Sky and ground of each chapter, then what stands out in the room. */
 const SKIES = [0x6a3f6e, 0x1d3532, 0x4a5a9a, 0x24405a];
@@ -74,7 +74,7 @@ export class WorldMapScene extends Phaser.Scene {
       const name = visible ? chapter.name[this.lang] : '???';
       text(48, y, `${chapter.bonus ? '★' : ci + 1} · ${name}`, '16px', '#f2c46b');
       chapter.levels.forEach((level, li) => {
-        const x = 380 + li * 138;
+        const x = 380 + li * 112;
         const index = this.entries.length;
         this.entries.push({ chapter: ci, level: li, id: level.id, x, y });
         this.drawThumb(level, ci, x, y - 14);

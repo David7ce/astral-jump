@@ -24,7 +24,7 @@ export type Action =
   | 'back';
 
 export interface PadEvent {
-  control: 'left' | 'right' | 'jump' | 'astral';
+  control: 'left' | 'right' | 'jump' | 'astral' | 'light';
   down: boolean;
 }
 
@@ -40,7 +40,7 @@ export class Input {
   private readonly e: Phaser.Input.Keyboard.Key;
 
   private readonly edges = new Set<Action>();
-  private readonly pad = { left: false, right: false, jump: false, astral: false };
+  private readonly pad = { left: false, right: false, jump: false, astral: false, light: false };
   private readonly dispose: Array<() => void> = [];
 
   private gpMove = 0;
@@ -51,6 +51,7 @@ export class Input {
   private readonly gpPrev: PadButtons = {
     jump: false,
     astral: false,
+    light: false,
     pause: false,
     back: false,
     up: false,
@@ -115,6 +116,7 @@ export class Input {
       if (!detail) return;
       this.pad[detail.control] = detail.down;
       if (detail.control === 'jump' && detail.down) this.edges.add('jump');
+      if (detail.control === 'light' && detail.down) this.edges.add('interact');
       if (detail.control === 'astral' && detail.down) this.edges.add('astral');
     };
     window.addEventListener('gi:pad', onPad);
@@ -141,6 +143,7 @@ export class Input {
     };
     edge(pad.jump, this.gpPrev.jump, 'jump');
     edge(pad.jump, this.gpPrev.jump, 'navConfirm');
+    edge(pad.light, this.gpPrev.light, 'interact');
     edge(pad.up, this.gpPrev.up, 'navUp');
     edge(pad.down, this.gpPrev.down, 'navDown');
     edge(pad.left, this.gpPrev.left, 'navLeft');

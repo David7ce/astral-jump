@@ -14,6 +14,8 @@ interface CreditsData {
   run?: Run;
   /** True the first time the run finishes with all nine shards. */
   unlocked?: boolean;
+  /** The first time the tower is finished. */
+  midnight?: boolean;
 }
 
 /**
@@ -27,6 +29,7 @@ export class CreditsScene extends Phaser.Scene {
   private bestMs = 0;
   private newRecord = false;
   private unlockedNow = false;
+  private midnightNow = false;
 
   constructor() {
     super('credits');
@@ -35,12 +38,21 @@ export class CreditsScene extends Phaser.Scene {
   init(data: CreditsData = {}): void {
     this.run = data.run;
     this.unlockedNow = data.unlocked === true;
+    this.midnightNow = data.midnight === true;
     const settings = loadSettings();
     this.lang = settings.language;
     this.bestMs = settings.bestTimeMs ?? 0;
     this.newRecord = false;
 
     const time = Math.round(this.run?.timeMs ?? 0);
+    if (this.run?.midnight) {
+      // Midnight has its own record and never enters the board.
+      const old = settings.midnightBestMs ?? 0;
+      this.newRecord = old > 0 && time < old;
+      this.bestMs = old > 0 ? Math.min(old, time) : time;
+      saveSettings({ ...settings, midnightBestMs: this.bestMs });
+      return;
+    }
     if (this.run && !this.run.isBonus && !this.run.replay) {
       recordRun(this.run.character.id, time, this.run.shards.size, this.run.rooms);
     }
@@ -135,7 +147,7 @@ export class CreditsScene extends Phaser.Scene {
           VIEW_W / 2,
           runY,
           t(this.lang, 'credits.run', {
-            body: this.run.character.name,
+            body: (this.run.midnight ? '☾ ' : '') + this.run.character.name,
             shards: this.run.shards.size,
             total: totalShards(),
             time: formatTime(this.run.timeMs),
@@ -176,9 +188,13 @@ export class CreditsScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setLetterSpacing(3);
 
-    if (this.unlockedNow) {
+    if (this.unlockedNow || this.midnightNow) {
+      const news = [
+        ...(this.unlockedNow ? [t(this.lang, 'credits.attic')] : []),
+        ...(this.midnightNow ? [t(this.lang, 'credits.midnight')] : []),
+      ].join(' · ');
       this.add
-        .text(VIEW_W / 2, 464, t(this.lang, 'credits.attic'), {
+        .text(VIEW_W / 2, 464, news, {
           fontFamily: 'monospace',
           fontSize: '13px',
           color: '#8fe6ff',

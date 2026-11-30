@@ -6,9 +6,9 @@ import { decorColumns } from '../content/decor';
 import { nextVolume } from '../core/volume';
 import { blinkTo, DoubleTap } from '../systems/blink';
 import { shiftState } from '../ui/layout';
-import { LAB_BAR } from '../lab/bar';
-import type { LabHost, ThreadLab } from '../lab/ThreadLab';
-import { parseLevel, type ParsedLevel, type TileKind } from '../content/level';
+import { MAX_BAR } from '../content/rules';
+import { voiceFor } from '../content/voices';
+import { parseLevel, standable, type ParsedLevel, type SpawnPoint, type TileKind } from '../content/level';
 import { Emitter, type Bus, type GameEvents } from '../core/events';
 import { Input } from '../core/input';
 import { gamepad } from '../core/gamepad';
@@ -21,11 +21,15 @@ import { Backdrop } from '../core/backdrop';
 import { Vitals } from '../systems/vitals';
 import { AstralSystem } from '../systems/astral';
 import { Player } from '../entities/Player';
-import { Walker, Wisp } from '../entities/Enemy';
-import { MovingPlatform, Spinner } from '../entities/Platforms';
+import { Foes } from '../entities/Enemy';
+import { ThreadWorld } from '../entities/ThreadWorld';
+import { FOE, isFoe, type FoeKind } from '../systems/bestiary';
+import type { Point } from '../systems/thread';
+import { MovingPlatform, Spinner, type Carried } from '../entities/Platforms';
 import { Hud } from '../ui/hud';
 import { Dialogue } from '../ui/dialogue';
-import type { AllySpec, Lang, LevelObject } from '../types';
+import { PauseMenu, type PauseEntry } from '../ui/pause';
+import type { AllySpec, Lang, LevelObject, SignSpec } from '../types';
 
 interface GameData {
   run: Run;
@@ -33,8 +37,6 @@ interface GameData {
   respawn?: boolean;
   /** Development only: start here, with no fade. */
   at?: { x: number; y: number };
-  /** Prototype rules; only the lab build passes them. */
-  lab?: (host: LabHost) => ThreadLab;
 }
 
 interface Pickup {
@@ -82,8 +84,9 @@ export class GameScene extends Phaser.Scene {
 
   private movers: MovingPlatform[] = [];
   private spinners: Spinner[] = [];
-  private walkers: Walker[] = [];
-  private wisps: Wisp[] = [];
+  private foes!: Foes;
+  private threads!: ThreadWorld;
+  private signs: SignSpec[] = [];
   private pickups: Pickup[] = [];
   private allies: AllyRuntime[] = [];
   private door!: Phaser.GameObjects.Image;
@@ -94,21 +97,20 @@ export class GameScene extends Phaser.Scene {
   /** The body left behind while projected, and the thread that ties it. */
   private ghost: Phaser.GameObjects.Image | null = null;
   private thread: Phaser.GameObjects.Graphics | null = null;
-  private pausePanel: Phaser.GameObjects.Container | null = null;
-  private pauseItems: Phaser.GameObjects.Text[] = [];
-  private pauseLabels: string[] = [];
-  private pauseActions: Array<() => void> = [];
-  private pauseIndex = 0;
+  private pauseMenu!: PauseMenu;
 
-  private labMaker?: (host: LabHost) => ThreadLab;
-  private lab: ThreadLab | null = null;
+  /** The moving thing the body was left on, and whether it was left standing. */
+  private ghostRide: Carried | null = null;
+  private ghostStood = false;
+  /** Last place where the body stood on something that does not move. */
+  private safe: Point | null = null;
+  private lightWait = 0;
   private tap = new DoubleTap(0.28);
   private blinkWait = 0;
   private invuln = 0;
   private wasOnGround = true;
   private dead = false;
   private finishing = false;
-  private paused = false;
   private altarArmed = true;
   private taughtAstral = false;
   private elapsed = 0;
@@ -119,15 +121,16 @@ export class GameScene extends Phaser.Scene {
 
   create(data: GameData): void {
     this.run = data.run;
-    this.labMaker = data.lab;
-    this.lab = null;
     this.lang = loadSettings().language;
     this.dead = false;
     this.finishing = false;
-    this.paused = false;
     this.taughtAstral = false;
-    this.invuln = 0;
+    // A moment to look around before anything can hit.
+    this.invuln = data.respawn ? 1 : 0;
     this.elapsed = 0;
+    this.safe = null;
+    this.ghostRide = null;
+    this.lightWait = 0;
     this.altarArmed = true;
     this.wallTiles = [];
     this.slabTiles = [];
@@ -138,21 +141,23 @@ export class GameScene extends Phaser.Scene {
     this.wallCells.clear();
     this.movers = [];
     this.spinners = [];
-    this.walkers = [];
-    this.wisps = [];
+    this.signs = [];
     this.pickups = [];
     this.allies = [];
-    this.pausePanel = null;
-    this.pauseItems = [];
-    this.pauseLabels = [];
-    this.pauseActions = [];
-    this.pauseIndex = 0;
+    this.pauseMenu = new PauseMenu(this, () => this.lang, () => this.pauseEntries());
 
     this.calmWorld();
     this.tap = new DoubleTap(0.28);
     this.blinkWait = 0;
     this.bus = new Emitter<GameEvents>();
-    this.vitals = new Vitals(this.run.character.stats, this.run.hp, this.run.energy);
+    const rules = this.run.rules;
+    const { stats } = this.run.character;
+    this.vitals = new Vitals({ ...stats, maxHp: this.run.maxHp }, this.run.hp);
+    this.vitals.setCapacity(stats.maxEnergy * rules.bar);
+    // Every room starts with a full bar, the longer it is the later the chapter.
+    this.vitals.energy = this.vitals.maxEnergy;
+    this.vitals.reserve = rules.reserve;
+    this.vitals.pace = rules.pace;
     this.astral = new AstralSystem(this.vitals, this.bus);
 
     this.level = parseLevel(this.run.level);
@@ -172,7 +177,14 @@ export class GameScene extends Phaser.Scene {
     this.wireEvents();
 
     this.keys = new Input(this);
+    // Nobody should die because the window lost the focus.
+    const onBlur = () => {
+      this.input.keyboard?.resetKeys();
+      if (!this.pauseMenu.isOpen && !this.dialogue.isOpen && !this.dead && !this.finishing) this.openPause();
+    };
+    this.game.events.on(Phaser.Core.Events.BLUR, onBlur);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.game.events.off(Phaser.Core.Events.BLUR, onBlur);
       this.keys.destroy();
       this.calmWorld();
     });
@@ -181,45 +193,15 @@ export class GameScene extends Phaser.Scene {
     music.setAstral(false);
     music.setVolume(0.9);
 
-    this.lab = this.labMaker?.(this.labHost()) ?? null;
-    if (this.lab) {
-      // Death keeps what was learnt: the bar travels with the run.
-      this.vitals.setCapacity(this.run.labBar ?? LAB_BAR.start);
-      this.vitals.energy = this.vitals.maxEnergy;
-      this.vitals.reserve = 1;
-      this.vitals.pace = LAB_BAR.pace;
-    }
-    this.hud.setCapacity(this.vitals.maxEnergy / this.run.character.stats.maxEnergy);
+    this.showCapacity();
     if (!data.at) this.cameras.main.fadeIn(420, 5, 4, 12);
   }
 
-  /** Each voice and each pill lengthens the bar once, deaths included. */
-  private growBar(amount: number, id: string): void {
-    if (this.run.labGot.has(id)) {
-      this.vitals.refillEnergy(this.vitals.maxEnergy);
-      return;
-    }
-    this.run.labGot.add(id);
-    this.vitals.grow(amount);
-    this.run.labBar = this.vitals.maxEnergy;
-    this.hud.setCapacity(this.vitals.maxEnergy / this.run.character.stats.maxEnergy);
-  }
-
-  private labHost(): LabHost {
-    return {
-      scene: this,
-      player: this.player,
-      sfx: (name) => audio.sfx(name),
-      lang: this.lang,
-      ghost: () => (this.astral.active && this.ghost ? { x: this.ghost.x, y: this.ghost.y } : null),
-      hurt: (x) => this.hurt(x),
-      refill: () => this.vitals.refillEnergy(this.vitals.maxEnergy),
-      arrived: ({ x, y }) => {
-        this.run.checkpoint = { chapterIndex: this.run.chapterIndex, levelIndex: this.run.levelIndex, x, y };
-        audio.sfx('save');
-      },
-      say: (text) => this.hud.toast(text, 'good'),
-    };
+  private showCapacity(): void {
+    this.hud.setCapacity(
+      this.vitals.maxEnergy / (this.run.character.stats.maxEnergy * MAX_BAR),
+      this.vitals.reserve
+    );
   }
 
   /**
@@ -262,7 +244,7 @@ export class GameScene extends Phaser.Scene {
               : 'tile-ground-0';
           const image = this.groundGroup.create(cx, tile.ty * TILE + TILE / 2, texture) as
             Phaser.Physics.Arcade.Image;
-          image.setDepth(DEPTH.tiles);
+          image.setDepth(DEPTH.tiles).setTint(this.run.rules.stone);
           break;
         }
         case 'wall': {
@@ -271,14 +253,14 @@ export class GameScene extends Phaser.Scene {
             tile.ty * TILE + TILE / 2,
             'tile-wall'
           ) as Phaser.Physics.Arcade.Image;
-          image.setDepth(DEPTH.tiles + 1);
+          image.setDepth(DEPTH.tiles + 1).setTint(this.run.rules.stone);
           this.wallTiles.push(image);
           break;
         }
         case 'platform': {
           const image = this.groundGroup.create(cx, tile.ty * TILE + 4, 'tile-platform') as
             Phaser.Physics.Arcade.Image;
-          image.setDepth(DEPTH.platforms);
+          image.setDepth(DEPTH.platforms).setTint(this.run.rules.stone);
           break;
         }
         case 'astral': {
@@ -312,13 +294,27 @@ export class GameScene extends Phaser.Scene {
   private buildDecor(): void {
     for (const tx of decorColumns(this.level)) {
       const x = tx * TILE + TILE / 2;
+      const top = (this.run.chapterIndex === 2 ? 12 : 9) * TILE;
+      const tall = 16 * TILE - top;
       const column = this.add.graphics().setDepth(DEPTH.player + 2);
       column.fillStyle(0x0b0916, 0.9);
-      column.fillRect(x - 7, 9 * TILE, 14, 7 * TILE);
-      column.fillRect(x - 13, 9 * TILE - 10, 26, 10);
+      column.fillRect(x - 7, top, 14, tall);
       column.fillRect(x - 11, 16 * TILE - 10, 22, 10);
       column.fillStyle(0x2e2650, 0.9);
-      column.fillRect(x - 4, 9 * TILE, 2, 7 * TILE - 10);
+      column.fillRect(x - 4, top, 2, tall - 10);
+      if (this.run.chapterIndex === 1) {
+        // The wheels: brass on top of every shaft.
+        this.add.image(x, top, 'gear').setTint(0x3a2c18).setDepth(DEPTH.player + 2);
+      } else if (this.run.chapterIndex === 2) {
+        // The astral tower is broken: the shafts end in a splinter of light.
+        column.fillStyle(0x0b0916, 0.9);
+        column.fillTriangle(x - 7, top, x + 7, top, x + 5, top - 26);
+        column.fillStyle(0x8fe6ff, 0.7);
+        column.fillRect(x + 2, top - 22, 2, 18);
+      } else {
+        column.fillStyle(0x0b0916, 0.9);
+        column.fillRect(x - 13, top - 10, 26, 10);
+      }
     }
   }
 
@@ -326,6 +322,7 @@ export class GameScene extends Phaser.Scene {
     for (const object of this.run.level.objects as LevelObject[]) {
       if (object.type === 'mover') this.movers.push(new MovingPlatform(this, object));
       else if (object.type === 'spinner') this.spinners.push(new Spinner(this, object));
+      else if (object.type === 'sign') this.signs.push(object);
     }
   }
 
@@ -334,7 +331,8 @@ export class GameScene extends Phaser.Scene {
       respawn &&
       this.run.checkpoint &&
       this.run.checkpoint.chapterIndex === this.run.chapterIndex &&
-      this.run.checkpoint.levelIndex === this.run.levelIndex
+      this.run.checkpoint.levelIndex === this.run.levelIndex &&
+      standable(this.level, this.run.checkpoint.x, this.run.checkpoint.y)
         ? this.run.checkpoint
         : null;
 
@@ -407,12 +405,6 @@ export class GameScene extends Phaser.Scene {
           });
           break;
         }
-        case 'walker':
-          this.walkers.push(new Walker(this, x, y, spawn.tx % 2 === 0 ? 1 : -1));
-          break;
-        case 'wisp':
-          this.wisps.push(new Wisp(this, x, y - TILE));
-          break;
         case 'door':
           break;
         case 'altar': {
@@ -474,10 +466,26 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.veilGroup, undefined, () => this.astral.active);
     this.physics.add.overlap(this.player, this.hazardGroup, () => this.hurt(this.player.x));
 
-    for (const walker of this.walkers) {
-      this.physics.add.collider(walker.sprite, this.groundGroup);
-      this.physics.add.collider(walker.sprite, this.wallGroup);
-    }
+    this.foes = new Foes(
+      this,
+      this.level,
+      this.level.spawns.filter((spawn): spawn is SpawnPoint & { kind: FoeKind } => isFoe(spawn.kind)),
+      this.run.midnight
+    );
+    this.threads = new ThreadWorld(
+      {
+        scene: this,
+        player: this.player,
+        length: this.run.rules.thread,
+        ghost: () => this.leftBody(),
+        hurt: (x) => this.hurt(x),
+        refill: () => this.vitals.refillEnergy(this.vitals.maxEnergy),
+        arrived: (at) => this.arriveAt(at),
+      },
+      this.level,
+      this.run.level.objects
+    );
+
     for (const mover of this.movers) {
       this.physics.add.collider(this.player, mover.image);
     }
@@ -518,7 +526,7 @@ export class GameScene extends Phaser.Scene {
     this.dialogue = new Dialogue(this, this.lang);
 
     this.hud.setChapter(
-      t(this.lang, 'hud.chapter', {
+      (this.run.midnight ? '☾ ' : '') + t(this.lang, 'hud.chapter', {
         n: `${this.run.chapterIndex + 1}`,
         name: this.run.chapter.name[this.lang],
       }),
@@ -552,7 +560,9 @@ export class GameScene extends Phaser.Scene {
     this.motes.stop();
 
     this.time.delayedCall(500, () => {
-      this.hud.toast(t(this.lang, 'toast.level', { name: this.run.level.name[this.lang] }), 'plain');
+      const voice = voiceFor(this.run.character.id, this.run.level.id);
+      const title = t(this.lang, 'toast.level', { name: this.run.level.name[this.lang] });
+      this.hud.toast(voice ? `${title}\n${voice[this.lang]}` : title, 'plain');
     });
   }
 
@@ -561,18 +571,15 @@ export class GameScene extends Phaser.Scene {
       this.onAstral(true);
       if (!this.taughtAstral) {
         this.taughtAstral = true;
-        this.hud.toast(t(this.lang, 'toast.astral'), 'good');
+        this.hud.toast(t(this.lang, this.run.rules.thread > 0 ? 'toast.thread' : 'toast.astral'), 'good');
       }
     });
     this.bus.on('astral:exit', ({ reason }) => {
-      if (this.lab && this.ghost) {
-        const { x, y } = this.lab.comeBack({ x: this.ghost.x, y: this.ghost.y }, reason === 'manual');
-        this.player.setPosition(x, y);
-        this.player.body.reset(x, y);
-      }
+      const back = this.wakeUpAt(reason);
+      if (back) this.placeBody(back);
       this.onAstral(false);
       if (reason === 'empty') {
-        this.unstick();
+        if (this.run.rules.thread === 0) this.unstick();
         this.hud.toast(t(this.lang, 'toast.empty'), 'bad');
       }
     });
@@ -606,7 +613,7 @@ export class GameScene extends Phaser.Scene {
     this.keys.poll(gamepad.state);
     this.hud.update(dt);
 
-    if (this.paused) {
+    if (this.pauseMenu.isOpen) {
       this.updatePause();
       return;
     }
@@ -641,7 +648,8 @@ export class GameScene extends Phaser.Scene {
 
     // Leaving the body inside a veil would wedge the astral in it.
     const held = this.keys.astralHeld && (this.astral.active || !this.embeddedIn('veil'));
-    if (this.lab && this.keys.consume('interact')) this.lab.light();
+    this.lightWait = Math.max(0, this.lightWait - dt);
+    if (this.keys.consume('interact')) this.light();
     this.astral.update(dt, held, this.canMaterialise());
     this.hud.setEnergy(this.vitals.ratio, this.astral.active, this.astral.locked);
     this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
@@ -673,27 +681,35 @@ export class GameScene extends Phaser.Scene {
     if (body.left < 0) body.position.x = 0;
     if (body.right > this.worldW) body.position.x = this.worldW - body.width;
 
-    this.lab?.step(dt);
+    if (!this.astral.active && this.standsOnStone()) this.safe = { x: this.player.x, y: this.player.y };
+
+    this.threads.step(dt);
     if (this.astral.active) this.drawThread();
-
-    for (const walker of this.walkers) {
-      walker.update((x, y) => this.solidAt(x, y));
-      if (!this.astral.active && this.overlapsWalker(walker)) this.hurt(walker.x);
+    if (!this.dead) {
+      this.foes.step(
+        {
+          dt,
+          astral: this.astral.active,
+          player: { x: this.player.x, y: this.player.y },
+          body: this.run.rules.bodyVulnerable ? this.leftBody() : null,
+          veilAt: (x, y) => this.cells.get(`${Math.floor(x / TILE)},${Math.floor(y / TILE)}`) === 'veil',
+        },
+        (x) => this.hurt(x)
+      );
     }
-
-    for (const wisp of this.wisps) {
-      wisp.update(dt, this.astral.active);
-      if (this.astral.active && wisp.touches(this.player.x, this.player.y - 22)) {
-        this.hurt(wisp.sprite.x);
-      }
-    }
+    if (this.dead) return;
+    this.readSigns();
 
     this.checkPickups();
     this.checkAltar();
     this.checkDoor();
     this.checkAllies();
 
-    if (this.player.y > this.worldH + 90) this.die();
+    if (this.player.y > this.worldH + 90) {
+      // With the thread, what falls is the astral: it only wakes up.
+      if (this.astral.active && this.run.rules.thread > 0) this.astral.forceExit('hurt');
+      else this.die();
+    }
 
     // The hour runs across the whole chapter: room 1 starts it, the last room ends it.
     const rooms = this.run.chapter.levels.length;
@@ -716,6 +732,11 @@ export class GameScene extends Phaser.Scene {
     for (const entry of carried) {
       if (entry.supports) this.player.carryBy(entry.dx, entry.dy);
     }
+    // The body rides whatever it was left on.
+    if (this.ghost && this.ghostRide) {
+      this.ghost.x += this.ghostRide.dx;
+      this.ghost.y += this.ghostRide.dy;
+    }
     for (const mover of this.movers) mover.commit();
     for (const spinner of this.spinners) {
       for (const pad of spinner.pads) pad.commit();
@@ -726,9 +747,42 @@ export class GameScene extends Phaser.Scene {
   // World queries
   // -------------------------------------------------------------------------
 
-  private solidAt(x: number, y: number): boolean {
-    const kind = this.cells.get(`${Math.floor(x / TILE)},${Math.floor(y / TILE)}`);
-    return kind === 'ground' || kind === 'wall' || kind === 'platform';
+  /** The body left behind while projected. */
+  private leftBody(): Point | null {
+    return this.astral.active && this.ghost ? { x: this.ghost.x, y: this.ghost.y } : null;
+  }
+
+  private standsOnStone(): boolean {
+    if (!this.player.onGround) return false;
+    const tx = Math.floor(this.player.x / TILE);
+    const kind = this.cells.get(`${tx},${Math.floor((this.player.body.bottom + 2) / TILE)}`);
+    return kind === 'ground' || kind === 'platform';
+  }
+
+  /**
+   * Where the player wakes up. A blow always returns them to the body (to firm
+   * ground, if it was left in the air); with the thread, only a lantern moves it.
+   */
+  private wakeUpAt(reason: 'manual' | 'empty' | 'hurt' | 'level'): Point | null {
+    if (!this.ghost || reason === 'level') return null;
+    const body = { x: this.ghost.x, y: this.ghost.y };
+    if (reason === 'hurt') return this.ghostStood ? body : (this.safe ?? body);
+    if (this.run.rules.thread === 0) return null;
+    return (reason === 'manual' ? this.threads.comeBack() : null) ?? body;
+  }
+
+  private placeBody({ x, y }: Point): void {
+    this.player.setPosition(x, y);
+    this.player.body.reset(x, y);
+  }
+
+  /** A lantern took the body: it is a save point too. */
+  private arriveAt({ x, y }: Point): void {
+    this.run.checkpoint = { chapterIndex: this.run.chapterIndex, levelIndex: this.run.levelIndex, x, y };
+    this.run.hp = this.vitals.hp;
+    if (this.run.persists) writeSave(this.run.toSave());
+    this.invuln = Math.max(this.invuln, 0.6);
+    audio.sfx('save');
   }
 
   /**
@@ -738,15 +792,8 @@ export class GameScene extends Phaser.Scene {
    */
   private canMaterialise(): boolean {
     // With the thread the body never moves with the astral: it can always return.
-    if (this.lab) return true;
-    if (!this.player.onGround) return false;
-    const body = this.player.body;
-    const beneath = this.cells.get(
-      `${Math.floor(this.player.x / TILE)},${Math.floor((body.bottom + 2) / TILE)}`
-    );
-    if (beneath !== 'ground' && beneath !== 'platform') return false;
-
-    return !this.embeddedInWall();
+    if (this.run.rules.thread > 0) return true;
+    return this.standsOnStone() && !this.embeddedInWall();
   }
 
   /** Is any part of the body inside a wall cell? */
@@ -798,15 +845,13 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private overlapsWalker(walker: Walker): boolean {
-    const body = this.player.body;
-    const bounds = walker.bounds;
-    return (
-      body.right > bounds.left + 4 &&
-      body.left < bounds.right - 4 &&
-      body.bottom > bounds.top + 4 &&
-      body.top < bounds.bottom
-    );
+  private readSigns(): void {
+    if (this.signs.length === 0 || this.player.x < this.signs[0].tx * TILE) return;
+    const sign = this.signs.shift();
+    if (sign && !this.run.seen.has(`sign:${this.run.level.id}:${sign.tx}`)) {
+      this.run.seen.add(`sign:${this.run.level.id}:${sign.tx}`);
+      this.hud.toast(sign.text[this.lang], 'good');
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -830,8 +875,7 @@ export class GameScene extends Phaser.Scene {
         const glow = pickup.image.getData('glow') as Phaser.GameObjects.Image | undefined;
         glow?.destroy();
       } else if (pickup.kind === 'potion') {
-        if (this.lab) this.growBar(LAB_BAR.pill, pickup.id);
-        else this.vitals.refillEnergy(ASTRAL.potionEnergy);
+        this.vitals.refillEnergy(ASTRAL.potionEnergy);
         audio.sfx('potion');
         this.bus.emit('potion:taken', { kind: 'energy' });
       } else {
@@ -873,7 +917,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private checkDoor(): void {
-    if (!this.door || (this.lab && this.astral.active)) return;
+    if (!this.door || (this.run.rules.thread > 0 && this.astral.active)) return;
     const near =
       Phaser.Math.Distance.Between(this.player.x, this.player.y, this.door.x, this.door.y - 30) <
       64;
@@ -895,7 +939,6 @@ export class GameScene extends Phaser.Scene {
       const key = `ally:${this.run.level.id}:${ally.spec.name}`;
       if (this.run.seen.has(key)) continue;
       this.run.seen.add(key);
-      if (this.lab) this.growBar(LAB_BAR.voice, key);
       if (ally.spec.gift) {
         this.vitals.refillEnergy(ally.spec.gift);
         audio.sfx('save');
@@ -918,9 +961,26 @@ export class GameScene extends Phaser.Scene {
   // Astral
   // -------------------------------------------------------------------------
 
+  /** A burst of light from the body: it puts to sleep whoever walks ahead. */
+  private light(): void {
+    if (!this.run.rules.light || this.astral.active || this.lightWait > 0 || !this.vitals.spend(FOE.light.cost)) {
+      audio.sfx('denied');
+      return;
+    }
+    this.lightWait = FOE.light.wait;
+    const dir = this.player.facing;
+    const beam = this.add
+      .rectangle(this.player.x, this.player.y - 22, FOE.light.tiles * TILE, 16, 0xffe2a8, 0.8)
+      .setOrigin(dir > 0 ? 0 : 1, 0.5)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(DEPTH.fx);
+    this.tweens.add({ targets: beam, alpha: 0, scaleY: 0.1, duration: 260, onComplete: () => beam.destroy() });
+    audio.sfx(this.foes.dazzle({ x: this.player.x, y: this.player.y }, dir) > 0 ? 'shard' : 'blip');
+  }
+
   /** Astral jump: two quick taps of jump, through walls but never a veil. */
   private blink(): void {
-    if (this.blinkWait > 0 || this.lab) return;
+    if (this.blinkWait > 0 || this.run.rules.thread > 0) return;
     const body = this.player.body;
     const dir = this.keys.moveX < 0 ? -1 : this.keys.moveX > 0 ? 1 : this.player.facing;
     const from = this.player.x;
@@ -965,14 +1025,13 @@ export class GameScene extends Phaser.Scene {
     });
 
     for (const tile of this.wallTiles) {
-      tile.setTint(active ? 0xa8ecff : 0xffffff);
+      tile.setTint(active ? 0xa8ecff : this.run.rules.stone);
       tile.setAlpha(active ? 0.5 : 1);
     }
     for (const tile of this.slabTiles) {
       tile.setAlpha(active ? 1 : 0.16);
     }
     for (const tile of this.veilTiles) tile.setAlpha(active ? 1 : VEIL_ALPHA);
-    for (const walker of this.walkers) walker.setAstral(active);
 
     if (active) {
       this.motes.start();
@@ -989,12 +1048,17 @@ export class GameScene extends Phaser.Scene {
     const y = this.player.y;
     this.ghost?.destroy();
     this.thread?.destroy();
+    this.ghostStood = this.player.onGround;
+    this.ghostRide =
+      [...this.movers, ...this.spinners.flatMap((spinner) => spinner.pads)].find((pad) =>
+        pad.supports(this.player.body)
+      ) ?? null;
 
     this.ghost = this.add
       .image(x, y, this.player.texture.key)
       .setOrigin(0.5, 1)
       .setTint(0x8fe6ff)
-      .setAlpha(0.3)
+      .setAlpha(this.run.rules.bodyVulnerable ? 0.6 : 0.3)
       .setFlipX(this.player.flipX)
       .setDepth(DEPTH.player - 2);
     this.thread = this.add.graphics().setDepth(DEPTH.player - 2);
@@ -1061,19 +1125,26 @@ export class GameScene extends Phaser.Scene {
   // Damage and flow
   // -------------------------------------------------------------------------
 
-  private hurt(fromX: number): void {
-    if (this.invuln > 0 || this.dead || this.finishing) return;
+  /** Says whether the hit counted. */
+  private hurt(fromX: number): boolean {
+    if (this.invuln > 0 || this.dead || this.finishing) return false;
+    const projected = this.astral.active;
     this.invuln = PLAYER.hurtMs / 1000;
     this.astral.forceExit('hurt');
     const died = this.vitals.hurt(1);
     audio.sfx('hurt');
     this.cameras.main.shake(140, 0.008);
-    this.player.body.setVelocity(
-      this.player.x < fromX ? -PLAYER_KNOCK_X : PLAYER_KNOCK_X,
-      -PLAYER_KNOCK_Y
-    );
+    // Waking up is push enough: a shove from there could end in a pit.
+    if (projected) this.player.body.setVelocity(0, 0);
+    else {
+      this.player.body.setVelocity(
+        this.player.x < fromX ? -PLAYER_KNOCK_X : PLAYER_KNOCK_X,
+        -PLAYER_KNOCK_Y
+      );
+    }
     this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
     if (died) this.die();
+    return true;
   }
 
   private die(): void {
@@ -1125,9 +1196,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private restartLevel(fromDeath: boolean): void {
-    this.run.hp = this.run.character.stats.maxHp;
-    this.run.energy = this.run.character.stats.maxEnergy;
-    this.scene.restart({ run: this.run, respawn: fromDeath, lab: this.labMaker });
+    this.run.hp = this.run.maxHp;
+    this.run.refill();
+    this.scene.restart({ run: this.run, respawn: fromDeath });
   }
 
   private finishLevel(): void {
@@ -1136,7 +1207,7 @@ export class GameScene extends Phaser.Scene {
     this.astral.forceExit('level');
     this.run.hp = this.vitals.hp;
     this.run.refill();
-    if (!this.labMaker) saveSettings(completeLevel(loadSettings(), this.run.chapterIndex, this.run.levelIndex));
+    saveSettings(completeLevel(loadSettings(), this.run.chapterIndex, this.run.levelIndex));
     if (this.run.replay && this.run.shards.size >= totalShards()) {
       saveSettings({ ...loadSettings(), bonusUnlocked: true });
     }
@@ -1145,15 +1216,6 @@ export class GameScene extends Phaser.Scene {
     this.player.body.enable = false;
     const last = this.run.isLastLevelOfChapter && this.run.chapterIndex >= CHAPTERS.findIndex((c) => c.id === 'tower');
     this.openDoor(last, () => {
-      if (this.labMaker) {
-        this.run.checkpoint = null;
-        this.run.timeMs = 0;
-        this.run.labBar = undefined;
-        this.run.labGot.clear();
-        this.run.seen.clear();
-        this.scene.restart({ run: this.run, lab: this.labMaker });
-        return;
-      }
       if (this.run.replay) {
         this.scene.start('world-map', { character: this.run.character.id, selectedId: this.run.level.id });
         return;
@@ -1180,7 +1242,7 @@ export class GameScene extends Phaser.Scene {
   private toggleMute(): void {
     const muted = audio.toggleMute();
     saveSettings({ ...loadSettings(), mute: muted });
-    if (this.paused) this.renderPause();
+    if (this.pauseMenu.isOpen) this.pauseMenu.render();
   }
 
   private showKey(): void {
@@ -1200,14 +1262,14 @@ export class GameScene extends Phaser.Scene {
     audio.setVolumes(music, sfx);
     saveSettings({ ...loadSettings(), musicVolume: music, sfxVolume: sfx });
     if (channel === 'sfx') audio.sfx('shard');
-    this.renderPause();
+    this.pauseMenu.render();
   }
 
   private toggleLanguage(): void {
     this.lang = this.lang === 'es' ? 'en' : 'es';
     saveSettings({ ...loadSettings(), language: this.lang });
     this.rebuildUi();
-    if (this.paused) this.renderPause();
+    if (this.pauseMenu.isOpen) this.pauseMenu.render();
   }
 
   /** Rebuilds the HUD and the dialogue with the current language. */
@@ -1218,7 +1280,7 @@ export class GameScene extends Phaser.Scene {
     this.hud = new Hud(this, this.lang);
     this.dialogue = new Dialogue(this, this.lang);
     this.hud.setChapter(
-      t(this.lang, 'hud.chapter', {
+      (this.run.midnight ? '☾ ' : '') + t(this.lang, 'hud.chapter', {
         n: `${this.run.chapterIndex + 1}`,
         name: this.run.chapter.name[this.lang],
       }),
@@ -1228,11 +1290,11 @@ export class GameScene extends Phaser.Scene {
     this.hud.setTime(this.run.timeMs);
     this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
     this.hud.setEnergy(ratio, this.astral.active, this.astral.locked);
-    this.hud.setCapacity(this.vitals.maxEnergy / this.run.character.stats.maxEnergy);
+    this.showCapacity();
     this.showKey();
   }
 
-  private pauseEntries(): Array<{ label: string; run: () => void }> {
+  private pauseEntries(): PauseEntry[] {
     return [
       { label: t(this.lang, 'pause.resume'), run: () => this.closePause() },
       { label: t(this.lang, 'pause.lang', { lang: this.lang.toUpperCase() }), run: () => this.toggleLanguage() },
@@ -1275,91 +1337,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   private openPause(): void {
-    this.paused = true;
     this.physics.pause();
     this.keys.flush();
-    this.pauseIndex = 0;
-    this.renderPause();
-  }
-
-  private renderPause(): void {
-    this.pausePanel?.destroy(true);
-    this.pauseItems = [];
-    this.pauseLabels = [];
-    this.pauseActions = [];
-
-    const panel = this.add.graphics();
-    panel.fillStyle(0x05040c, 0.88);
-    panel.fillRect(0, 0, VIEW_W, VIEW_H);
-
-    const title = this.add
-      .text(VIEW_W / 2, 150, t(this.lang, 'pause.title'), {
-        fontFamily: 'monospace',
-        fontSize: '38px',
-        color: '#f2e8d5',
-      })
-      .setOrigin(0.5)
-      .setLetterSpacing(10);
-
-    const entries = this.pauseEntries();
-    const objects: Phaser.GameObjects.GameObject[] = [panel, title];
-
-    entries.forEach((entry, index) => {
-      const text = this.add
-        .text(VIEW_W / 2, 212 + index * 33, '', {
-          fontFamily: 'monospace',
-          fontSize: '20px',
-          color: '#d9d2c4',
-        })
-        .setOrigin(0.5)
-        .setInteractive({ useHandCursor: true });
-      text.on('pointerover', () => {
-        this.pauseIndex = index;
-        this.refreshPause();
-      });
-      text.on('pointerdown', () => {
-        this.pauseIndex = index;
-        entry.run();
-      });
-      objects.push(text);
-      this.pauseItems.push(text);
-      this.pauseLabels.push(entry.label);
-      this.pauseActions.push(entry.run);
-    });
-
-    const hint = this.add
-      .text(VIEW_W / 2, VIEW_H - 60, t(this.lang, 'pause.hint'), {
-        fontFamily: 'monospace',
-        fontSize: '13px',
-        color: '#7f93b8',
-      })
-      .setOrigin(0.5);
-    objects.push(hint);
-
-    this.pausePanel = this.add
-      .container(0, 0, objects)
-      .setScrollFactor(0)
-      .setDepth(DEPTH.hud + 20);
-    this.refreshPause();
-  }
-
-  private refreshPause(): void {
-    this.pauseItems.forEach((text, index) => {
-      const selected = index === this.pauseIndex;
-      text
-        .setText(`${selected ? '› ' : '  '}${this.pauseLabels[index] ?? ''}`)
-        .setColor(selected ? '#8fe6ff' : '#d9d2c4');
-    });
+    this.pauseMenu.open();
   }
 
   private closePause(): void {
-    this.paused = false;
     this.physics.resume();
-    this.pausePanel?.destroy(true);
-    this.pausePanel = null;
-    this.pauseItems = [];
-    this.pauseLabels = [];
-    this.pauseActions = [];
+    this.pauseMenu.close();
     this.keys.flush();
   }
 
@@ -1369,21 +1354,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (this.keys.consume('mute')) this.toggleMute();
-    // Up, W, Space and the pad's A all queue `jump` next to a nav edge. The
-    // menu acts on the nav edges only; the jump is dropped here so it cannot
-    // be read as a second confirm one frame later and toggle the entry twice
-    // or jump the cursor to "quit".
-    this.keys.consume('jump');
-    const up = this.keys.consume('navUp');
-    const down = this.keys.consume('navDown');
-    if (up || down) {
-      const total = this.pauseActions.length;
-      this.pauseIndex = (this.pauseIndex + (down ? 1 : -1) + total) % total;
-      this.refreshPause();
-    }
-    if (this.keys.consume('navConfirm')) {
-      this.pauseActions[this.pauseIndex]?.();
-    }
+    this.pauseMenu.update(this.keys);
   }
 }
 

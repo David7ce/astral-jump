@@ -4,7 +4,7 @@ Draft copy for the Game Off 2026 submission. The owner pastes it into the itch
 project and uploads `astral-jump-<version>.zip`; nothing here is published by an
 agent.
 
-**Version note:** this copy matches v0.6.4 (twelve rooms). The paste-ready page —
+**Version note:** this copy matches v0.7.0 (thirteen rooms). The paste-ready page —
 every itch form field, `description.html`, cover and screenshots — lives in
 `itch-release/` (see `itch-release/LEEME.md`). Do not upload the v0.4.0 zip: its
 asset paths were root-absolute and it loads blank on itch.
@@ -38,7 +38,8 @@ crawl, the walls stop being walls, and the blue bar starts paying for every seco
 - **Coming back has a rule.** The projection holds until your feet are on ground
   that exists in both worlds: not inside a wall, not in mid-air, not on a slab
   only the astral can touch.
-- **Twelve rooms in three chapters**, side-scrolling corridors and an altar that
+- **Thirteen rooms in three chapters, each with its own law**: in the second your empty
+  body is in danger, in the third a thread ties you to it. An altar that
   saves the run; shards are memory fragments that give a little energy back.
 - **Three bodies:** **Iris** (balanced), **Nao** (fast and light, the bar drains
   faster) and **Vero** (slow and sturdy, cheaper projection).

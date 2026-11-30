@@ -8,6 +8,7 @@ import { addRun, board } from '../src/core/leaderboard.ts';
 import { memoryStore } from '../src/core/profiles.ts';
 import { missingShards, mapProgress } from '../src/core/progress.ts';
 import { Run } from '../src/core/run.ts';
+import { stretch } from '../src/systems/bestiary.ts';
 import { nextVolume } from '../src/core/volume.ts';
 
 const room = (id: string) => levels().find((level) => level.id === id)!;
@@ -31,7 +32,7 @@ test('every veil reaches the ceiling, so nobody flies over it', () => {
 });
 
 test('the closing rooms of the tower all force a return to the body', () => {
-  for (const id of ['1-3', '1-4', '2-3', '2-4', '3-3', '3-4']) {
+  for (const id of ['1-3', '1-4', '2-3', '2-4', '3-3', '3-4', '3-5']) {
     assert.ok(parseLevel(room(id)).tiles.some((tile) => tile.kind === 'veil'), id);
   }
 });
@@ -75,10 +76,10 @@ test('a twelve room record is listed once, not again as an old one', () => {
 
 test('a run saved before the new rooms stays a nine room run', () => {
   const fresh = new Run('iris');
-  assert.equal(fresh.rooms, 12);
+  assert.equal(fresh.rooms, 13);
   const { rooms: _rooms, ...old } = fresh.toSave();
   assert.equal(new Run('iris', old).rooms, 9);
-  assert.equal(new Run('iris', fresh.toSave()).rooms, 12);
+  assert.equal(new Run('iris', fresh.toSave()).rooms, 13);
 });
 
 test('decoration never covers a spike, a pickup, an enemy or a door', () => {
@@ -112,7 +113,11 @@ test('the projection is the astral, never a shadow', () => {
 });
 
 test('shades collide with walls, not only with the ground', () => {
-  const scene = readFileSync(new URL('../src/scenes/GameScene.ts', import.meta.url), 'utf8');
-  assert.match(scene, /collider\(walker\.sprite, this\.groundGroup\)/);
-  assert.match(scene, /collider\(walker\.sprite, this\.wallGroup\)/);
+  for (const level of levels()) {
+    const parsed = parseLevel(level);
+    for (const { kind, tx, ty } of parsed.spawns.filter((spawn) => spawn.kind === 'walker')) {
+      const { from, to } = stretch(parsed, tx, ty, 14);
+      for (let x = from; x <= to; x += 1) assert.notEqual(level.map[ty][x], 'W', `${level.id} ${kind} ${tx}`);
+    }
+  }
 });

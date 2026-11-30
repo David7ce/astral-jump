@@ -1,13 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LAB, LAB_BAR, LAB_LEVEL, LAB_THREAD } from '../src/lab/room.ts';
-import { cutsThread, Echo, hunt, leash, nearestAnchor } from '../src/systems/thread.ts';
-import { parseLevel } from '../src/content/level.ts';
+import { cutsThread, Echo, leash, nearestAnchor } from '../src/systems/thread.ts';
+import { parseLevel, standable } from '../src/content/level.ts';
 import { ASTRAL } from '../src/config.ts';
 import { CHARACTERS } from '../src/content/characters.ts';
 import { Vitals } from '../src/systems/vitals.ts';
-import { levels } from '../src/content/chapters.ts';
+import { CHAPTERS, levels } from '../src/content/chapters.ts';
+import { rulesFor } from '../src/content/rules.ts';
 import { thumbnail } from '../src/content/thumbnail.ts';
+import { solve } from './solver.ts';
+
+const tower = CHAPTERS[2].levels;
+const rules = rulesFor(2);
 
 test('inside its length the thread does not pull', () => {
   assert.deepEqual(leash({ x: 0, y: 0 }, { x: 60, y: 80 }, 100), { x: 60, y: 80, taut: false });
@@ -32,81 +36,89 @@ test('a cutter cuts the thread between the ends, not beyond them', () => {
   assert.equal(cutsThread(a, a, { x: 3, y: 0 }, 10), true);
 });
 
-test('the lab room parses and is not part of the game', () => {
-  const parsed = parseLevel(LAB_LEVEL);
-  assert.equal(parsed.height, 20);
-  assert.ok(!levels().some((level) => level.id === LAB_LEVEL.id));
+test('every room of the thread can be finished', () => {
+  for (const level of tower) assert.ok(solve(level, { thread: rules.thread }).door, level.id);
 });
 
-test('every anchor of the lab stands on something', () => {
-  for (const { tx, ty } of LAB.anchors) {
-    assert.match(LAB_LEVEL.map[ty + 1][tx], /[#=]/, `${tx},${ty}`);
-    assert.equal(LAB_LEVEL.map[ty][tx], '.');
-  }
+test('no room of the thread can be finished without leaving the body', () => {
+  for (const level of tower) assert.ok(!solve(level, { thread: 0 }).door, level.id);
 });
 
-test('from each stretch the next anchor is within reach of the thread', () => {
-  for (const [from, to] of LAB.route) {
-    const far = Math.hypot(to[0] - from[0], to[1] - from[1]);
-    assert.ok(far <= LAB_THREAD - 0.5, `${from} -> ${to} is ${far.toFixed(1)}`);
-  }
-});
-
-test('no thread reaches two anchors ahead: each one has to be earned', () => {
-  for (let i = 2; i < LAB.anchors.length; i += 1) {
-    const a = LAB.anchors[i - 2];
-    const b = LAB.anchors[i];
-    assert.ok(Math.hypot(b.tx - a.tx, b.ty - a.ty) > LAB_THREAD, `${i}`);
-  }
-});
-
-test('each plate opens a gate that exists', () => {
-  for (const plate of LAB.plates) assert.ok(LAB.gates.some((gate) => gate.id === plate.gate));
-});
-
-test('a room thumbnail covers the whole room and marks its door', () => {
-  for (const level of levels()) {
-    const cells = thumbnail(parseLevel(level), 120, 36);
-    assert.ok(cells.length > 10, level.id);
-    for (const c of cells) {
-      assert.ok(c.x >= 0 && c.y >= 0 && c.x + c.w <= 120.01 && c.y + c.h <= 36.01, level.id);
+test('wherever the body can stand, the door is still reachable: no dead ends', () => {
+  for (const level of tower) {
+    const { stood } = solve(level, { thread: rules.thread });
+    const parsed = parseLevel(level);
+    for (const place of stood) {
+      const [x, y] = place.split(',').map(Number);
+      const map = level.map.map((row) => row.replace('P', '.'));
+      if (map[y][x] !== '.') continue;
+      map[y] = `${map[y].slice(0, x)}P${map[y].slice(x + 1)}`;
+      assert.ok(solve({ ...level, map }, { thread: rules.thread }).door, `${level.id} from ${place}`);
     }
-    assert.equal(cells.filter((c) => c.kind === 'door').length, 1, level.id);
+    assert.ok(parsed.door);
   }
 });
 
-test('the bar starts short and grows with the voices and the pills', () => {
-  const vitals = new Vitals(CHARACTERS[0].stats, 3, 120);
-  vitals.setCapacity(LAB_BAR.start);
-  assert.equal(vitals.maxEnergy, LAB_BAR.start);
-  assert.equal(vitals.energy, LAB_BAR.start, 'nothing left over the new edge');
-  vitals.energy = 10;
-  vitals.grow(15);
-  assert.equal(vitals.maxEnergy, LAB_BAR.start + 15);
-  assert.equal(vitals.energy, 25, 'what it grows comes full');
-});
-
-test('the short bar is enough for every stretch, with room to hesitate', () => {
-  const tilesPerSecond = (235 * ASTRAL.speedBoost) / ASTRAL.worldTimeScale / 32;
-  for (const [from, to] of LAB.route) {
-    const tiles = Math.hypot(to[0] - from[0], to[1] - from[1]);
-    assert.ok((tiles / tilesPerSecond) * ASTRAL.drain * 1.4 + 4 <= LAB_BAR.start, `${from} -> ${to}`);
+test('every gate matters and every plate opens one', () => {
+  for (const level of tower) {
+    const gates = level.objects.flatMap((o) => (o.type === 'gate' ? [o.id] : []));
+    const plates = level.objects.flatMap((o) => (o.type === 'plate' ? [o.gate] : []));
+    assert.deepEqual([...gates].sort(), [...plates].sort(), level.id);
+    if (gates.length > 0) assert.ok(!solve(level, { thread: rules.thread, shut: true }).door, level.id);
   }
 });
 
-test('in the lab waiting fills the whole bar, and faster', () => {
-  const vitals = new Vitals(CHARACTERS[0].stats, 3, 0);
-  vitals.setCapacity(LAB_BAR.start);
-  vitals.reserve = 1;
-  vitals.pace = LAB_BAR.pace;
-  for (let i = 0; i < 12; i += 1) vitals.update(1, false);
-  assert.equal(vitals.energy, LAB_BAR.start);
+test('a checkpoint from the old maps never leaves the player over a pit', () => {
+  // Altars of 0.6 in 3-1 and 3-2: today there is no floor there.
+  assert.equal(standable(parseLevel(tower[0]), 22 * 32 + 16, 512), false);
+  assert.equal(standable(parseLevel(tower[1]), 11 * 32 + 16, 512), false);
+  for (const level of levels()) {
+    const parsed = parseLevel(level);
+    for (const { tx, ty } of parsed.spawns.filter((s) => s.kind === 'altar' || s.kind === 'lantern')) {
+      assert.ok(standable(parsed, tx * 32 + 16, (ty + 1) * 32), `${level.id} ${tx}`);
+    }
+  }
 });
 
-test('a hunter walks to the body and never leaves its stretch', () => {
-  assert.equal(hunt(100, 200, 50, 1, 0, 300), 150);
-  assert.equal(hunt(100, 110, 50, 1, 0, 300), 110);
-  assert.equal(hunt(100, 900, 500, 1, 0, 300), 300);
+test('every shard of the thread rooms is within reach', () => {
+  for (const level of tower) {
+    const { seen } = solve(level, { thread: rules.thread });
+    for (const shard of parseLevel(level).spawns.filter((spawn) => spawn.kind === 'shard')) {
+      assert.ok(seen.has(`${shard.tx},${shard.ty}`), shard.id);
+    }
+  }
+});
+
+test('lanterns and plates stand on something', () => {
+  for (const level of tower) {
+    const spots = [
+      ...parseLevel(level).spawns.filter((spawn) => spawn.kind === 'lantern'),
+      ...level.objects.flatMap((o) => (o.type === 'plate' ? [o] : [])),
+    ];
+    for (const { tx, ty } of spots) assert.match(level.map[ty + 1][tx], /[#=]/, `${level.id} ${tx},${ty}`);
+  }
+});
+
+test('the longest flight costs less than the bar, with every body', () => {
+  for (const level of tower) {
+    const { longest } = solve(level, { thread: rules.thread });
+    for (const { stats, id } of CHARACTERS) {
+      const tilesPerSecond = (235 * stats.speed * ASTRAL.speedBoost) / ASTRAL.worldTimeScale / 32;
+      const cost = (longest / tilesPerSecond) * ASTRAL.drain * stats.drain + 4;
+      assert.ok(cost <= stats.maxEnergy * rules.bar, `${level.id} ${id}: ${cost.toFixed(0)}`);
+    }
+  }
+});
+
+test('in the tower waiting fills the whole bar: nobody is left stranded', () => {
+  for (const { stats } of CHARACTERS) {
+    const vitals = new Vitals(stats, 3, 0);
+    vitals.setCapacity(stats.maxEnergy * rules.bar);
+    vitals.reserve = rules.reserve;
+    vitals.pace = rules.pace;
+    for (let i = 0; i < 60; i += 1) vitals.update(1, false);
+    assert.equal(vitals.energy, vitals.maxEnergy);
+  }
 });
 
 test('the echo is born late and repeats where the astral was', () => {
@@ -118,17 +130,13 @@ test('the echo is born late and repeats where the astral was', () => {
   assert.equal(echo.push(2, { x: 4, y: 4 }), null);
 });
 
-test('the hunter by a lantern cannot reach who has just arrived', () => {
-  for (const hunter of LAB.hunters) {
-    for (const anchor of LAB.anchors) {
-      assert.ok(anchor.tx < hunter.from - 1 || anchor.tx > hunter.to + 1, `${hunter.tx} and ${anchor.tx}`);
+test('a room thumbnail covers the whole room and marks its door', () => {
+  for (const level of levels()) {
+    const cells = thumbnail(parseLevel(level), 120, 36);
+    assert.ok(cells.length > 10, level.id);
+    for (const c of cells) {
+      assert.ok(c.x >= 0 && c.y >= 0 && c.x + c.w <= 120.01 && c.y + c.h <= 36.01, level.id);
     }
-  }
-});
-
-test('the three voices stand on their marks', () => {
-  for (const ally of LAB_LEVEL.objects) {
-    assert.equal(ally.type, 'ally');
-    assert.equal(LAB_LEVEL.map[ally.ty][ally.tx], 'n');
+    assert.equal(cells.filter((c) => c.kind === 'door').length, 1, level.id);
   }
 });
