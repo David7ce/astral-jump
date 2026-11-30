@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LAB, LAB_LEVEL, LAB_THREAD } from '../src/lab/room.ts';
-import { cutsThread, leash, nearestAnchor } from '../src/systems/thread.ts';
+import { LAB, LAB_CHARGES, LAB_LEVEL, LAB_THREAD } from '../src/lab/room.ts';
+import { Charges, cutsThread, Echo, hunt, leash, nearestAnchor } from '../src/systems/thread.ts';
 import { parseLevel } from '../src/content/level.ts';
 import { levels } from '../src/content/chapters.ts';
 import { thumbnail } from '../src/content/thumbnail.ts';
@@ -69,5 +69,54 @@ test('a room thumbnail covers the whole room and marks its door', () => {
       assert.ok(c.x >= 0 && c.y >= 0 && c.x + c.w <= 120.01 && c.y + c.h <= 36.01, level.id);
     }
     assert.equal(cells.filter((c) => c.kind === 'door').length, 1, level.id);
+  }
+});
+
+test('shift has three bars, never goes below none, and a lantern fills them', () => {
+  const charges = new Charges(LAB_CHARGES);
+  assert.equal(charges.left, 3);
+  for (let i = 0; i < 5; i += 1) charges.spend();
+  assert.equal(charges.left, 0);
+  charges.refill();
+  assert.equal(charges.left, 3);
+});
+
+test('a hunter walks to the body and never leaves its stretch', () => {
+  assert.equal(hunt(100, 200, 50, 1, 0, 300), 150);
+  assert.equal(hunt(100, 110, 50, 1, 0, 300), 110);
+  assert.equal(hunt(100, 900, 500, 1, 0, 300), 300);
+});
+
+test('the echo is born late and repeats where the astral was', () => {
+  const echo = new Echo(1);
+  assert.equal(echo.push(0, { x: 1, y: 1 }), null);
+  assert.equal(echo.push(0.5, { x: 2, y: 2 }), null);
+  assert.deepEqual(echo.push(1, { x: 3, y: 3 }), { x: 1, y: 1 });
+  echo.clear();
+  assert.equal(echo.push(2, { x: 4, y: 4 }), null);
+});
+
+test('every stretch of the lab starts at a lantern, so nobody is left without bars', () => {
+  const walls = [9, 24, 34, 52, 62];
+  const xs = LAB.anchors.map((anchor) => anchor.tx);
+  let from = 0;
+  for (const wall of walls) {
+    assert.ok(xs.some((x) => x >= from && x < wall), `before ${wall}`);
+    from = wall;
+  }
+});
+
+test('the hunter by a lantern cannot reach who has just arrived', () => {
+  for (const hunter of LAB.hunters) {
+    for (const anchor of LAB.anchors) {
+      assert.ok(anchor.tx < hunter.from - 1 || anchor.tx > hunter.to + 1, `${hunter.tx} and ${anchor.tx}`);
+    }
+  }
+});
+
+test('the three voices stand on their marks', () => {
+  for (const ally of LAB_LEVEL.objects) {
+    assert.equal(ally.type, 'ally');
+    assert.equal(LAB_LEVEL.map[ally.ty][ally.tx], 'n');
   }
 });

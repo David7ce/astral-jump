@@ -188,7 +188,7 @@ export class GameScene extends Phaser.Scene {
     return {
       scene: this,
       player: this.player,
-      walkers: this.walkers,
+      sfx: (name) => audio.sfx(name),
       lang: this.lang,
       ghost: () => (this.astral.active && this.ghost ? { x: this.ghost.x, y: this.ghost.y } : null),
       hurt: (x) => this.hurt(x),
@@ -618,7 +618,8 @@ export class GameScene extends Phaser.Scene {
     }
 
     // Leaving the body inside a veil would wedge the astral in it.
-    const held = this.keys.astralHeld && (this.astral.active || !this.embeddedIn('veil'));
+    const held = this.keys.astralHeld && (this.astral.active || !this.embeddedIn('veil')) && (this.lab?.canLeave ?? true);
+    if (this.lab && this.keys.consume('interact')) this.lab.light();
     this.astral.update(dt, held, this.canMaterialise());
     this.hud.setEnergy(this.vitals.ratio, this.astral.active, this.astral.locked);
     this.hud.setHp(this.vitals.hp, this.vitals.maxHp);

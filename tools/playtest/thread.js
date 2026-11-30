@@ -19,7 +19,7 @@ async (page) => {
         const goal = { x: to[0] * T + 16, y: (to[1] + 1) * T };
         let result = '';
         for (let attempt = 0; attempt < 6 && !result.startsWith('ok'); attempt++) {
-          s.vitals.energy = 120; s.vitals.hp = 3; s.invuln = 0; act.astral = false; act.x = 0; act.jump = false;
+          s.vitals.energy = 120; s.vitals.hp = 3; s.invuln = 0; s.lab.charges.refill(); s.lab.hunters.forEach((h) => (h.asleep = 4)); act.astral = false; act.x = 0; act.jump = false;
           s.player.setPosition(from[0] * T + 16, (from[1] + 1) * T); s.player.body.reset(from[0] * T + 16, (from[1] + 1) * T);
           await new Promise((r) => setTimeout(r, 250 + attempt * 170));
           result = await new Promise((done) => {
