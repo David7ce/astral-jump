@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: #080a1c; }
+  .card { position: relative; width: 960px; height: 540px; overflow: hidden; font-family: Consolas, 'Courier New', monospace; }
+  .bg { position: absolute; inset: 0; background: url('bg.png') no-repeat; background-size: 1280px 720px; background-position: -300px -108px; image-rendering: pixelated; }
+  /* The right half is the same room seen from the astral side. */
+  .astral { clip-path: polygon(52% 0, 100% 0, 100% 100%, 46% 100%); }
+  .astral .bg { filter: grayscale(1) brightness(1.25); }
+  .astral .tint { position: absolute; inset: 0; background: #2f6fb0; mix-blend-mode: color; }
+  .layer { position: absolute; inset: 0; isolation: isolate; }
+  .edge { position: absolute; inset: 0; clip-path: polygon(52% 0, 52.4% 0, 46.4% 100%, 46% 100%); background: #8fe6ff; opacity: .8; }
+  .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,10,28,.94) 0%, rgba(8,10,28,.6) 34%, rgba(8,10,28,.25) 60%, rgba(8,10,28,.45) 80%, rgba(8,10,28,.92) 100%); }
+  h1 { position: absolute; top: 38px; left: 0; right: 0; margin: 0; text-align: center; color: #f2e8d5; font-size: 72px; letter-spacing: 14px; text-indent: 14px; font-weight: 400; text-shadow: 0 0 18px rgba(143,230,255,.55), 0 4px 0 #2a2350; }
+  .sub { position: absolute; top: 134px; left: 0; right: 0; text-align: center; color: #8fe6ff; font-size: 20px; letter-spacing: 7px; text-indent: 7px; }
+  .tag { position: absolute; bottom: 34px; left: 0; right: 0; text-align: center; color: #f2e8d5; font-size: 22px; }
+  .tag b { color: #f2c46b; font-weight: 400; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="layer"><div class="bg"></div></div>
+    <div class="layer astral"><div class="bg"></div><div class="tint"></div></div>
+    <div class="edge"></div>
+    <div class="shade"></div>
+    <h1>ASTRAL JUMP</h1>
+    <div class="sub">HOLD SHIFT · LEAVE YOUR BODY</div>
+    <div class="tag">Your body cannot pass. <b>Your shadow can.</b></div>
+  </div>
+</body>
+</html>

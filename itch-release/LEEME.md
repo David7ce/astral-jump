@@ -10,7 +10,8 @@ mismo orden que el formulario de itch («Edit game»). Copia y pega cada valor.
 | `astral-jump-0.5.2.html` | **El juego entero en un solo archivo** (1,3 MB). Se sube tal cual a itch, se puede incrustar en un `<iframe>` o abrir con doble clic sin servidor. |
 | `astral-jump-0.5.2.zip` | El mismo build en zip, con `index.html` en la raíz y rutas relativas, probado servido desde una subcarpeta como hace itch. Usa uno de los dos. |
 | `description.md` | Título, URL y descripción corta. |
-| `description.html` | Descripción larga, lista para pegar (inglés y resumen en español). |
+| `description.html` | Descripción larga, lista para pegar (solo inglés). |
+| `images/embed-bg-960x540.png` | Imagen del marco antes de «Run game» (Edit theme → Embed BG); fuente en `.cover/embed.html`. |
 | `images/wall-crossing.gif` | El cruce del muro de la 1-1 en movimiento. |
 | `images/cover-630x500.png` | Portada (tamaño recomendado por itch). |
 | `images/cover-1260x1000.png` | La misma portada al doble, por si la quieres más nítida (itch acepta la misma proporción). |
@@ -84,6 +85,8 @@ Download astral-jump-0.5.2.html and open it in any modern browser (double click)
 **Community** — `Comments` (lo normal en un jam: los jugadores dejan su opinión ahí).
 
 **Visibility & access** — `Public` cuando lo hayas probado en la propia página (ver «Antes de publicar»).
+
+**Theme** (Edit theme) — BG `#080a1c`, BG 2 `#11142b`, Text `#d5dbec`, Link `#8fe6ff`, Headers y Buttons `#f2c46b`, Screenshots `Sidebar`, Embed BG `embed-bg-960x540.png`
 
 **Cover image** — `images/cover-630x500.png`
 
