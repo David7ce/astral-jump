@@ -30,7 +30,8 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 
 | | Material | Astral |
 | --- | --- | --- |
-| Ground, ledges (`#`, `=`) | solid | solid |
+| Ground (`#`) | solid | solid |
+| Ledges, movers and wheels (`=`) | solid | pass through, rest on top, `↓` drops |
 | Walls (`W`) | solid | **pass through** |
 | Astral slabs (`~`) | you see a faint outline | solid, walk on them, drawn over the body |
 | Veils (`V`) | **walk through** | solid, floor to ceiling |
@@ -59,12 +60,14 @@ A blow to either half wakes you up in your body.
 
 | | 1 · The threshold | 2 · The wheels | 3 · The astral tower |
 | --- | --- | --- | --- |
-| The body | follows the astral | follows, but it is **in danger** while empty | **stays**; only a lantern moves it, eight tiles of thread at most |
+| The body | follows the astral | follows, but it is **in danger** while empty | **stays**; only a lantern moves it |
+| Range of the astral | 14 tiles | 12 | 8 |
 | New enemies | shades, wisps | chargers, stalkers | seekers, turncoats, cutters, the echo |
 | New tools | astral jump | **light** (`E`) | lanterns, plates and gates |
 | Bar | 100 %, waiting refills a quarter | 110 %, a quarter | 120 %, waiting refills it all |
 
-Those numbers live in [`src/content/rules.ts`](src/content/rules.ts). **Midnight**
+Every voice you talk to lengthens the bar for the rest of the run. Lamps save once
+each. Those numbers live in [`src/content/rules.ts`](src/content/rules.ts). **Midnight**
 opens when the tower is finished: one heart, the body in danger from the first room,
 every shade a charger and every wisp a seeker. It has its own record.
 
@@ -125,6 +128,7 @@ src/
   types.ts               the data model: chapters, levels, characters, save
   content/
     chapters.ts          the game as data: chapters, ASCII levels, allies, story
+    emblems.ts           the emblem of each room on the world map
     tower.ts             chapter 3, the rooms of the thread
     rules.ts             what each chapter asks for, and Midnight
     voices.ts            what each body thinks

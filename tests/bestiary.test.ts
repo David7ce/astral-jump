@@ -35,7 +35,7 @@ test('the rules get harder and the bar longer chapter by chapter', () => {
   const [one, two, three] = [0, 1, 2].map((i) => rulesFor(i));
   assert.ok(one.bar < two.bar && two.bar < three.bar && three.bar <= MAX_BAR);
   assert.deepEqual([one, two, three].map((r) => r.bodyVulnerable), [false, true, true]);
-  assert.deepEqual([one, two, three].map((r) => r.thread > 0), [false, false, true]);
+  assert.deepEqual([one, two, three].map((r) => r.anchored), [false, false, true]);
   assert.equal(new Set([one, two, three].map((r) => r.stone)).size, 3);
 });
 
@@ -44,8 +44,8 @@ test('only the rooms of the thread use lanterns, plates and cutters', () => {
     for (const level of chapter.levels) {
       const parts = level.objects.filter((o) => ['cutter', 'plate', 'gate', 'echo'].includes(o.type)).length;
       const lanterns = parseLevel(level).spawns.filter((s) => s.kind === 'lantern').length;
-      assert.equal(lanterns > 0, rulesFor(index).thread > 0, level.id);
-      if (rulesFor(index).thread === 0) assert.equal(parts, 0, level.id);
+      assert.equal(lanterns > 0, rulesFor(index).anchored, level.id);
+      if (!rulesFor(index).anchored) assert.equal(parts, 0, level.id);
     }
   });
 });

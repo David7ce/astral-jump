@@ -58,7 +58,6 @@ export class AstralSystem {
     }
 
     this.vitals.update(dt, this.active);
-    this.bus.emit('energy:changed', { value: this.vitals.energy, max: this.vitals.maxEnergy });
 
     if (this.active && this.vitals.energy <= 0) {
       this.active = false;

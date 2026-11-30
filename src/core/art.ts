@@ -26,14 +26,6 @@ export const STONE = {
   edge: '#0f0c1b',
 } as const;
 
-export const ASTRAL_COLOURS = {
-  wall: 0x6fd8ff,
-  glow: 0x8fe6ff,
-  spark: 0xd8fbff,
-  veil: 0x1b2a6b,
-  fog: 0x3f7fd0,
-} as const;
-
 export type Pose = 'idle' | 'walkA' | 'walkB' | 'jump' | 'fall';
 
 // ---------------------------------------------------------------------------
@@ -385,6 +377,28 @@ const SPRITES: Record<string, SpriteSpec> = {
       '.....##.....',
     ],
     palette: { '#': '#3a0d1a', r: '#ff6a7a' },
+  },
+  bell: {
+    rows: [
+      '......##......',
+      '.....#LL#.....',
+      '.....#LL#.....',
+      '....##CC##....',
+      '...#CCccLL#...',
+      '..#CCccccLL#..',
+      '..#CccccccL#..',
+      '..#CccccccL#..',
+      '..#CccccccL#..',
+      '..#CccccccL#..',
+      '.#CCccccccLL#.',
+      '.#CccccccccL#.',
+      '#CCcccccccLLL#',
+      '#LLLLLLLLLLLL#',
+      '.############.',
+      '.....#CC#.....',
+      '......##......',
+    ],
+    palette: { '#': '#0d0a16', L: '#a86a2c', c: '#f2a94a', C: '#ffe7ad' },
   },
   lantern: {
     rows: [

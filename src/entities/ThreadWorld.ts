@@ -9,7 +9,7 @@ import type { Player } from './Player';
 export interface ThreadHost {
   scene: Phaser.Scene;
   player: Player;
-  /** Length of the thread in tiles; 0 leaves the astral loose. */
+  /** How far the astral goes, in tiles. */
   length: number;
   /** The body left behind, or null while the player is in it. */
   ghost: () => Point | null;
@@ -96,7 +96,7 @@ export class ThreadWorld {
     }
 
     this.ring = scene.add
-      .circle(0, 0, Math.max(1, host.length) * TILE)
+      .circle(0, 0, host.length * TILE)
       .setStrokeStyle(1, 0xf2c46b, 0.35)
       .setDepth(DEPTH.fx)
       .setVisible(false);
@@ -114,7 +114,7 @@ export class ThreadWorld {
     }
     this.stepPlates(ghost);
 
-    this.ring.setVisible(ghost !== null && length > 0);
+    this.ring.setVisible(ghost !== null);
     for (const lantern of this.lanterns) lantern.glow.setScale(1).setAlpha(0.35);
     if (!ghost) {
       // The body warms itself at a lantern: the bar comes back whole.
@@ -122,7 +122,7 @@ export class ThreadWorld {
       for (const echo of this.echoes) this.hush(echo);
       return;
     }
-    if (length > 0) this.pull(ghost, length * TILE);
+    this.pull(ghost, length * TILE);
     nearestAnchor(this.lanterns, player, LANTERN_REACH)?.glow.setScale(1.7).setAlpha(0.9);
     if (this.stepEchoes(ghost)) return;
 

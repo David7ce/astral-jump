@@ -38,8 +38,12 @@ test('an astral jump goes through a wall', () => {
   assert.equal(blinkTo(body, 1, 100, at({ '7,15': 'wall' })), body.x + reach);
 });
 
-test('a veil, the ground and a ledge stop an astral jump one tile short', () => {
-  for (const kind of ['veil', 'ground', 'platform', 'astral'] as TileKind[]) {
+test('a ledge lets the astral through', () => {
+  assert.equal(blinkTo(body, 1, 100, at({ '8,15': 'platform' })), body.x + reach);
+});
+
+test('a veil, the ground and a slab stop an astral jump one tile short', () => {
+  for (const kind of ['veil', 'ground', 'astral'] as TileKind[]) {
     assert.equal(blinkTo(body, 1, 100, at({ '8,15': kind })), 7 * TILE + 16, kind);
   }
 });

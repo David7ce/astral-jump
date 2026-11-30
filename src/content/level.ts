@@ -41,8 +41,9 @@ export interface ParsedLevel {
 }
 
 /**
- * Two worlds, two sets of solids. Ground and ledges exist in both; walls are
- * only real in the material world; astral slabs and veils only while projected.
+ * Two worlds, two sets of solids. Ground exists in both; walls are only real in
+ * the material world; astral slabs and veils only while projected. A ledge is
+ * solid for the body; the astral passes through it and can rest on top.
  */
 export const MATERIAL_SOLID: ReadonlySet<TileKind> = new Set<TileKind>([
   'ground',
@@ -52,7 +53,6 @@ export const MATERIAL_SOLID: ReadonlySet<TileKind> = new Set<TileKind>([
 
 export const ASTRAL_SOLID: ReadonlySet<TileKind> = new Set<TileKind>([
   'ground',
-  'platform',
   'astral',
   'veil',
 ]);

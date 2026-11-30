@@ -30,6 +30,8 @@ export interface PadEvent {
 
 export class Input {
   private readonly up: Phaser.Input.Keyboard.Key;
+  private readonly down: Phaser.Input.Keyboard.Key;
+  private readonly s: Phaser.Input.Keyboard.Key;
   private readonly left: Phaser.Input.Keyboard.Key;
   private readonly right: Phaser.Input.Keyboard.Key;
   private readonly a: Phaser.Input.Keyboard.Key;
@@ -44,6 +46,7 @@ export class Input {
   private readonly dispose: Array<() => void> = [];
 
   private gpMove = 0;
+  private gpDown = false;
   private gpJump = false;
   private gpAstral = false;
   /** The pad state the edges are compared against; seeded on the first read. */
@@ -65,6 +68,8 @@ export class Input {
     if (!keyboard) throw new Error('a keyboard is required');
 
     this.up = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.UP);
+    this.down = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN);
+    this.s = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S);
     this.left = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT);
     this.right = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT);
     this.a = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A);
@@ -126,6 +131,7 @@ export class Input {
   /** Called once per frame by the scene, before reading anything. */
   poll(pad: PadButtons): void {
     this.gpMove = (pad.right ? 1 : 0) - (pad.left ? 1 : 0);
+    this.gpDown = pad.down;
     this.gpJump = pad.jump;
     this.gpAstral = pad.astral;
 
@@ -161,6 +167,11 @@ export class Input {
 
   get jumpHeld(): boolean {
     return this.space.isDown || this.up.isDown || this.w.isDown || this.pad.jump || this.gpJump;
+  }
+
+  /** The astral drops through the ledge under it. */
+  get downHeld(): boolean {
+    return this.down.isDown || this.s.isDown || this.gpDown;
   }
 
   /** Holding SHIFT (or the pad button) projects; letting go comes back. */

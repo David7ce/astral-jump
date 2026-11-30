@@ -10,7 +10,6 @@ const ES = {
   'title.continue': 'CONTINUAR',
   'title.choose': 'ELIGE CUERPO',
   'title.map': 'MAPA DEL MUNDO',
-  'title.enter': 'ENTRAR',
   'title.jam': 'Game Off 2026 · tema SHIFT',
   'title.best': 'Récord {time}',
   'title.saved': 'Partida: capítulo {chapter} · {name}',
@@ -69,7 +68,6 @@ const ES = {
   'hud.shards': 'ESQUIRLAS {n}',
   'hud.astral': 'ASTRAL',
   'hud.energy': 'ENERGÍA',
-  'hud.hp': 'VIDA',
   'hud.locked': 'AGOTADA',
   'hud.hint': 'SHIFT',
   'hud.key.down': 'pulsado',
@@ -81,12 +79,10 @@ const ES = {
   'toast.health': '+ vida',
   'toast.shard': 'Esquirla {n}',
   'toast.empty': 'Sin energía astral',
-  'toast.respawn': 'Vuelves al último guardado',
   'toast.level': '{name}',
   'toast.astral': 'Proyección astral · salto ×2: salto astral',
+  'toast.voice': 'Una voz más: tu barra crece',
   'toast.thread': 'El hilo no deja saltar: vuela hasta un farol y suelta SHIFT',
-  'toast.material': 'Cuerpo material',
-  'toast.shardBonus': 'Las esquirlas te sostienen',
 
   'pause.title': 'PAUSA',
   'pause.resume': 'Continuar',
@@ -108,8 +104,6 @@ const ES = {
   'story.ending': 'FIN',
   'story.bonus': 'CAPÍTULO EXTRA',
   'story.credits': 'VER CRÉDITOS',
-  'story.thanks':
-    'Gracias por jugar. Lo siguiente: más capítulos, más aliados y una torre entera que recordar.',
 
   'credits.title': 'CRÉDITOS',
   'credits.by': 'Un juego de David7ce',
@@ -131,13 +125,7 @@ const ES = {
   'dialogue.more': 'ESPACIO / clic para seguir',
   'dialogue.close': 'ESPACIO / clic para cerrar',
 
-  'level.intro': '{name}',
-  'door.locked': 'La puerta no responde todavía',
 
-  'touch.left': '◀',
-  'touch.right': '▶',
-  'touch.jump': 'SALTO',
-  'touch.astral': 'ASTRAL',
 } as const;
 
 const EN: Record<keyof typeof ES, string> = {
@@ -146,7 +134,6 @@ const EN: Record<keyof typeof ES, string> = {
   'title.continue': 'CONTINUE',
   'title.choose': 'CHOOSE A BODY',
   'title.map': 'WORLD MAP',
-  'title.enter': 'ENTER',
   'title.jam': 'Game Off 2026 · theme SHIFT',
   'title.best': 'Best {time}',
   'title.saved': 'Save: chapter {chapter} · {name}',
@@ -205,7 +192,6 @@ const EN: Record<keyof typeof ES, string> = {
   'hud.shards': 'SHARDS {n}',
   'hud.astral': 'ASTRAL',
   'hud.energy': 'ENERGY',
-  'hud.hp': 'LIFE',
   'hud.locked': 'SPENT',
   'hud.hint': 'SHIFT',
   'hud.key.down': 'held',
@@ -217,12 +203,10 @@ const EN: Record<keyof typeof ES, string> = {
   'toast.health': '+ life',
   'toast.shard': 'Shard {n}',
   'toast.empty': 'Out of astral energy',
-  'toast.respawn': 'Back to the last save',
   'toast.level': '{name}',
   'toast.astral': 'Astral projection · jump ×2: astral jump',
+  'toast.voice': 'One more voice: your bar grows',
   'toast.thread': 'The thread holds you: fly to a lantern and let go of SHIFT',
-  'toast.material': 'Material body',
-  'toast.shardBonus': 'The shards hold you up',
 
   'pause.title': 'PAUSED',
   'pause.resume': 'Resume',
@@ -244,8 +228,6 @@ const EN: Record<keyof typeof ES, string> = {
   'story.ending': 'THE END',
   'story.bonus': 'BONUS CHAPTER',
   'story.credits': 'CREDITS',
-  'story.thanks':
-    'Thanks for playing. Next: more chapters, more allies, and a whole tower to remember.',
 
   'credits.title': 'CREDITS',
   'credits.by': 'A game by David7ce',
@@ -267,13 +249,7 @@ const EN: Record<keyof typeof ES, string> = {
   'dialogue.more': 'SPACE / click to continue',
   'dialogue.close': 'SPACE / click to close',
 
-  'level.intro': '{name}',
-  'door.locked': 'The door is not ready yet',
 
-  'touch.left': '◀',
-  'touch.right': '▶',
-  'touch.jump': 'JUMP',
-  'touch.astral': 'ASTRAL',
 };
 
 export type StringKey = keyof typeof ES;

@@ -2,7 +2,7 @@
  * The run: where the player is, what they carry and what the last altar saw.
  * Scenes read and mutate this; it is the only progress that gets persisted.
  */
-import { CHAPTERS, ENDING, shardIds } from '../content/chapters';
+import { CHAPTERS, shardIds } from '../content/chapters';
 import { MIDNIGHT_HP, rulesFor, type ChapterRules } from '../content/rules';
 import { towerRooms } from './players';
 import { FIRST_ROOMS } from './leaderboard';
@@ -12,7 +12,6 @@ import type {
   CharacterDef,
   Checkpoint,
   LevelDef,
-  LocalizedLines,
   SaveData,
 } from '../types';
 
@@ -31,6 +30,8 @@ export class Run {
   timeMs = 0;
   /** Map replays must not replace or erase the active saved run. */
   replay = false;
+  /** Lamps already lit in this run: each one saves once. */
+  readonly lit = new Set<string>();
   /** One heart, the body always in danger and a harder bestiary. */
   midnight = false;
   /** Rooms of the tower this run is climbing: records only compare like with like. */
@@ -85,6 +86,11 @@ export class Run {
     return 'end';
   }
 
+  /** Voices heard in this run; each one lengthens the bar. */
+  get voices(): number {
+    return [...this.seen].filter((key) => key.startsWith('ally:')).length;
+  }
+
   get maxHp(): number {
     return this.midnight ? MIDNIGHT_HP : this.character.stats.maxHp;
   }
@@ -121,12 +127,6 @@ export class Run {
     this.energy = this.character.stats.maxEnergy;
   }
 
-  /** Restart the current room without touching progress. */
-  restartLevel(): void {
-    this.hp = this.character.stats.maxHp;
-    this.energy = this.character.stats.maxEnergy;
-  }
-
   toSave(now = Date.now()): SaveData {
     return {
       version: 1,
@@ -146,18 +146,3 @@ export class Run {
   }
 }
 
-export interface StoryCard {
-  chapterIndex: number;
-  kind: 'story' | 'outro' | 'ending';
-  title: LocalizedLines;
-}
-
-export function cardFor(chapterIndex: number, kind: 'story' | 'outro' | 'ending'): StoryCard {
-  if (kind === 'ending') {
-    return { chapterIndex, kind, title: { es: ['Final'], en: ['End'] } };
-  }
-  const chapter = CHAPTERS[Math.min(chapterIndex, CHAPTERS.length - 1)];
-  return { chapterIndex, kind, title: chapter[kind] };
-}
-
-export { ENDING };

@@ -6,7 +6,7 @@ import { decorColumns } from '../content/decor';
 import { nextVolume } from '../core/volume';
 import { blinkTo, DoubleTap } from '../systems/blink';
 import { shiftState } from '../ui/layout';
-import { MAX_BAR } from '../content/rules';
+import { MAX_BAR, VOICE_BAR, VOICES_HEARD_MAX } from '../content/rules';
 import { voiceFor } from '../content/voices';
 import { parseLevel, standable, type ParsedLevel, type SpawnPoint, type TileKind } from '../content/level';
 import { Emitter, type Bus, type GameEvents } from '../core/events';
@@ -43,8 +43,6 @@ interface Pickup {
   image: Phaser.GameObjects.Image;
   kind: 'potion' | 'health' | 'shard';
   id: string;
-  baseY: number;
-  phase: number;
 }
 
 interface AllyRuntime {
@@ -71,6 +69,7 @@ export class GameScene extends Phaser.Scene {
   private worldW = 0;
   private worldH = 0;
   private groundGroup!: Phaser.Physics.Arcade.StaticGroup;
+  private ledgeGroup!: Phaser.Physics.Arcade.StaticGroup;
   private wallGroup!: Phaser.Physics.Arcade.StaticGroup;
   private slabGroup!: Phaser.Physics.Arcade.StaticGroup;
   private hazardGroup!: Phaser.Physics.Arcade.StaticGroup;
@@ -111,7 +110,6 @@ export class GameScene extends Phaser.Scene {
   private wasOnGround = true;
   private dead = false;
   private finishing = false;
-  private altarArmed = true;
   private taughtAstral = false;
   private elapsed = 0;
 
@@ -131,7 +129,6 @@ export class GameScene extends Phaser.Scene {
     this.safe = null;
     this.ghostRide = null;
     this.lightWait = 0;
-    this.altarArmed = true;
     this.wallTiles = [];
     this.slabTiles = [];
     this.veilTiles = [];
@@ -153,7 +150,7 @@ export class GameScene extends Phaser.Scene {
     const rules = this.run.rules;
     const { stats } = this.run.character;
     this.vitals = new Vitals({ ...stats, maxHp: this.run.maxHp }, this.run.hp);
-    this.vitals.setCapacity(stats.maxEnergy * rules.bar);
+    this.vitals.setCapacity(stats.maxEnergy * rules.bar + VOICE_BAR * this.run.voices);
     // Every room starts with a full bar, the longer it is the later the chapter.
     this.vitals.energy = this.vitals.maxEnergy;
     this.vitals.reserve = rules.reserve;
@@ -199,7 +196,8 @@ export class GameScene extends Phaser.Scene {
 
   private showCapacity(): void {
     this.hud.setCapacity(
-      this.vitals.maxEnergy / (this.run.character.stats.maxEnergy * MAX_BAR),
+      this.vitals.maxEnergy /
+        (this.run.character.stats.maxEnergy * MAX_BAR + VOICE_BAR * VOICES_HEARD_MAX),
       this.vitals.reserve
     );
   }
@@ -220,6 +218,7 @@ export class GameScene extends Phaser.Scene {
 
   private buildTiles(): void {
     this.groundGroup = this.physics.add.staticGroup();
+    this.ledgeGroup = this.physics.add.staticGroup();
     this.wallGroup = this.physics.add.staticGroup();
     this.slabGroup = this.physics.add.staticGroup();
     this.veilGroup = this.physics.add.staticGroup();
@@ -258,7 +257,7 @@ export class GameScene extends Phaser.Scene {
           break;
         }
         case 'platform': {
-          const image = this.groundGroup.create(cx, tile.ty * TILE + 4, 'tile-platform') as
+          const image = this.ledgeGroup.create(cx, tile.ty * TILE + 4, 'tile-platform') as
             Phaser.Physics.Arcade.Image;
           image.setDepth(DEPTH.platforms).setTint(this.run.rules.stone);
           break;
@@ -362,8 +361,6 @@ export class GameScene extends Phaser.Scene {
             image,
             kind: spawn.kind,
             id: spawn.id,
-            baseY: image.y,
-            phase: spawn.tx,
           });
           break;
         }
@@ -400,8 +397,6 @@ export class GameScene extends Phaser.Scene {
             image,
             kind: 'shard',
             id: spawn.id,
-            baseY: image.y,
-            phase: spawn.tx,
           });
           break;
         }
@@ -457,6 +452,7 @@ export class GameScene extends Phaser.Scene {
     this.player.setProjected(false);
 
     this.physics.add.collider(this.player, this.groundGroup);
+    this.addLedge(this.ledgeGroup);
     this.physics.add.collider(this.player, this.wallGroup, undefined, () =>
       this.astral.active ? false : true
     );
@@ -487,14 +483,27 @@ export class GameScene extends Phaser.Scene {
     );
 
     for (const mover of this.movers) {
-      this.physics.add.collider(this.player, mover.image);
+      this.addLedge(mover.image);
     }
     for (const spinner of this.spinners) {
-      for (const pad of spinner.pads) this.physics.add.collider(this.player, pad.image);
+      for (const pad of spinner.pads) this.addLedge(pad.image);
     }
 
     this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
     this.cameras.main.setDeadzone(220, 110);
+  }
+
+  /**
+   * Ledges, movers and wheels: solid for the body. The astral goes through them
+   * from below and from the sides, rests on top, and drops with the down key.
+   */
+  private addLedge(ledge: Phaser.Types.Physics.Arcade.ArcadeColliderType): void {
+    this.physics.add.collider(this.player, ledge, undefined, (_player, other) => {
+      if (!this.astral.active) return true;
+      const { body } = this.player;
+      const top = (other as Phaser.Physics.Arcade.Image).body!.top;
+      return !this.keys.downHeld && body.velocity.y >= 0 && body.prev.y + body.height <= top + 6;
+    });
   }
 
   private buildDoor(): void {
@@ -571,7 +580,7 @@ export class GameScene extends Phaser.Scene {
       this.onAstral(true);
       if (!this.taughtAstral) {
         this.taughtAstral = true;
-        this.hud.toast(t(this.lang, this.run.rules.thread > 0 ? 'toast.thread' : 'toast.astral'), 'good');
+        this.hud.toast(t(this.lang, this.run.rules.anchored ? 'toast.thread' : 'toast.astral'), 'good');
       }
     });
     this.bus.on('astral:exit', ({ reason }) => {
@@ -579,7 +588,7 @@ export class GameScene extends Phaser.Scene {
       if (back) this.placeBody(back);
       this.onAstral(false);
       if (reason === 'empty') {
-        if (this.run.rules.thread === 0) this.unstick();
+        if (!this.run.rules.anchored) this.unstick();
         this.hud.toast(t(this.lang, 'toast.empty'), 'bad');
       }
     });
@@ -707,7 +716,7 @@ export class GameScene extends Phaser.Scene {
 
     if (this.player.y > this.worldH + 90) {
       // With the thread, what falls is the astral: it only wakes up.
-      if (this.astral.active && this.run.rules.thread > 0) this.astral.forceExit('hurt');
+      if (this.astral.active && this.run.rules.anchored) this.astral.forceExit('hurt');
       else this.die();
     }
 
@@ -752,6 +761,14 @@ export class GameScene extends Phaser.Scene {
     return this.astral.active && this.ghost ? { x: this.ghost.x, y: this.ghost.y } : null;
   }
 
+  private padUnder(): Carried | null {
+    return (
+      [...this.movers, ...this.spinners.flatMap((spinner) => spinner.pads)].find((pad) =>
+        pad.supports(this.player.body)
+      ) ?? null
+    );
+  }
+
   private standsOnStone(): boolean {
     if (!this.player.onGround) return false;
     const tx = Math.floor(this.player.x / TILE);
@@ -767,7 +784,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.ghost || reason === 'level') return null;
     const body = { x: this.ghost.x, y: this.ghost.y };
     if (reason === 'hurt') return this.ghostStood ? body : (this.safe ?? body);
-    if (this.run.rules.thread === 0) return null;
+    if (!this.run.rules.anchored) return null;
     return (reason === 'manual' ? this.threads.comeBack() : null) ?? body;
   }
 
@@ -778,10 +795,13 @@ export class GameScene extends Phaser.Scene {
 
   /** A lantern took the body: it is a save point too. */
   private arriveAt({ x, y }: Point): void {
-    this.run.checkpoint = { chapterIndex: this.run.chapterIndex, levelIndex: this.run.levelIndex, x, y };
     this.run.hp = this.vitals.hp;
-    if (this.run.persists) writeSave(this.run.toSave());
     this.invuln = Math.max(this.invuln, 0.6);
+    const lamp = `${this.run.level.id}:${x},${y}`;
+    if (this.run.lit.has(lamp)) return;
+    this.run.lit.add(lamp);
+    this.run.checkpoint = { chapterIndex: this.run.chapterIndex, levelIndex: this.run.levelIndex, x, y };
+    if (this.run.persists) writeSave(this.run.toSave());
     audio.sfx('save');
   }
 
@@ -792,8 +812,8 @@ export class GameScene extends Phaser.Scene {
    */
   private canMaterialise(): boolean {
     // With the thread the body never moves with the astral: it can always return.
-    if (this.run.rules.thread > 0) return true;
-    return this.standsOnStone() && !this.embeddedInWall();
+    if (this.run.rules.anchored) return true;
+    return (this.standsOnStone() || this.padUnder() !== null) && !this.embeddedInWall();
   }
 
   /** Is any part of the body inside a wall cell? */
@@ -888,7 +908,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private checkAltar(): void {
-    if (!this.altar) return;
+    if (!this.altar || this.run.lit.has(`${this.run.level.id}:altar`)) return;
     const near =
       Phaser.Math.Distance.Between(
         this.player.x,
@@ -896,12 +916,8 @@ export class GameScene extends Phaser.Scene {
         this.altar.x,
         this.altar.y - 16
       ) < 38;
-    if (!near) {
-      this.altarArmed = true;
-      return;
-    }
-    if (!this.altarArmed) return;
-    this.altarArmed = false;
+    if (!near) return;
+    this.run.lit.add(`${this.run.level.id}:altar`);
     this.run.checkpoint = {
       chapterIndex: this.run.chapterIndex,
       levelIndex: this.run.levelIndex,
@@ -913,11 +929,10 @@ export class GameScene extends Phaser.Scene {
     if (this.run.persists) writeSave(this.run.toSave());
     audio.sfx('save');
     this.bus.emit('checkpoint:saved', { label: this.run.level.id });
-    this.cameras.main.flash(180, 255, 200, 120, false);
   }
 
   private checkDoor(): void {
-    if (!this.door || (this.run.rules.thread > 0 && this.astral.active)) return;
+    if (!this.door || (this.run.rules.anchored && this.astral.active)) return;
     const near =
       Phaser.Math.Distance.Between(this.player.x, this.player.y, this.door.x, this.door.y - 30) <
       64;
@@ -939,6 +954,9 @@ export class GameScene extends Phaser.Scene {
       const key = `ally:${this.run.level.id}:${ally.spec.name}`;
       if (this.run.seen.has(key)) continue;
       this.run.seen.add(key);
+      this.vitals.grow(VOICE_BAR);
+      this.showCapacity();
+      this.hud.toast(t(this.lang, 'toast.voice'), 'good');
       if (ally.spec.gift) {
         this.vitals.refillEnergy(ally.spec.gift);
         audio.sfx('save');
@@ -980,7 +998,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Astral jump: two quick taps of jump, through walls but never a veil. */
   private blink(): void {
-    if (this.blinkWait > 0 || this.run.rules.thread > 0) return;
+    if (this.blinkWait > 0 || this.run.rules.anchored) return;
     const body = this.player.body;
     const dir = this.keys.moveX < 0 ? -1 : this.keys.moveX > 0 ? 1 : this.player.facing;
     const from = this.player.x;
@@ -1038,7 +1056,7 @@ export class GameScene extends Phaser.Scene {
       this.leaveBody();
     } else {
       this.motes.stop();
-      this.rejoinBody();
+      this.rejoinBody(this.run.rules.anchored);
     }
   }
 
@@ -1049,10 +1067,7 @@ export class GameScene extends Phaser.Scene {
     this.ghost?.destroy();
     this.thread?.destroy();
     this.ghostStood = this.player.onGround;
-    this.ghostRide =
-      [...this.movers, ...this.spinners.flatMap((spinner) => spinner.pads)].find((pad) =>
-        pad.supports(this.player.body)
-      ) ?? null;
+    this.ghostRide = this.padUnder();
 
     this.ghost = this.add
       .image(x, y, this.player.texture.key)
@@ -1065,7 +1080,7 @@ export class GameScene extends Phaser.Scene {
     this.drawThread();
   }
 
-  private rejoinBody(): void {
+  private rejoinBody(quiet: boolean): void {
     const ghost = this.ghost;
     if (ghost) {
       this.tweens.add({
@@ -1079,6 +1094,7 @@ export class GameScene extends Phaser.Scene {
     this.thread?.destroy();
     this.thread = null;
 
+    if (quiet) return;
     // A small arrival: the body lands where the astral stopped.
     const spark = this.add
       .image(this.player.x, this.player.y - 24, 'glow')

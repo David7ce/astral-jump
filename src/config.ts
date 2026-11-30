@@ -31,7 +31,6 @@ export const ASTRAL = {
   worldTimeScale: 2.5,
   /** While projected the avatar moves this much faster than the slowed world. */
   speedBoost: 1.2,
-  jumpBoost: 1.12,
   /** Energy per second while projected. */
   drain: 16,
   /** Energy per second while material, once the cooldown has passed. */
@@ -71,7 +70,6 @@ export const SETTINGS_KEY = 'astral-jump.settings.v1';
 
 export const DEPTH = {
   sky: 0,
-  stars: 1,
   far: 2,
   tiles: 10,
   astralGlow: 9,

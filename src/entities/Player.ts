@@ -13,8 +13,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   readonly def: CharacterDef;
   facing: 1 | -1 = 1;
   projected = false;
-  /** Set by the scene when the player is standing on something that moves. */
-  private carry = { x: 0, y: 0 };
 
   private coyote = 0;
   private buffer = 0;
@@ -172,15 +170,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.body.position.y += dy;
   }
 
-  resetCarry(): void {
-    this.carry.x = 0;
-    this.carry.y = 0;
-  }
-
-  get carried(): { x: number; y: number } {
-    return this.carry;
-  }
-
   preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
     this.glow.setPosition(this.x, this.y - PLAYER.height / 2 - 4);
@@ -217,19 +206,5 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.glow.setVisible(false);
     this.spirit.setVisible(false);
     for (const echo of this.echoes) echo.setVisible(false);
-  }
-
-  revive(x: number, y: number): void {
-    this.body.enable = true;
-    this.setVisible(true);
-    this.glow.setVisible(true);
-    this.setPosition(x, y);
-    this.body.reset(x, y);
-    this.setAlpha(1);
-  }
-
-  /** Astral jump feels lighter; the gravity stays the world's. */
-  get astralJumpBonus(): number {
-    return this.projected ? ASTRAL.jumpBoost : 1;
   }
 }

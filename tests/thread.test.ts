@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Run } from '../src/core/run.ts';
 import { cutsThread, Echo, leash, nearestAnchor } from '../src/systems/thread.ts';
 import { parseLevel, standable } from '../src/content/level.ts';
 import { ASTRAL } from '../src/config.ts';
@@ -7,7 +9,7 @@ import { CHARACTERS } from '../src/content/characters.ts';
 import { Vitals } from '../src/systems/vitals.ts';
 import { CHAPTERS, levels } from '../src/content/chapters.ts';
 import { rulesFor } from '../src/content/rules.ts';
-import { thumbnail } from '../src/content/thumbnail.ts';
+import { emblemFor } from '../src/content/emblems.ts';
 import { solve } from './solver.ts';
 
 const tower = CHAPTERS[2].levels;
@@ -130,13 +132,34 @@ test('the echo is born late and repeats where the astral was', () => {
   assert.equal(echo.push(2, { x: 4, y: 4 }), null);
 });
 
-test('a room thumbnail covers the whole room and marks its door', () => {
+test('every room has an emblem of its own on the map', () => {
+  const emblems = levels().map((level) => emblemFor(level.id));
+  assert.ok(emblems.every((emblem) => emblem !== null));
+  assert.equal(new Set(emblems).size, emblems.length);
+});
+
+test('the range of the astral shortens as you climb, and reaches across every slab', () => {
+  const ranges = [0, 1, 2].map((index) => rulesFor(index).thread);
+  assert.ok(ranges[0] > ranges[1] && ranges[1] > ranges[2]);
   for (const level of levels()) {
-    const cells = thumbnail(parseLevel(level), 120, 36);
-    assert.ok(cells.length > 10, level.id);
-    for (const c of cells) {
-      assert.ok(c.x >= 0 && c.y >= 0 && c.x + c.w <= 120.01 && c.y + c.h <= 36.01, level.id);
+    const range = rulesFor(Number(level.id[0]) - 1).thread;
+    for (const row of level.map) {
+      for (const slab of row.match(/~[~.]*~/g) ?? []) assert.ok(slab.length + 4 <= range, level.id);
     }
-    assert.equal(cells.filter((c) => c.kind === 'door').length, 1, level.id);
   }
+});
+
+test('each voice lengthens the bar once, and a saved run remembers it', () => {
+  const run = new Run('iris');
+  run.seen.add('ally:3-1:Lumen');
+  run.seen.add('ally:3-1:Lumen');
+  run.seen.add('sign:3-1:6');
+  assert.equal(run.voices, 1);
+  assert.equal(new Run('iris', run.toSave()).voices, 1);
+});
+
+test('lamps save once and without a flash', () => {
+  const scene = readFileSync(new URL('../src/scenes/GameScene.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(scene, /main\.flash/);
+  assert.equal(scene.match(/run\.lit\.add/g)?.length, 2);
 });

@@ -63,7 +63,7 @@ try {
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description);
     return result.result.value;
   };
-  const codes = { Shift: 16, ' ': 32, ArrowRight: 39, ArrowLeft: 37, e: 69, Escape: 27 };
+  const codes = { Shift: 16, ' ': 32, ArrowRight: 39, ArrowLeft: 37, ArrowDown: 40, e: 69, Escape: 27 };
   const key = (name, down) => send('Input.dispatchKeyEvent', { type: down ? 'keyDown' : 'keyUp', key: name, windowsVirtualKeyCode: codes[name], code: name });
   const shot = async (name) => {
     const { result } = await send('Page.captureScreenshot', { format: 'png' });
@@ -156,6 +156,52 @@ try {
   const lit = await until((n) => !n.astral);
   check('3-1 a lantern takes the body and fills the bar', lit?.tx === 12 && lit.energy === lit.max, JSON.stringify(lit));
   check('3-1 the lantern is a save point', (await run('return s.run.checkpoint?.x')) === 12 * 32 + 16);
+
+  await run('s.placeBody({ x: 12 * 32 + 16, y: 512 }); s.run.checkpoint = null; return 1');
+  await key('Shift', true);
+  await wait(200);
+  await key('Shift', false);
+  await wait(200);
+  check('3-1 the same lantern does not save twice', (await run('return s.run.checkpoint')) === null);
+
+  // Ledges and wheels: up through them, rest on top, down with the key.
+  for (const [name, tx, ty, top] of [['2-2', 8, 16, 15], ['3-1', 26, 15, 12]]) {
+    await room(name, tx, ty);
+    await key('Shift', true);
+    await key(' ', true);
+    const above = await until((n) => n.y < top * 32 - 20, 4000);
+    await key(' ', false);
+    const rest = await until((n) => Math.abs(n.y - top * 32) < 3, 4000);
+    check(`${name} the astral passes the ledge and rests on it`, above && rest, JSON.stringify(rest));
+    await key('ArrowDown', true);
+    const below = await until((n) => n.y > top * 32 + 24, 4000);
+    await key('ArrowDown', false);
+    await key('Shift', false);
+    check(`${name} the down key drops it`, below !== null);
+  }
+  for (const [name, list, level] of [['2-4', 's.movers[0].image', 'mover'], ['2-1', 's.spinners[0].pads[0].image', 'wheel']]) {
+    await room(name);
+    const up = await run(`
+      s.invuln = 99; const p = ${list};
+      s.placeBody({ x: p.x + (p.originX === 0 ? p.displayWidth / 2 : 0), y: p.y + 110 });
+      return p.y`);
+    await key('Shift', true);
+    await key(' ', true);
+    const past = await until((n) => n.y < up - 60, 4000);
+    await key(' ', false);
+    await key('Shift', false);
+    check(`${name} the astral goes up through the ${level}`, past !== null);
+  }
+
+  await room('1-1', 4);
+  await key('Shift', true);
+  await key('ArrowRight', true);
+  await wait(5500);
+  const ranged = await state();
+  await shot('1-1-range');
+  await key('ArrowRight', false);
+  await key('Shift', false);
+  check('1-1 the range holds at fourteen tiles', ranged.x <= 18 * 32 + 20 && ranged.x > 14 * 32, JSON.stringify(ranged));
 
   await room('3-1', 20);
   await key('Shift', true);
@@ -255,6 +301,9 @@ try {
   await run(`window.__game.scene.getScenes(true).forEach((x) => x.scene.stop()); window.__game.scene.start('world-map', {}); return 1`);
   await wait(600);
   await shot('world-map');
+  await run(`import('/src/core/save.ts').then((m) => m.saveSettings({ ...m.loadSettings(), bonusUnlocked: true, unlockedLevels: ${JSON.stringify(ids)} })).then(() => window.__game.scene.getScene('world-map').scene.restart({})); return 1`);
+  await wait(800);
+  await shot('world-map-open');
   ws.close();
 } finally {
   browser.kill();
