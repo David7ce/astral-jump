@@ -1,7 +1,7 @@
 import type { ParsedLevel } from './level';
 
 /**
- * Columns drawn in front of the actors, only for depth. They stand on plain
+ * Columns drawn behind the actors, only for depth. They stand on plain
  * ground and keep two tiles clear of anything the player has to see.
  */
 export function decorColumns(level: ParsedLevel): number[] {

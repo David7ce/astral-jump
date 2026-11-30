@@ -29,6 +29,7 @@ export class Hud {
   private readonly keyNote: Phaser.GameObjects.Text;
   private keyX = KEY.x;
   private keyState: ShiftState | null = null;
+  private readonly toastBack: Phaser.GameObjects.Rectangle;
   private readonly toastText: Phaser.GameObjects.Text;
   private readonly energyBar: Phaser.GameObjects.Graphics;
   private readonly energyLabel: Phaser.GameObjects.Text;
@@ -121,6 +122,11 @@ export class Hud {
     this.keyNote = keyLabel(KEY.x + KEY.w / 2, KEY.y + KEY.h + 9, 10);
     this.setKey('up');
 
+    this.toastBack = scene.add
+      .rectangle(VIEW_W / 2, VIEW_H - 96, 10, 10, 0x05040c)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud - 1)
+      .setAlpha(0);
     this.toastText = scene.add
       .text(VIEW_W / 2, VIEW_H - 96, '', {
         fontFamily: 'monospace',
@@ -270,23 +276,31 @@ export class Hud {
     if (state === 'blocked') g.lineBetween(this.keyX + 4, KEY.y + KEY.h - 3, this.keyX + KEY.w - 4, KEY.y + 3);
     this.keyText.setY(KEY.y + KEY.h / 2 + down).setColor(look.text);
     this.keyNote
-      .setText(state === 'up' ? '' : t(this.lang, `hud.key.${state}`))
+      .setText(state === 'up' || state === 'down' ? '' : t(this.lang, `hud.key.${state}`))
       .setColor(state === 'blocked' ? BAD : CYAN)
       .setY(KEY.y + KEY.h + 11);
+  }
+
+  /** A soft dark band behind the words: they sit over ground and sky alike. */
+  private backToast(alpha: number): void {
+    this.toastText.setAlpha(alpha);
+    this.toastBack.setAlpha(alpha * 0.72);
   }
 
   toast(text: string, tone: 'good' | 'bad' | 'plain' = 'plain'): void {
     this.toastText
       .setText(text)
-      .setColor(tone === 'bad' ? BAD : tone === 'good' ? CYAN : CREAM)
-      .setAlpha(1);
+      .setColor(tone === 'bad' ? BAD : tone === 'good' ? CYAN : CREAM);
+    this.toastBack.setSize(this.toastText.width + 36, this.toastText.height + 16);
+    this.toastBack.setPosition(this.toastText.x, this.toastText.y).setOrigin(0.5);
+    this.backToast(1);
     this.toastTimer = Math.max(2.4, text.length * 0.06);
   }
 
   update(dt: number): void {
     if (this.toastTimer <= 0) return;
     this.toastTimer -= dt;
-    if (this.toastTimer <= 0.6) this.toastText.setAlpha(Math.max(0, this.toastTimer / 0.6));
+    if (this.toastTimer <= 0.6) this.backToast(Math.max(0, this.toastTimer / 0.6));
   }
 
   destroy(): void {
@@ -300,6 +314,7 @@ export class Hud {
     this.keyCap.destroy();
     this.keyText.destroy();
     this.keyNote.destroy();
+    this.toastBack.destroy();
     this.toastText.destroy();
     for (const heart of this.hearts) heart.destroy();
     this.hearts = [];

@@ -70,7 +70,6 @@ const ES = {
   'hud.energy': 'ENERGÍA',
   'hud.locked': 'AGOTADA',
   'hud.hint': 'SHIFT',
-  'hud.key.down': 'pulsado',
   'hud.key.pending': 'busca suelo',
   'hud.key.blocked': 'sin energía',
 
@@ -194,7 +193,6 @@ const EN: Record<keyof typeof ES, string> = {
   'hud.energy': 'ENERGY',
   'hud.locked': 'SPENT',
   'hud.hint': 'SHIFT',
-  'hud.key.down': 'held',
   'hud.key.pending': 'find ground',
   'hud.key.blocked': 'no energy',
 

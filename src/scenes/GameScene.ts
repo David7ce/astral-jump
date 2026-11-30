@@ -297,13 +297,13 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** Columns in front of the actors. Depth only: they collide with nothing. */
+  /** Columns behind everything that moves. Depth only: they collide with nothing. */
   private buildDecor(): void {
     for (const tx of decorColumns(this.level)) {
       const x = tx * TILE + TILE / 2;
       const top = (this.run.chapterIndex === 2 ? 12 : 9) * TILE;
       const tall = 16 * TILE - top;
-      const column = this.add.graphics().setDepth(DEPTH.player + 2);
+      const column = this.add.graphics().setDepth(DEPTH.tiles - 2);
       column.fillStyle(0x0b0916, 0.9);
       column.fillRect(x - 7, top, 14, tall);
       column.fillRect(x - 11, 16 * TILE - 10, 22, 10);
@@ -311,7 +311,7 @@ export class GameScene extends Phaser.Scene {
       column.fillRect(x - 4, top, 2, tall - 10);
       if (this.run.chapterIndex === 1) {
         // The wheels: brass on top of every shaft.
-        this.add.image(x, top, 'gear').setTint(0x3a2c18).setDepth(DEPTH.player + 2);
+        this.add.image(x, top, 'gear').setTint(0x3a2c18).setDepth(DEPTH.tiles - 2);
       } else if (this.run.chapterIndex === 2) {
         // The astral tower is broken: the shafts end in a splinter of light.
         column.fillStyle(0x0b0916, 0.9);

@@ -229,7 +229,7 @@ try {
   check('1-1 the altar does it once', (await run('return s.vitals.hp === 1 && s.run.checkpoint === null')));
   await room('2-3', 48);
   await key('Shift', true);
-  await until(() => false, 900);
+  await until(() => false, 1500);
   await shot('2-3-danger');
   const warned = await run('return s.bodyInDanger');
   await key('Shift', false);
