@@ -11,6 +11,7 @@ import {
   type ProfileBook,
   type Store,
 } from './profiles';
+import { addRun, board, forgetPlayer, type BoardRow } from './leaderboard';
 import type { SaveData, Settings } from '../types';
 
 const DEFAULT_SETTINGS: Settings = { mute: false, language: 'en' };
@@ -119,6 +120,7 @@ export function renameProfile(id: string, name: string): Profile | null {
 
 export function deleteProfile(id: string): void {
   deleteInBook(store, id);
+  forgetPlayer(store, id);
 }
 
 export interface ProfileSummary {
@@ -141,6 +143,19 @@ export function profileSummary(id: string): ProfileSummary {
     chapter: valid ? save.chapterIndex + 1 : 0,
     hasSave: valid,
   };
+}
+
+/** Logs a finished run of the active player on the local board. */
+export function recordRun(character: string, timeMs: number, shards: number): void {
+  const id = activeId();
+  if (id) addRun(store, { playerId: id, character, timeMs, shards });
+}
+
+export function leaderboard(): BoardRow[] {
+  return board(
+    store,
+    profiles().map(({ id, name }) => ({ id, name, bestMs: profileSummary(id).bestMs }))
+  );
 }
 
 // ---------------------------------------------------------------------------

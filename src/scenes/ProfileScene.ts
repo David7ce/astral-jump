@@ -372,7 +372,7 @@ export class ProfileScene extends Phaser.Scene {
     selectProfile(profile.id);
     audio.start();
     this.inputEl?.blur();
-    this.scene.start('title');
+    this.scene.start('title', {});
   }
 
   private playSelected(): void {
@@ -430,7 +430,7 @@ export class ProfileScene extends Phaser.Scene {
     if (this.leaving || !hasProfile()) return;
     this.leaving = true;
     this.inputEl?.blur();
-    this.scene.start('title');
+    this.scene.start('title', {});
   }
 
   private handleKey(event: KeyboardEvent): void {

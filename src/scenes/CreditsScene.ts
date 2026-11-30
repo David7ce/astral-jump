@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { totalShards } from '../content/chapters';
 import { t } from '../content/strings';
 import { music } from '../audio/music';
-import { loadSettings, saveSettings } from '../core/save';
+import { loadSettings, recordRun, saveSettings } from '../core/save';
 import { gamepad } from '../core/gamepad';
 import { formatTime } from '../core/time';
 import { VIEW_H, VIEW_W } from '../config';
@@ -40,6 +40,9 @@ export class CreditsScene extends Phaser.Scene {
     this.newRecord = false;
 
     const time = Math.round(this.run?.timeMs ?? 0);
+    if (this.run && !this.run.isBonus && !this.run.replay) {
+      recordRun(this.run.character.id, time, this.run.shards.size);
+    }
     // The attic is a victory lap: it never competes for the main record.
     if (!this.run?.isBonus && !this.run?.replay && time > 0 && (this.bestMs === 0 || time < this.bestMs)) {
       this.newRecord = this.bestMs > 0;
@@ -201,7 +204,7 @@ export class CreditsScene extends Phaser.Scene {
   private back(): void {
     if (!this.ready) return;
     this.ready = false;
-    this.scene.start('title');
+    this.scene.start('title', {});
   }
 
   update(): void {

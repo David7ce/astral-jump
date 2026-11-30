@@ -4,9 +4,11 @@ import { t } from '../content/strings';
 import { audio } from '../audio/engine';
 import { music } from '../audio/music';
 import { characterKey } from '../core/art';
-import { loadSave, eraseSave, loadSettings, saveSettings, activeProfile, hasProfile } from '../core/save';
+import { loadSave, loadSettings, saveSettings, activeProfile, hasProfile } from '../core/save';
 import { formatTime } from '../core/time';
 import { Run } from '../core/run';
+import { totalShards } from '../content/chapters';
+import { helpFor, nextItem, titleMenu, type MenuId, type MenuItem } from '../core/menu';
 import { gamepad } from '../core/gamepad';
 import { VIEW_H, VIEW_W } from '../config';
 import type { CharacterDef, Lang } from '../types';
@@ -14,11 +16,17 @@ import type { SaveData } from '../types';
 
 interface TitleData {
   selected?: number;
+  focus?: MenuId;
 }
 
-const CARD_W = 258;
-const CARD_H = 196;
-const CARD_Y = 348;
+const CARD_W = 182;
+const CARD_H = 236;
+const CARD_Y = 330;
+const CARD_STEP = CARD_W + 12;
+const CARDS_X = 644;
+const MENU_X = 48;
+const MENU_Y = 196;
+const MENU_STEP = 36;
 
 export class TitleScene extends Phaser.Scene {
   private lang: Lang = 'es';
@@ -28,6 +36,14 @@ export class TitleScene extends Phaser.Scene {
   private bestMs = 0;
   private bonus = false;
   private starting = false;
+  private menu: MenuItem[] = [];
+  private menuIndex = 0;
+  private rows: Phaser.GameObjects.Text[] = [];
+  private hint!: Phaser.GameObjects.Text;
+  /** New game was pressed once over a saved run. */
+  private armed = false;
+  private shards = 0;
+  private muted = false;
 
   constructor() {
     super('title');
@@ -42,6 +58,12 @@ export class TitleScene extends Phaser.Scene {
     this.bonus = settings.bonusUnlocked === true;
     this.cards = [];
     this.starting = false;
+    this.menu = titleMenu({ hasSave: this.save !== null, attic: this.bonus });
+    this.menuIndex = Math.max(0, this.menu.findIndex((item) => item.id === data.focus));
+    this.rows = [];
+    this.armed = false;
+    this.muted = settings.mute;
+    this.shards = new Set([...(settings.collectedShards ?? []), ...(this.save?.shards ?? [])]).size;
   }
 
   create(): void {
@@ -82,7 +104,7 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(VIEW_W / 2, 170, t(this.lang, 'title.choose'), {
+      .text(CARDS_X, 176, t(this.lang, 'title.choose'), {
         fontFamily: 'monospace',
         fontSize: '12px',
         color: '#7f93b8',
@@ -92,32 +114,26 @@ export class TitleScene extends Phaser.Scene {
 
     CHARACTERS.forEach((character, index) => this.buildCard(character, index));
 
-    const buttonsY = 480;
-    const buttons: Array<[string, () => void]> = [[t(this.lang, 'title.new'), () => this.begin(false)]];
-    if (this.save) buttons.push([t(this.lang, 'title.continue'), () => this.begin(true)]);
-    buttons.push([t(this.lang, 'title.map'), () => this.openMap()]);
-    buttons.forEach(([label, action], index) => {
-      const x = VIEW_W / 2 + (index - (buttons.length - 1) / 2) * 190;
-      this.button(x, buttonsY, label, action);
+    this.menu.forEach((_, index) => {
+      const row = this.add
+        .text(MENU_X, MENU_Y + index * MENU_STEP, '', {
+          fontFamily: 'monospace',
+          fontSize: '17px',
+          fixedWidth: 270,
+          padding: { x: 12, y: 5 },
+        })
+        .setInteractive({ useHandCursor: true });
+      row.on('pointerover', () => this.focusItem(index));
+      row.on('pointerdown', () => {
+        this.focusItem(index);
+        this.activate();
+      });
+      this.rows.push(row);
     });
 
-    this.add
-      .text(24, VIEW_H - 22, t(this.lang, 'title.controls'), {
-        fontFamily: 'monospace',
-        fontSize: '12px',
-        color: '#98a6c4',
-      })
+    this.hint = this.add
+      .text(24, VIEW_H - 16, '', { fontFamily: 'monospace', fontSize: '12px', color: '#98a6c4' })
       .setOrigin(0, 1);
-
-    this.add
-      .text(VIEW_W - 24, 20, `${t(this.lang, 'title.lang')}: ${this.lang.toUpperCase()} · L`, {
-        fontFamily: 'monospace',
-        fontSize: '12px',
-        color: '#7f93b8',
-      })
-      .setOrigin(1, 0)
-      .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => this.toggleLang());
 
     this.add
       .text(VIEW_W - 24, 40, t(this.lang, 'title.jam'), {
@@ -135,18 +151,6 @@ export class TitleScene extends Phaser.Scene {
           color: '#f2c46b',
         })
         .setOrigin(1, 0);
-    }
-
-    if (this.bonus) {
-      this.add
-        .text(VIEW_W - 24, 76, t(this.lang, 'title.attic'), {
-          fontFamily: 'monospace',
-          fontSize: '12px',
-          color: '#8fe6ff',
-        })
-        .setOrigin(1, 0)
-        .setInteractive({ useHandCursor: true })
-        .on('pointerdown', () => this.beginBonus());
     }
 
     const player = activeProfile();
@@ -177,57 +181,132 @@ export class TitleScene extends Phaser.Scene {
           }
         )
         .setOrigin(0, 0);
-      this.add
-        .text(24, 56, `${t(this.lang, 'title.erase')} · X`, {
-          fontFamily: 'monospace',
-          fontSize: '11px',
-          color: '#7f93b8',
-        })
-        .setOrigin(0, 0)
-        .setInteractive({ useHandCursor: true })
-        .on('pointerdown', () => this.erase());
     }
 
     this.refresh();
 
-    const kb = this.input.keyboard;    kb?.on('keydown-LEFT', () => this.step(-1));
-    kb?.on('keydown-A', () => this.step(-1));
-    kb?.on('keydown-RIGHT', () => this.step(1));
-    kb?.on('keydown-D', () => this.step(1));
-    kb?.on('keydown-ENTER', () => this.begin(false));
-    kb?.on('keydown-SPACE', () => this.begin(false));
-    kb?.on('keydown-C', () => this.begin(true));
+    this.refreshMenu();
+
+    const kb = this.input.keyboard;
+    for (const key of ['LEFT', 'A']) kb?.on(`keydown-${key}`, () => this.step(-1));
+    for (const key of ['RIGHT', 'D']) kb?.on(`keydown-${key}`, () => this.step(1));
+    for (const key of ['UP', 'W']) kb?.on(`keydown-${key}`, () => this.moveMenu(-1));
+    for (const key of ['DOWN', 'S']) kb?.on(`keydown-${key}`, () => this.moveMenu(1));
+    for (const key of ['ENTER', 'SPACE']) {
+      // A held key must not answer the "start over?" question by itself.
+      kb?.on(`keydown-${key}`, (event: KeyboardEvent) => {
+        if (!event.repeat) this.activate();
+      });
+    }
+    kb?.on('keydown-C', () => {
+      if (this.save) this.begin(true);
+    });
     kb?.on('keydown-L', () => this.toggleLang());
     kb?.on('keydown-M', () => this.toggleMute());
-    kb?.on('keydown-X', () => this.erase());
     kb?.on('keydown-T', () => this.beginBonus());
     kb?.on('keydown-V', () => this.openMap());
+    kb?.on('keydown-B', () => this.openTimes());
     kb?.on('keydown-P', () => this.openPlayers());
   }
 
-  private button(x: number, y: number, label: string, action: () => void): void {
-    const text = this.add
-      .text(x, y, label, {
-        fontFamily: 'monospace',
-        fontSize: '20px',
-        color: '#f2c46b',
-        backgroundColor: '#151029',
-        padding: { x: 20, y: 9 },
-      })
-      .setOrigin(0.5)
-      .setInteractive({ useHandCursor: true });
-    text.on('pointerover', () => text.setColor('#ffffff'));
-    text.on('pointerout', () => text.setColor('#f2c46b'));
-    text.on('pointerdown', action);
+  private moveMenu(delta: number): void {
+    this.focusItem(nextItem(this.menuIndex, delta, this.menu.length));
+  }
+
+  private focusItem(index: number): void {
+    if (index !== this.menuIndex) this.armed = false;
+    this.menuIndex = index;
+    this.refreshMenu();
+  }
+
+  private label(id: MenuId): string {
+    switch (id) {
+      case 'continue':
+        return t(this.lang, 'title.continue');
+      case 'new':
+        return t(this.lang, this.armed ? 'title.newConfirm' : 'title.new');
+      case 'map':
+        return t(this.lang, 'title.map');
+      case 'times':
+        return t(this.lang, 'title.times');
+      case 'attic':
+        return this.bonus
+          ? t(this.lang, 'title.atticItem')
+          : t(this.lang, 'title.atticLocked', { n: this.shards, total: totalShards() });
+      case 'players':
+        return t(this.lang, 'title.players');
+      case 'lang':
+        return t(this.lang, 'title.langItem');
+      case 'sound':
+        return t(this.lang, 'title.sound', {
+          state: t(this.lang, this.muted ? 'pause.off' : 'pause.on'),
+        });
+    }
+  }
+
+  private refreshMenu(): void {
+    this.rows.forEach((row, index) => {
+      const item = this.menu[index];
+      const focused = index === this.menuIndex;
+      row
+        .setText(`${focused ? '>' : ' '} ${this.label(item.id)}`)
+        .setColor(!item.enabled ? '#7f8798' : focused ? '#ffffff' : '#f2c46b')
+        .setBackgroundColor(focused ? '#354363' : '#151029');
+    });
+    this.refreshHint();
+  }
+
+  private refreshHint(): void {
+    const item = this.menu[this.menuIndex];
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    const help = this.armed
+      ? t(this.lang, 'title.newHint')
+      : item.id === 'attic' && !item.enabled
+        ? t(this.lang, 'title.atticHint', { total: totalShards() })
+        : t(this.lang, helpFor({ pad: gamepad.connected, touch }));
+    if (this.hint.text !== help) this.hint.setText(help);
+  }
+
+  private activate(): void {
+    const item = this.menu[this.menuIndex];
+    if (!item.enabled) return;
+    switch (item.id) {
+      case 'continue':
+        return this.begin(true);
+      case 'new':
+        if (this.save && !this.armed) {
+          this.armed = true;
+          return this.refreshMenu();
+        }
+        return this.begin(false);
+      case 'map':
+        return this.openMap();
+      case 'times':
+        return this.openTimes();
+      case 'attic':
+        return this.beginBonus();
+      case 'players':
+        return this.openPlayers();
+      case 'lang':
+        return this.toggleLang();
+      case 'sound':
+        return this.toggleMute();
+    }
+  }
+
+  private openTimes(): void {
+    if (this.starting) return;
+    this.starting = true;
+    this.scene.start('times', { selected: this.selected });
   }
 
   private buildCard(character: CharacterDef, index: number): void {
     const total = CHARACTERS.length;
-    const x = VIEW_W / 2 + (index - (total - 1) / 2) * (CARD_W + 26);
+    const x = CARDS_X + (index - (total - 1) / 2) * CARD_STEP;
 
     const panel = this.add.graphics();
     const portrait = this.add
-      .image(0, -84, characterKey(character.id, 'idle'))
+      .image(0, -100, characterKey(character.id, 'idle'))
       .setScale(1.55)
       .setOrigin(0.5, 0);
     const name = this.add
@@ -250,7 +329,7 @@ export class TitleScene extends Phaser.Scene {
         fontSize: '11px',
         color: '#9aa8c6',
         align: 'center',
-        wordWrap: { width: CARD_W - 36 },
+        wordWrap: { width: CARD_W - 24 },
         lineSpacing: 3,
       })
       .setOrigin(0.5, 0);
@@ -265,11 +344,6 @@ export class TitleScene extends Phaser.Scene {
       Phaser.Geom.Rectangle.Contains
     );
     container.on('pointerdown', () => {
-      this.selected = index;
-      this.refresh();
-      this.begin(false);
-    });
-    container.on('pointerover', () => {
       this.selected = index;
       this.refresh();
     });
@@ -294,7 +368,8 @@ export class TitleScene extends Phaser.Scene {
         panel.lineStyle(1, 0xf2c46b, 0.5);
         panel.strokeRect(-CARD_W / 2 + 5, -CARD_H / 2 + 11, CARD_W - 10, CARD_H - 10);
       }
-      card.setScale(selected ? 1 : 0.94);
+      // No scaling here: nearest-neighbour text loses whole rows of pixels.
+      card.setAlpha(selected ? 1 : 0.8);
     });
   }
 
@@ -336,18 +411,14 @@ export class TitleScene extends Phaser.Scene {
   private toggleLang(): void {
     this.lang = this.lang === 'es' ? 'en' : 'es';
     saveSettings({ ...loadSettings(), language: this.lang });
-    this.scene.restart({ selected: this.selected });
+    this.scene.restart({ selected: this.selected, focus: this.menu[this.menuIndex].id });
   }
 
   private toggleMute(): void {
     const muted = audio.toggleMute();
     saveSettings({ ...loadSettings(), mute: muted });
-  }
-
-  private erase(): void {
-    eraseSave();
-    this.save = null;
-    this.scene.restart({ selected: this.selected });
+    this.muted = muted;
+    this.refreshMenu();
   }
 
   update(): void {
@@ -356,6 +427,9 @@ export class TitleScene extends Phaser.Scene {
     if (pressed.left) this.step(-1);
     if (pressed.right) this.step(1);
     if (pressed.pause) { this.openMap(); return; }
-    if (pressed.jump || pressed.astral) this.begin(false);
+    if (pressed.up) this.moveMenu(-1);
+    if (pressed.down) this.moveMenu(1);
+    if (pressed.jump) this.activate();
+    else this.refreshHint();
   }
 }

@@ -15,7 +15,7 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 - `Shift` — astral projection, **held** while you want it; in the astral, **hold jump to fly**
 - Scroll through each room to its door: every room, passage included, ends at a door.
 - `Esc` — pause and settings (language, mute, restart, title) · `R` — restart the room · `M` — mute
-- `L` — language on the title (the game opens in English) · `V` — world map · `T` — the attic, once unlocked · `P` — players
+- Title menu: `↑` `↓` choose, `←` `→` body, `Enter` activate. Shortcuts: `C` continue, `L` language (the game opens in English), `V` world map, `B` times, `T` the attic once unlocked, `P` players
 - **Players.** The first time you open the game it asks for a name; that name keeps
   its own run, its own record and its own attic in this browser. `P` on the title
   switches player or adds another one, without touching the others.
@@ -67,6 +67,9 @@ in the browser. There is no account and no server, so the itch build and the
 single-file build behave exactly the same. The first launch after this existed
 recovers the old single save as the first player (named `Jugador 1`; `F2` on the
 player card renames it).
+
+The title also has a local board of times: the best run of each player with each
+body, in this browser. Attic runs and map replays never enter it.
 
 Every run is on a clock. The HUD counts the time you actually play (the pause menu
 does not), the credits compare it with your best, and the title keeps the record.

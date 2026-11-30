@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CHAPTERS } from '../content/chapters';
+import { CHARACTERS } from '../content/characters';
 import { VIEW_H, VIEW_W } from '../config';
 import { gamepad } from '../core/gamepad';
 import { mapProgress } from '../core/progress';
@@ -115,7 +116,7 @@ export class WorldMapScene extends Phaser.Scene {
   private back(): void {
     if (this.leaving) return;
     this.leaving = true;
-    this.scene.start('title');
+    this.scene.start('title', { selected: CHARACTERS.findIndex((c) => c.id === this.character), focus: 'map' });
   }
 
   update(): void {

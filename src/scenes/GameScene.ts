@@ -1040,7 +1040,7 @@ export class GameScene extends Phaser.Scene {
         label: t(this.lang, 'pause.quit'),
         run: () => {
           this.closePause();
-          this.scene.start('title');
+          this.scene.start('title', {});
         },
       },
     ];

@@ -29,11 +29,11 @@ export const CHARACTERS: readonly CharacterDef[] = [
     id: 'nao',
     name: 'Nao',
     title: {
-      es: 'El funámbulo',
+      es: 'Equilibrista',
       en: 'The tightrope walker',
     },
     blurb: {
-      es: 'Ligera y rápida. Tres golpes, mucha altura.',
+      es: 'Pies ligeros. Tres golpes, mucha altura.',
       en: 'Light and quick. Three hits, plenty of height.',
     },
     palette: {
