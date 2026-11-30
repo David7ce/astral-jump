@@ -6,6 +6,7 @@ import { decorColumns } from '../content/decor';
 import { nextVolume } from '../core/volume';
 import { blinkTo, DoubleTap } from '../systems/blink';
 import { shiftState } from '../ui/layout';
+import type { LabHost, ThreadLab } from '../lab/ThreadLab';
 import { parseLevel, type ParsedLevel, type TileKind } from '../content/level';
 import { Emitter, type Bus, type GameEvents } from '../core/events';
 import { Input } from '../core/input';
@@ -31,6 +32,8 @@ interface GameData {
   respawn?: boolean;
   /** Development only: start here, with no fade. */
   at?: { x: number; y: number };
+  /** Prototype rules; only the lab build passes them. */
+  lab?: (host: LabHost) => ThreadLab;
 }
 
 interface Pickup {
@@ -96,6 +99,8 @@ export class GameScene extends Phaser.Scene {
   private pauseActions: Array<() => void> = [];
   private pauseIndex = 0;
 
+  private labMaker?: (host: LabHost) => ThreadLab;
+  private lab: ThreadLab | null = null;
   private tap = new DoubleTap(0.28);
   private blinkWait = 0;
   private invuln = 0;
@@ -113,6 +118,8 @@ export class GameScene extends Phaser.Scene {
 
   create(data: GameData): void {
     this.run = data.run;
+    this.labMaker = data.lab;
+    this.lab = null;
     this.lang = loadSettings().language;
     this.dead = false;
     this.finishing = false;
@@ -173,7 +180,25 @@ export class GameScene extends Phaser.Scene {
     music.setAstral(false);
     music.setVolume(0.9);
 
+    this.lab = this.labMaker?.(this.labHost()) ?? null;
     if (!data.at) this.cameras.main.fadeIn(420, 5, 4, 12);
+  }
+
+  private labHost(): LabHost {
+    return {
+      scene: this,
+      player: this.player,
+      walkers: this.walkers,
+      lang: this.lang,
+      ghost: () => (this.astral.active && this.ghost ? { x: this.ghost.x, y: this.ghost.y } : null),
+      hurt: (x) => this.hurt(x),
+      refill: () => this.vitals.refillEnergy(this.vitals.maxEnergy),
+      arrived: ({ x, y }) => {
+        this.run.checkpoint = { chapterIndex: this.run.chapterIndex, levelIndex: this.run.levelIndex, x, y };
+        audio.sfx('save');
+      },
+      say: (text) => this.hud.toast(text, 'good'),
+    };
   }
 
   /**
@@ -518,6 +543,11 @@ export class GameScene extends Phaser.Scene {
       }
     });
     this.bus.on('astral:exit', ({ reason }) => {
+      if (this.lab && this.ghost) {
+        const { x, y } = this.lab.comeBack({ x: this.ghost.x, y: this.ghost.y }, reason === 'manual');
+        this.player.setPosition(x, y);
+        this.player.body.reset(x, y);
+      }
       this.onAstral(false);
       if (reason === 'empty') {
         this.unstick();
@@ -620,6 +650,7 @@ export class GameScene extends Phaser.Scene {
     if (body.left < 0) body.position.x = 0;
     if (body.right > this.worldW) body.position.x = this.worldW - body.width;
 
+    this.lab?.step(dt);
     if (this.astral.active) this.drawThread();
 
     for (const walker of this.walkers) {
@@ -683,6 +714,8 @@ export class GameScene extends Phaser.Scene {
    * astral slab would drop the player into the void, so it waits.
    */
   private canMaterialise(): boolean {
+    // With the thread the body never moves with the astral: it can always return.
+    if (this.lab) return true;
     if (!this.player.onGround) return false;
     const body = this.player.body;
     const beneath = this.cells.get(
@@ -816,7 +849,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private checkDoor(): void {
-    if (!this.door) return;
+    if (!this.door || (this.lab && this.astral.active)) return;
     const near =
       Phaser.Math.Distance.Between(this.player.x, this.player.y, this.door.x, this.door.y - 30) <
       64;
@@ -862,7 +895,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Astral jump: two quick taps of jump, through walls but never a veil. */
   private blink(): void {
-    if (this.blinkWait > 0) return;
+    if (this.blinkWait > 0 || this.lab) return;
     const body = this.player.body;
     const dir = this.keys.moveX < 0 ? -1 : this.keys.moveX > 0 ? 1 : this.player.facing;
     const from = this.player.x;
@@ -1069,7 +1102,7 @@ export class GameScene extends Phaser.Scene {
   private restartLevel(fromDeath: boolean): void {
     this.run.hp = this.run.character.stats.maxHp;
     this.run.energy = this.run.character.stats.maxEnergy;
-    this.scene.restart({ run: this.run, respawn: fromDeath });
+    this.scene.restart({ run: this.run, respawn: fromDeath, lab: this.labMaker });
   }
 
   private finishLevel(): void {
@@ -1078,7 +1111,7 @@ export class GameScene extends Phaser.Scene {
     this.astral.forceExit('level');
     this.run.hp = this.vitals.hp;
     this.run.refill();
-    saveSettings(completeLevel(loadSettings(), this.run.chapterIndex, this.run.levelIndex));
+    if (!this.labMaker) saveSettings(completeLevel(loadSettings(), this.run.chapterIndex, this.run.levelIndex));
     if (this.run.replay && this.run.shards.size >= totalShards()) {
       saveSettings({ ...loadSettings(), bonusUnlocked: true });
     }
@@ -1087,6 +1120,12 @@ export class GameScene extends Phaser.Scene {
     this.player.body.enable = false;
     const last = this.run.isLastLevelOfChapter && this.run.chapterIndex >= CHAPTERS.findIndex((c) => c.id === 'tower');
     this.openDoor(last, () => {
+      if (this.labMaker) {
+        this.run.checkpoint = null;
+        this.run.timeMs = 0;
+        this.scene.restart({ run: this.run, lab: this.labMaker });
+        return;
+      }
       if (this.run.replay) {
         this.scene.start('world-map', { character: this.run.character.id, selectedId: this.run.level.id });
         return;

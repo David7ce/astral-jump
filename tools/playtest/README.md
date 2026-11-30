@@ -11,6 +11,7 @@ run with the Playwright MCP tool `browser_run_code_unsafe` against `npm run dev`
 | `flow.js` | Jumps to every pill, astral jump, leaving while projected, the attic, the whole ending |
 | `title.js` | Title menu, board of times, confirmation, languages |
 | `players.js` | Player cards: create, rename, delete, cancel |
+| `thread.js` | The six legs of the thread prototype, its dangers and the map. Never run yet |
 | `record-gif.js` | Records the wall crossing; needs `node tools/playtest/serve.cjs <dir>` to receive it |
 | `serve.cjs` | Serves a folder on port 8917, the way itch serves a subfolder |
 

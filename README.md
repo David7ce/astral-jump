@@ -99,6 +99,9 @@ npm run release  # both, plus the checks (relative paths, forward-slash zip entr
 In development, `?room=2-4&pill=1` (or `__jump('2-4', 1)` in the console) starts straight
 in a room, on one of its pills. It is stripped from the published build.
 
+`npm run lab` builds the thread prototype, one room on its own, as
+`astral-jump-lab-thread.html`. The game build does not contain it.
+
 ## Structure
 
 ```

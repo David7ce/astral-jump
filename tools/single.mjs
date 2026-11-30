@@ -7,7 +7,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const dist = join(root, 'dist');
+// The prototype goes to its own folder and file, so it never replaces the game.
+const lab = process.argv.includes('lab');
+const dist = join(root, lab ? 'dist/lab' : 'dist');
 const indexPath = join(dist, 'index.html');
 
 if (!existsSync(indexPath)) {
@@ -37,6 +39,6 @@ if (/(?:src|href)="(?:\.\/|\/)?assets\//.test(html)) {
 }
 
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-const target = join(root, `astral-jump-${pkg.version}.html`);
+const target = join(root, lab ? 'astral-jump-lab-thread.html' : `astral-jump-${pkg.version}.html`);
 writeFileSync(target, html);
 console.log(`wrote ${target} (${(Buffer.byteLength(html) / 1024).toFixed(0)} KB)`);

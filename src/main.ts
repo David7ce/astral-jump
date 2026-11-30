@@ -15,6 +15,7 @@ import { CHAPTERS } from './content/chapters';
 import { parseLevel } from './content/level';
 import { pillSpots } from './core/devjump';
 import { Run } from './core/run';
+import { startLab } from './lab/start';
 import { wireTouchPad } from './ui/touch';
 
 const saved = loadSettings();
@@ -66,6 +67,17 @@ if (pad) {
     },
     { once: true, passive: true }
   );
+}
+
+// The thread prototype: `npm run lab`, or ?lab in development. The game build
+// drops this whole block.
+if (import.meta.env.MODE === 'lab' || (import.meta.env.DEV && window.location.search.includes('lab'))) {
+  const wait = window.setInterval(() => {
+    const [scene] = game.scene.getScenes(true);
+    if (!scene || scene.scene.key === 'boot') return;
+    window.clearInterval(wait);
+    startLab(game);
+  }, 16);
 }
 
 // Dev hook: a browser session (or a Playwright run) can read the live scene
