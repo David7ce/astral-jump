@@ -6,7 +6,7 @@ agent.
 
 **Version note:** this copy matches v0.7.0 (thirteen rooms). The paste-ready page —
 every itch form field, `description.html`, cover and screenshots — lives in
-`itch-release/` (see `itch-release/LEEME.md`). Do not upload the v0.4.0 zip: its
+`itch-release/` (see `itch-release/README.md`). Do not upload the v0.4.0 zip: its
 asset paths were root-absolute and it loads blank on itch.
 
 ## Title
