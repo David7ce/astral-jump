@@ -104,6 +104,11 @@ export class Run {
     this.shards = new Set(shardIds());
   }
 
+  /** A new room is a new budget of energy. */
+  refill(): void {
+    this.energy = this.character.stats.maxEnergy;
+  }
+
   /** Restart the current room without touching progress. */
   restartLevel(): void {
     this.hp = this.character.stats.maxHp;

@@ -4,7 +4,7 @@ Draft copy for the Game Off 2026 submission. The owner pastes it into the itch
 project and uploads `astral-jump-<version>.zip`; nothing here is published by an
 agent.
 
-**Version note:** this copy matches v0.6.1 (twelve rooms). The paste-ready page —
+**Version note:** this copy matches v0.6.2 (twelve rooms). The paste-ready page —
 every itch form field, `description.html`, cover and screenshots — lives in
 `itch-release/` (see `itch-release/LEEME.md`). Do not upload the v0.4.0 zip: its
 asset paths were root-absolute and it loads blank on itch.

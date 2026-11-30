@@ -30,12 +30,14 @@ export const ASTRAL = {
   /** >1 slows the whole world; the player gets a compensating multiplier. */
   worldTimeScale: 2.5,
   /** While projected the avatar moves this much faster than the slowed world. */
-  speedBoost: 1.55,
+  speedBoost: 1.2,
   jumpBoost: 1.12,
   /** Energy per second while projected. */
   drain: 16,
   /** Energy per second while material, once the cooldown has passed. */
   regen: 2,
+  /** Waiting refills only this fraction of the bar; the rest is pills and shards. */
+  reserve: 0.25,
   /** Seconds after leaving projection before regeneration starts. */
   regenDelay: 2,
   /** Seconds locked out after the bar empties on its own. */
@@ -47,7 +49,7 @@ export const ASTRAL = {
   potionHealth: 1,
   /** Astral jump: tiles ahead, energy it costs, and seconds between two. */
   blinkTiles: 5,
-  blinkCost: 12,
+  blinkCost: 22,
   blinkWait: 0.3,
   /** Flight: holding jump while projected rises at flySpeed. */
   flySpeed: 215,

@@ -5,7 +5,7 @@ import { CHARACTERS } from '../src/content/characters.ts';
 import { ASTRAL } from '../src/config.ts';
 
 test('astral energy regenerates slowly only after the cooldown', () => {
-  const vitals = new Vitals(CHARACTERS[0].stats, 3, 50);
+  const vitals = new Vitals(CHARACTERS[0].stats, 3, 30);
   vitals.update(1, true);
   const depleted = vitals.energy;
   vitals.update(ASTRAL.regenDelay, false);

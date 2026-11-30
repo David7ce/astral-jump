@@ -5,6 +5,7 @@ import { CHAPTERS, totalShards } from '../content/chapters';
 import { decorColumns } from '../content/decor';
 import { nextVolume } from '../core/volume';
 import { blinkTo, DoubleTap } from '../systems/blink';
+import { shiftState } from '../ui/layout';
 import { parseLevel, type ParsedLevel, type TileKind } from '../content/level';
 import { Emitter, type Bus, type GameEvents } from '../core/events';
 import { Input } from '../core/input';
@@ -480,7 +481,6 @@ export class GameScene extends Phaser.Scene {
     this.hud.setTime(this.run.timeMs);
     this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
     this.hud.setEnergy(this.vitals.ratio, false, this.astral.locked);
-    this.hud.setHint(true, false);
 
     this.astralVeil = this.add
       .rectangle(0, 0, VIEW_W, VIEW_H, 0x2f5fbf, 0)
@@ -592,7 +592,7 @@ export class GameScene extends Phaser.Scene {
     this.astral.update(dt, held, this.canMaterialise());
     this.hud.setEnergy(this.vitals.ratio, this.astral.active, this.astral.locked);
     this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
-    this.hud.setHint(!this.astral.active, this.astral.active);
+    this.showKey();
 
     const jump = this.keys.consume('jump');
     this.blinkWait = Math.max(0, this.blinkWait - dt);
@@ -1077,7 +1077,7 @@ export class GameScene extends Phaser.Scene {
     this.finishing = true;
     this.astral.forceExit('level');
     this.run.hp = this.vitals.hp;
-    this.run.energy = this.vitals.energy;
+    this.run.refill();
     saveSettings(completeLevel(loadSettings(), this.run.chapterIndex, this.run.levelIndex));
     if (this.run.replay && this.run.shards.size >= totalShards()) {
       saveSettings({ ...loadSettings(), bonusUnlocked: true });
@@ -1116,6 +1116,17 @@ export class GameScene extends Phaser.Scene {
     if (this.paused) this.renderPause();
   }
 
+  private showKey(): void {
+    this.hud.setKey(
+      shiftState({
+        held: this.keys.astralHeld,
+        active: this.astral.active,
+        locked: this.astral.locked,
+        energy: this.vitals.energy,
+      })
+    );
+  }
+
   private changeVolume(channel: 'music' | 'sfx'): void {
     const music = channel === 'music' ? nextVolume(audio.musicVolume) : audio.musicVolume;
     const sfx = channel === 'sfx' ? nextVolume(audio.sfxVolume) : audio.sfxVolume;
@@ -1150,7 +1161,7 @@ export class GameScene extends Phaser.Scene {
     this.hud.setTime(this.run.timeMs);
     this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
     this.hud.setEnergy(ratio, this.astral.active, this.astral.locked);
-    this.hud.setHint(!this.astral.active, this.astral.active);
+    this.showKey();
   }
 
   private pauseEntries(): Array<{ label: string; run: () => void }> {

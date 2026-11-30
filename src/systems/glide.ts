@@ -4,5 +4,5 @@
  */
 export function leanFor(vx: number, grounded: boolean): number {
   const full = Math.max(-1, Math.min(1, vx / 360));
-  return full * (grounded ? 14 : 56) || 0;
+  return full * (grounded ? 8 : 22) || 0;
 }

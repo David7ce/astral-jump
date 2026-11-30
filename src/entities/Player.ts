@@ -59,7 +59,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         .setAlpha(alpha)
         .setVisible(false)
         .setDepth(DEPTH.player);
-    this.echoes = [0.28, 0.17, 0.08].map((alpha) =>
+    this.echoes = [0.14, 0.07].map((alpha) =>
       ghostly(alpha).setBlendMode(Phaser.BlendModes.SCREEN).setDepth(DEPTH.player - 1)
     );
     this.spirit = ghostly(0.85);

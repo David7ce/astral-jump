@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { VIEW_H, VIEW_W, DEPTH } from '../config';
+import { ASTRAL, VIEW_H, VIEW_W, DEPTH } from '../config';
+import { hudLayout, type ShiftState } from './layout';
 import type { Lang } from '../types';
 import { t } from '../content/strings';
 import { totalShards } from '../content/chapters';
@@ -10,12 +11,9 @@ const CYAN = '#8fe6ff';
 const AMBER = '#f2c46b';
 const BAD = '#ff8a8a';
 
-const BAR_X = 24;
-const BAR_Y = 48;
-const BAR_W = 150;
-const BAR_H = 8;
-const HEART_X = BAR_X + BAR_W + 26;
-const HEART_Y = 45;
+const { hearts: HEARTS, bar: BAR, key: KEY } = hudLayout();
+const { x: BAR_X, y: BAR_Y, w: BAR_W, h: BAR_H } = BAR;
+const { x: HEART_X, y: HEART_Y } = HEARTS;
 const HEART_STEP = 26;
 
 /** The HUD is drawn in the scene (not DOM) so it scales with the canvas. */
@@ -26,7 +24,10 @@ export class Hud {
   private readonly levelText: Phaser.GameObjects.Text;
   private readonly shardText: Phaser.GameObjects.Text;
   private readonly timeText: Phaser.GameObjects.Text;
-  private readonly hint: Phaser.GameObjects.Text;
+  private readonly keyCap: Phaser.GameObjects.Graphics;
+  private readonly keyText: Phaser.GameObjects.Text;
+  private readonly keyNote: Phaser.GameObjects.Text;
+  private keyState: ShiftState | null = null;
   private readonly toastText: Phaser.GameObjects.Text;
   private readonly energyBar: Phaser.GameObjects.Graphics;
   private readonly energyLabel: Phaser.GameObjects.Text;
@@ -44,13 +45,13 @@ export class Hud {
     this.lang = lang;
 
     this.strip = scene.add
-      .rectangle(0, 0, VIEW_W, 92, 0x05040c, 0.5)
+      .rectangle(0, 0, VIEW_W, 116, 0x05040c, 0.5)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud - 1);
 
     this.chapterText = scene.add
-      .text(BAR_X, 16, '', {
+      .text(BAR_X, 12, '', {
         fontFamily: 'monospace',
         fontSize: '15px',
         color: CREAM,
@@ -60,7 +61,7 @@ export class Hud {
       .setShadow(2, 2, '#000000', 2);
 
     this.levelText = scene.add
-      .text(VIEW_W - BAR_X, 16, '', {
+      .text(VIEW_W - BAR_X, 12, '', {
         fontFamily: 'monospace',
         fontSize: '14px',
         color: AMBER,
@@ -73,7 +74,7 @@ export class Hud {
     this.energyBar = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH.hud);
 
     this.energyLabel = scene.add
-      .text(BAR_X, BAR_Y + BAR_H + 4, '', {
+      .text(BAR_X, BAR_Y + BAR_H + 5, '', {
         fontFamily: 'monospace',
         fontSize: '10px',
         color: CYAN,
@@ -105,16 +106,16 @@ export class Hud {
       .setAlpha(0.85)
       .setShadow(2, 2, '#000000', 2);
 
-    this.hint = scene.add
-      .text(VIEW_W - BAR_X, VIEW_H - 34, t(lang, 'hud.hint'), {
-        fontFamily: 'monospace',
-        fontSize: '13px',
-        color: CYAN,
-      })
-      .setOrigin(1, 0)
-      .setScrollFactor(0)
-      .setDepth(DEPTH.hud)
-      .setAlpha(0.9);
+    this.keyCap = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH.hud);
+    const keyLabel = (x: number, y: number, size: number) =>
+      scene.add
+        .text(x, y, '', { fontFamily: 'monospace', fontSize: `${size}px`, color: CREAM })
+        .setOrigin(0.5)
+        .setScrollFactor(0)
+        .setDepth(DEPTH.hud + 1);
+    this.keyText = keyLabel(KEY.x + KEY.w / 2, KEY.y + KEY.h / 2, 13).setText(t(lang, 'hud.hint'));
+    this.keyNote = keyLabel(KEY.x + KEY.w / 2, KEY.y + KEY.h + 9, 10);
+    this.setKey('up');
 
     this.toastText = scene.add
       .text(VIEW_W / 2, VIEW_H - 96, '', {
@@ -212,20 +213,47 @@ export class Hud {
       g.lineBetween(BAR_X + (BAR_W / 4) * i, BAR_Y, BAR_X + (BAR_W / 4) * i, BAR_Y + BAR_H);
     }
 
+    // What waiting gives back: everything past this mark has to be found.
+    const mark = BAR_X + Math.round((BAR_W - 4) * ASTRAL.reserve);
+    g.fillStyle(0xf2c46b, 1);
+    g.fillRect(mark - 1, BAR_Y - 3, 2, BAR_H + 6);
+
     this.energyLabel
       .setText(
         this.low
           ? `${t(this.lang, 'hud.energy')} · ${t(this.lang, 'hud.locked')}`
           : this.astral
             ? `${t(this.lang, 'hud.energy')} · ${t(this.lang, 'hud.astral')}`
-            : t(this.lang, 'hud.energy')
+            : `${t(this.lang, 'hud.energy')} ${Math.round(ratio * 100)}%`
       )
       .setColor(this.low ? BAD : this.astral ? CYAN : '#7f93b8');
   }
 
-  setHint(visible: boolean, projected: boolean): void {
-    this.hint.setAlpha(visible ? 0.9 : 0);
-    this.hint.setColor(projected ? CYAN : CREAM);
+  /** A key that sinks when pressed: state by shape and word, not only by colour. */
+  setKey(state: ShiftState): void {
+    if (state === this.keyState) return;
+    this.keyState = state;
+    const down = state === 'down' ? 3 : 0;
+    const look = {
+      up: { face: 0x2a2745, edge: 0x6d7fa8, text: CREAM },
+      down: { face: 0x8fe6ff, edge: 0xd8fbff, text: '#081020' },
+      pending: { face: 0x3a4f6e, edge: 0x8fe6ff, text: CYAN },
+      blocked: { face: 0x1a1626, edge: 0x5a3a48, text: '#8a7a88' },
+    }[state];
+    const g = this.keyCap;
+    g.clear();
+    g.fillStyle(0x05040c, 0.9);
+    g.fillRoundedRect(KEY.x, KEY.y, KEY.w, KEY.h + 3, 5);
+    g.fillStyle(look.face, 1);
+    g.fillRoundedRect(KEY.x, KEY.y + down, KEY.w, KEY.h, 5);
+    g.lineStyle(1.5, look.edge, 1);
+    g.strokeRoundedRect(KEY.x, KEY.y + down, KEY.w, KEY.h, 5);
+    if (state === 'blocked') g.lineBetween(KEY.x + 6, KEY.y + KEY.h - 4, KEY.x + KEY.w - 6, KEY.y + 4);
+    this.keyText.setY(KEY.y + KEY.h / 2 + down).setColor(look.text);
+    this.keyNote
+      .setText(state === 'up' ? '' : t(this.lang, `hud.key.${state}`))
+      .setColor(state === 'blocked' ? BAD : CYAN)
+      .setY(KEY.y + KEY.h + 11);
   }
 
   toast(text: string, tone: 'good' | 'bad' | 'plain' = 'plain'): void {
@@ -250,7 +278,9 @@ export class Hud {
     this.energyLabel.destroy();
     this.shardText.destroy();
     this.timeText.destroy();
-    this.hint.destroy();
+    this.keyCap.destroy();
+    this.keyText.destroy();
+    this.keyNote.destroy();
     this.toastText.destroy();
     for (const heart of this.hearts) heart.destroy();
     this.hearts = [];

@@ -33,7 +33,10 @@ export class Vitals {
       this.cooldown = Math.max(0, this.cooldown - dt);
       return;
     }
-    this.energy = Math.min(this.maxEnergy, this.energy + this.regen * dt);
+    // Only a reserve comes back on its own: enough to get out of a corner, not
+    // enough to cross the room by waiting.
+    const reserve = this.maxEnergy * ASTRAL.reserve;
+    if (this.energy < reserve) this.energy = Math.min(reserve, this.energy + this.regen * dt);
   }
 
   get ratio(): number {

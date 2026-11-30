@@ -45,7 +45,7 @@ test('the glide leans into the movement and rests upright', () => {
   assert.equal(leanFor(0, false), 0);
   assert.ok(leanFor(300, false) > 0 && leanFor(-300, false) < 0);
   assert.ok(Math.abs(leanFor(300, true)) < Math.abs(leanFor(300, false)), 'calmer near the ground');
-  assert.ok(Math.abs(leanFor(9999, false)) <= 60);
+  assert.ok(Math.abs(leanFor(9999, false)) <= 25, 'a glide, not a missile');
 });
 
 test('the attic never touches the saved run', () => {
