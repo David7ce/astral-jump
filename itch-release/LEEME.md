@@ -1,4 +1,4 @@
-# Publicar Astral Jump 1.0.0 (candidata rc.2) en itch.io
+# Publicar Astral Jump 1.0.0 en itch.io
 
 Todo lo necesario para rellenar la página `david7ce.itch.io/astral-jump`, en el
 mismo orden que el formulario de itch («Edit game»). Copia y pega cada valor.
@@ -7,12 +7,12 @@ mismo orden que el formulario de itch («Edit game»). Copia y pega cada valor.
 
 | Archivo                       | Para qué                                                                                                                                           |
 |-------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| `astral-jump-1.0.0-rc.2.html`      | **El juego entero en un solo archivo** (1,3 MB). Se sube tal cual a itch, se puede incrustar en un `<iframe>` o abrir con doble clic sin servidor. |
-| `astral-jump-1.0.0-rc.2.zip`       | El mismo build en zip, con `index.html` en la raíz y rutas relativas, probado servido desde una subcarpeta como hace itch. Usa uno de los dos.     |
+| `astral-jump-1.0.0.html`      | **El juego entero en un solo archivo** (1,3 MB). Se sube tal cual a itch, se puede incrustar en un `<iframe>` o abrir con doble clic sin servidor. |
+| `astral-jump-1.0.0.zip`       | El mismo build en zip, con `index.html` en la raíz y rutas relativas, probado servido desde una subcarpeta como hace itch. Usa uno de los dos.     |
 | `description.md`              | Título, URL y descripción corta.                                                                                                                   |
 | `description.html`            | Descripción larga, lista para pegar (solo inglés).                                                                                                 |
 | `images/embed-bg-960x540.png` | Imagen del marco antes de «Run game» (Edit theme → Embed BG); fuente en `.cover/embed.html`.                                                       |
-| `images/wall-crossing.gif`    | El cruce del muro de la 1-4 en movimiento, con muros y velos hasta el techo.                                                                       |
+| `images/sphere-and-cord.gif` | La esfera en 1-1 y el farol de 3-1 en movimiento. |
 | `images/cover-630x500.png`    | Portada (tamaño recomendado por itch).                                                                                                             |
 | `images/cover-1260x1000.png`  | La misma portada al doble, por si la quieres más nítida (itch acepta la misma proporción).                                                         |
 | `images/screenshot-0*.png`    | 5 capturas a 1280×720, en inglés, sin repetir el nombre del juego ni el de un capítulo.                                                            |
@@ -42,7 +42,7 @@ Hold SHIFT. Leave your body. Walk through the wall.
 (Si no quieres el aviso de donación al descargar, `No payments`.)
 
 **Uploads**
-1. *Upload files* → `astral-jump-1.0.0-rc.2.html` (recomendado: un solo archivo) o `astral-jump-1.0.0-rc.2.zip`.
+1. *Upload files* → `astral-jump-1.0.0.html` (recomendado: un solo archivo) o `astral-jump-1.0.0.zip`.
 2. Marca **«This file will be played in the browser»**.
 3. Borra el *External file* antiguo (el enlace al zip `v0.1.0`): es una versión vieja y confunde.
 
@@ -79,7 +79,7 @@ Code, the procedural pixel art (drawn in code, no image files), the synthesised 
 
 **Download & install instructions** — si además ofreces el `.html` como descarga para jugar sin conexión:
 ```
-Download astral-jump-1.0.0-rc.2.html and open it in any modern browser (double click). No install, no internet needed. Each player name keeps its own save, record and attic in that browser.
+Download astral-jump-1.0.0.html and open it in any modern browser (double click). No install, no internet needed. Each player name keeps its own save, record and attic in that browser.
 ```
 
 **Community** — `Comments` (lo normal en un jam: los jugadores dejan su opinión ahí).
@@ -93,12 +93,14 @@ Download astral-jump-1.0.0-rc.2.html and open it in any modern browser (double c
 **Gameplay video or trailer** — opcional; no hay vídeo.
 
 **Screenshots** (en este orden)
-1. `wall-crossing.gif` — proyectarse y cruzar el muro de la 1-4
-2. `screenshot-01-players.png` — «Who's playing?»: una tarjeta por jugador
-3. `screenshot-02-threshold.png` — el umbral al atardecer, ante el muro
-4. `screenshot-03-wheels.png` — medianoche de latón en las ruedas
-5. `screenshot-04-astral.png` — proyectado, flotando ante el muro de la 3-3
-6. `screenshot-05-attic.png` — la aurora del ático
+1. `sphere-and-cord.gif` — cruzar el muro de 1-1 y llevar el cuerpo a un farol
+2. `screenshot-01-sphere.png` — la esfera, el cordón de plata y el muro de 1-1
+3. `screenshot-04-cord.png` — cordón de oro y sierra en 3-2
+4. `screenshot-05-climb.png` — subida a un farol en 3-5
+5. `screenshot-03-stalker.png` — el acechador y el cuerpo vacío en 2-3
+6. `screenshot-06-bell.png` — la campana y el amanecer
+7. `screenshot-02-wheels.png` — las ruedas de medianoche
+8. `screenshot-08-map.png` — el mapa del mundo
 
 ## Antes de publicar
 
