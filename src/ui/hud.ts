@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { ASTRAL, VIEW_H, VIEW_W, DEPTH } from '../config';
+import { audio } from '../audio/engine';
+import { Typewriter } from './typewriter';
 import { hudLayout, type ShiftState } from './layout';
 import type { Lang } from '../types';
 import { t } from '../content/strings';
@@ -44,6 +46,7 @@ export class Hud {
   private hp = -1;
   private maxHp = -1;
   private toastTimer = 0;
+  private readonly writer = new Typewriter(() => audio.sfx('type'), 70);
   private shownSecond = -1;
 
   constructor(scene: Phaser.Scene, lang: Lang) {
@@ -130,9 +133,9 @@ export class Hud {
     this.toastText = scene.add
       .text(VIEW_W / 2, VIEW_H - 96, '', {
         fontFamily: 'monospace',
-        fontSize: '16px',
+        fontSize: '15px',
         color: CREAM,
-        align: 'center',
+        align: 'left',
       })
       .setOrigin(0.5, 0.5)
       .setScrollFactor(0)
@@ -289,16 +292,28 @@ export class Hud {
 
   toast(text: string, tone: 'good' | 'bad' | 'plain' = 'plain'): void {
     this.toastText
+      .setOrigin(0.5)
+      .setPosition(VIEW_W / 2, VIEW_H - 84)
       .setText(text)
       .setColor(tone === 'bad' ? BAD : tone === 'good' ? CYAN : CREAM);
-    this.toastBack.setSize(this.toastText.width + 36, this.toastText.height + 16);
+    this.toastBack.setSize(this.toastText.width + 20, this.toastText.height + 6);
     this.toastBack.setPosition(this.toastText.x, this.toastText.y).setOrigin(0.5);
     this.backToast(1);
-    this.toastTimer = Math.max(2.4, text.length * 0.06);
+    // The band is measured with the whole text; then the words are written in it.
+    this.toastText.setOrigin(0, 0.5).setX(Math.round((VIEW_W - this.toastText.width) / 2)).setText('');
+    this.writer.start(text);
+    this.toastTimer = Math.max(2.4, 1.2 + text.length * 0.06);
+  }
+
+  hush(): void {
+    this.toastTimer = 0;
+    this.writer.finish();
+    this.backToast(0);
   }
 
   update(dt: number): void {
     if (this.toastTimer <= 0) return;
+    if (!this.writer.done) this.toastText.setText(this.writer.step(dt));
     this.toastTimer -= dt;
     if (this.toastTimer <= 0.6) this.backToast(Math.max(0, this.toastTimer / 0.6));
   }

@@ -348,7 +348,7 @@ export class GameScene extends Phaser.Scene {
     const home = checkpoint && this.lamps.near(checkpoint, 48);
     if (home) {
       this.run.lit.add(home.id);
-      this.lamps.show(home, 0);
+      this.lamps.show(home, 0.4);
     }
 
     const spawnX = at ? at.x : checkpoint ? checkpoint.x : this.level.player.tx * TILE + TILE / 2;
@@ -824,7 +824,7 @@ export class GameScene extends Phaser.Scene {
     this.bus.emit('checkpoint:saved', { healed });
   }
 
-  /** The body blushes, and its thread with it, when something is about to reach it. */
+  /** The body blushes when something is about to reach it. */
   private warnBody(): void {
     const body = this.leftBody();
     const danger =
@@ -983,7 +983,6 @@ export class GameScene extends Phaser.Scene {
       this.run.seen.add(key);
       this.vitals.grow(VOICE_BAR);
       this.showCapacity();
-      this.hud.toast(t(this.lang, 'toast.voice'), 'good');
       if (ally.spec.gift) {
         this.vitals.refillEnergy(ally.spec.gift);
         audio.sfx('save');
@@ -996,7 +995,10 @@ export class GameScene extends Phaser.Scene {
   private talk(spec: AllySpec): void {
     this.astral.forceExit('level');
     this.physics.pause();
+    // One text at a time: what the hud was saying gives way.
+    this.hud.hush();
     this.dialogue.show(spec.name, lines(this.lang, spec.lines), () => {
+      this.hud.toast(t(this.lang, 'toast.voice'), 'good');
       this.physics.resume();
       this.keys.flush();
     });
@@ -1140,18 +1142,22 @@ export class GameScene extends Phaser.Scene {
     const sag = Math.min(26, 6 + Math.abs(bx - ax) * 0.18);
     const steps = 12;
 
+    // Silver while the body follows, gold once the tower ties you to it.
+    const [metal, halo] = this.run.rules.anchored ? [0xf2c46b, 0xffe9b8] : [0xd5def0, 0xffffff];
     thread.clear();
-    thread.lineStyle(1.5, this.bodyInDanger ? 0xff5a5a : 0xf2c46b, 0.85);
-    thread.beginPath();
-    for (let i = 0; i <= steps; i += 1) {
-      const t = i / steps;
-      const x = ax + (bx - ax) * t;
-      const y = ay + (by - ay) * t + Math.sin(Math.PI * t) * sag;
-      if (i === 0) thread.moveTo(x, y);
-      else thread.lineTo(x, y);
+    for (const [width, alpha] of [[6, 0.16], [1.5, 0.95]]) {
+      thread.lineStyle(width, metal, alpha);
+      thread.beginPath();
+      for (let i = 0; i <= steps; i += 1) {
+        const t = i / steps;
+        const x = ax + (bx - ax) * t;
+        const y = ay + (by - ay) * t + Math.sin(Math.PI * t) * sag;
+        if (i === 0) thread.moveTo(x, y);
+        else thread.lineTo(x, y);
+      }
+      thread.strokePath();
     }
-    thread.strokePath();
-    thread.fillStyle(0xffe9b8, 0.9);
+    thread.fillStyle(halo, 0.9);
     thread.fillCircle(bx, by, 1.6);
   }
 

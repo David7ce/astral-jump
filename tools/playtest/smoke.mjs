@@ -268,17 +268,37 @@ try {
   check('3-3 the plate opens the gate and leaving it shuts it', opened === false && (await gate()) === true);
 
   await room('3-2', 10);
-  await run('s.vitals.energy = s.vitals.maxEnergy; return 1');
+  await key('Shift', true);
+  await wait(300);
+  // The cord hangs right across the saw: nothing happens to it.
+  await run('s.placeBody({ x: 17 * 32, y: 440 }); s.invuln = 0; return 1');
+  await run('const c = s.threads.cutters[0]; c.from = c.to = 470; return 1');
+  await run('s.physics.pause(); return 1');
+  await wait(1500);
+  check('3-2 nothing breaks the cord', (await state()).hp === 3 && (await state()).astral);
+  await run('const c = s.threads.cutters[0]; c.from = c.to = s.player.y - 24; c.x = s.player.x; return 1');
+  const sawn = await until((n) => n.hp < 3, 2000);
+  await run('s.physics.resume(); return 1');
+  await key('Shift', false);
+  check('3-2 the saw hurts the astral it touches', sawn !== null);
+
+  await room('1-1', 4);
   await key('Shift', true);
   await key('ArrowRight', true);
-  const cut = await until((n) => {
-    key(' ', n.y > 490);
-    return n.hp < 3;
-  }, 7000);
-  await key(' ', false);
-  await key('Shift', false);
+  await wait(200);
+  const slow = await run('return s.player.body.velocity.x');
+  await wait(900);
+  const fast = await run('return s.player.body.velocity.x');
   await key('ArrowRight', false);
-  check('3-2 the cutter cuts the thread', cut !== null && cut.tx <= 10, JSON.stringify(cut));
+  await wait(350);
+  const still = await run('return s.player.body.velocity.x');
+  await key('Shift', false);
+  check('1-1 the astral gathers speed and stops', fast > slow * 1.2 && Math.abs(still) < 40, [slow, fast, still].map(Math.round).join(' '));
+
+  await room('3-1', 5);
+  await wait(700);
+  await shot('dialogue');
+  check('3-1 the dialogue opens', await run('return s.dialogue.isOpen'));
 
   await room('3-5', 52);
   await key('Shift', true);

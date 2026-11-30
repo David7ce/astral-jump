@@ -78,13 +78,13 @@ export const TOWER_LEVELS: LevelDef[] = [
       ###########.......#################.......##############
     `),
     objects: [
-      sign(7, 'Lo que cruza el hilo, lo corta', 'Whatever crosses the thread cuts it'),
+      sign(7, 'Tu cordón no se rompe. Tu astral sí: esquiva la sierra', 'Your cord never breaks. Your astral does: dodge the saw'),
       sign(42, 'El cambiante anda en tu mundo y vuela en el otro', 'The turncoat walks in your world and flies in the other'),
       cutter(14, 8, 18, 4),
       cutter(38, 8, 18, 3.4),
       ally(33, 15, 'Sella',
-        ['La puerta cuenta las esquirlas que llevas, no las que te faltan.', 'Lo que cruza tu hilo lo corta. Espera a que suba.'],
-        ['The door counts the shards you carry, not the ones you miss.', 'What crosses your thread cuts it. Wait for it to rise.']),
+        ['La puerta cuenta las esquirlas que llevas, no las que te faltan.', 'Nada puede romper tu cordón. A ti sí: espera a que la sierra suba.'],
+        ['The door counts the shards you carry, not the ones you miss.', 'Nothing can break your cord. You, it can: wait for the saw to rise.']),
     ],
   },
   {

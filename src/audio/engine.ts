@@ -18,6 +18,7 @@ export type SfxName =
   | 'save'
   | 'door'
   | 'blip'
+  | 'type'
   | 'win';
 
 const MASTER = 0.72;
@@ -279,6 +280,10 @@ export class AudioEngine {
         break;
       case 'blip':
         this.tone({ freq: 520, type: 'square', dur: 0.045, gain: 0.035 });
+        break;
+      case 'type':
+        this.noise(0.018, 0.035, 3200);
+        this.tone({ freq: 1150 + Math.random() * 350, type: 'triangle', dur: 0.022, gain: 0.018 });
         break;
       case 'win':
         [392, 523.25, 659.25, 783.99, 1046.5].forEach((freq, index) => {

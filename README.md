@@ -42,7 +42,7 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 | Lanterns (`L`) | fill the bar | let go next to one and your body goes there |
 | Gates | solid until the body weighs on their plate | same |
 | Movement | walk and jump | **fly**: hold jump to rise, soft gravity when you let go |
-| Time | normal | ×2.5 slower, the avatar keeps 1.2× speed |
+| Time | normal | ×2.5 slower, the astral is faster and gathers speed |
 
 There are three hearts, for everyone (one in Midnight). The astral bar drains while projected (16/s,
 characters vary, about seven seconds with Iris) and waiting gives back only a quarter of it (3.5/s for Iris, after a two-second delay); every room starts with a full bar. Empty it and projection locks for
@@ -63,7 +63,7 @@ A blow to either half wakes you up in your body.
 | --- | --- | --- | --- |
 | The body | follows the astral | follows, but it is **in danger** while empty | **stays**; only a lantern moves it |
 | Range of the astral | 14 tiles | 12 | 8 |
-| New enemies | shades, wisps | chargers, stalkers | seekers, turncoats, cutters, the echo |
+| New enemies | shades, wisps | chargers, stalkers | seekers, turncoats, saws, the echo |
 | New tools | astral jump | **light** (`E`) | lanterns, plates and gates |
 | Bar | 100 %, waiting refills a quarter | 110 %, a quarter | 120 %, waiting refills it all |
 
@@ -76,7 +76,7 @@ every shade a charger and every wisp a seeker. It has its own record.
 
 1. **El umbral** — the wall, the first astral slab, and the broken gallery: walls in a row, a slab bridge and a ledge over spikes. *(1-1–1-4)*
 2. **Las ruedas** — spinning wheels, shades, and the corridor of hours: a mover and a wheel over pits, then a slab under a wisp. *(2-1–2-4)*
-3. **La torre astral** — the thread: rooms climbed lantern by lantern, past cutters,
+3. **La torre astral** — the thread: rooms climbed lantern by lantern, past saws,
    plates and echoes, up to the bell, which asks for everything at once. *(3-1–3-5)*
 4. **El ático** *(hidden)* — opens from the title after a run ends with all nine
    shards: one room, two voices, and what the tower kept upstairs. *(4-1)*
@@ -150,7 +150,7 @@ src/
     vitals.ts            hp + astral energy, no Phaser
     astral.ts            the projection state machine and its budget
     bestiary.ts          how every enemy thinks, no Phaser
-    thread.ts            the leash, the lanterns, what cuts them and the echo
+    thread.ts            the leash, the lanterns and the echo
   entities/
     Player.ts            movement, coyote time, jump buffer, poses
     Enemy.ts             the enemies of both planes
@@ -170,6 +170,7 @@ src/
     GameScene.ts         the level: tiles, spawns, HUD, astral, doors
   ui/
     hud.ts               chapter, level, energy, life, shards, clock, toasts
+    typewriter.ts        letter by letter, with its tick
     pause.ts             the pause menu
     dialogue.ts          typewriter box used by the allies
     touch.ts             DOM pad -> the same input as the keyboard

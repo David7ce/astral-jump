@@ -1,4 +1,4 @@
-# Publicar Astral Jump 0.7.4 en itch.io
+# Publicar Astral Jump 1.0.0 (candidata rc.1) en itch.io
 
 Todo lo necesario para rellenar la página `david7ce.itch.io/astral-jump`, en el
 mismo orden que el formulario de itch («Edit game»). Copia y pega cada valor.
@@ -7,8 +7,8 @@ mismo orden que el formulario de itch («Edit game»). Copia y pega cada valor.
 
 | Archivo                       | Para qué                                                                                                                                           |
 |-------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| `astral-jump-0.7.4.html`      | **El juego entero en un solo archivo** (1,3 MB). Se sube tal cual a itch, se puede incrustar en un `<iframe>` o abrir con doble clic sin servidor. |
-| `astral-jump-0.7.4.zip`       | El mismo build en zip, con `index.html` en la raíz y rutas relativas, probado servido desde una subcarpeta como hace itch. Usa uno de los dos.     |
+| `astral-jump-1.0.0-rc.1.html`      | **El juego entero en un solo archivo** (1,3 MB). Se sube tal cual a itch, se puede incrustar en un `<iframe>` o abrir con doble clic sin servidor. |
+| `astral-jump-1.0.0-rc.1.zip`       | El mismo build en zip, con `index.html` en la raíz y rutas relativas, probado servido desde una subcarpeta como hace itch. Usa uno de los dos.     |
 | `description.md`              | Título, URL y descripción corta.                                                                                                                   |
 | `description.html`            | Descripción larga, lista para pegar (solo inglés).                                                                                                 |
 | `images/embed-bg-960x540.png` | Imagen del marco antes de «Run game» (Edit theme → Embed BG); fuente en `.cover/embed.html`.                                                       |
@@ -42,7 +42,7 @@ Hold SHIFT. Leave your body. Walk through the wall.
 (Si no quieres el aviso de donación al descargar, `No payments`.)
 
 **Uploads**
-1. *Upload files* → `astral-jump-0.7.4.html` (recomendado: un solo archivo) o `astral-jump-0.7.4.zip`.
+1. *Upload files* → `astral-jump-1.0.0-rc.1.html` (recomendado: un solo archivo) o `astral-jump-1.0.0-rc.1.zip`.
 2. Marca **«This file will be played in the browser»**.
 3. Borra el *External file* antiguo (el enlace al zip `v0.1.0`): es una versión vieja y confunde.
 
@@ -79,7 +79,7 @@ Code, the procedural pixel art (drawn in code, no image files), the synthesised 
 
 **Download & install instructions** — si además ofreces el `.html` como descarga para jugar sin conexión:
 ```
-Download astral-jump-0.7.4.html and open it in any modern browser (double click). No install, no internet needed. Each player name keeps its own save, record and attic in that browser.
+Download astral-jump-1.0.0-rc.1.html and open it in any modern browser (double click). No install, no internet needed. Each player name keeps its own save, record and attic in that browser.
 ```
 
 **Community** — `Comments` (lo normal en un jam: los jugadores dejan su opinión ahí).
@@ -106,6 +106,13 @@ Download astral-jump-0.7.4.html and open it in any modern browser (double click)
 2. Comprueba que el botón de pantalla completa funciona.
 3. Pásalo a `Public`.
 4. Envía la entrada al jam: <https://itch.io/jam/game-off-2026> → *Submit your project* (cierre **1 dic, 21:37 hora de Canarias**). El push a GitHub no inscribe.
+
+## Qué cambió en 1.0.0-rc.1 respecto a 0.7.4
+
+- El cordón (plata, oro en la torre) no se rompe con nada; la sierra solo hiere al astral que toca.
+- El astral es más rápido, acelera al mantener la dirección y frena al soltar.
+- Textos y diálogos más bajos, a la medida de lo que dicen, escritos letra a letra con sonido.
+- Las lámparas ya no cambian de tamaño.
 
 ## Qué cambió en 0.7.4 respecto a 0.7.3
 

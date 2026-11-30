@@ -79,7 +79,7 @@ export interface AllySpec {
   gift?: number;
 }
 
-/** Goes up and down; what it crosses of the thread, it cuts. Rows in tiles, period in seconds. */
+/** Goes up and down; it hurts the astral on touch, never the cord. Rows in tiles, period in seconds. */
 export interface CutterSpec {
   type: 'cutter';
   tx: number;

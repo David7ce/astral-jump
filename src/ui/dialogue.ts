@@ -1,7 +1,11 @@
 import Phaser from 'phaser';
 import { DEPTH, VIEW_H, VIEW_W } from '../config';
+import { audio } from '../audio/engine';
+import { Typewriter } from './typewriter';
 import type { Lang } from '../types';
 import { t } from '../content/strings';
+
+const PAD_X = 16;
 
 /**
  * A dialogue box with a typewriter. The scene pauses while it is open; pressing
@@ -15,47 +19,30 @@ export class Dialogue {
   private readonly lang: Lang;
   private lines: string[] = [];
   private index = 0;
-  private revealed = 0;
+  private readonly writer = new Typewriter(() => audio.sfx('type'));
+  private readonly panel: Phaser.GameObjects.Graphics;
   private open = false;
   private onClose: (() => void) | null = null;
 
   constructor(scene: Phaser.Scene, lang: Lang) {
     this.lang = lang;
-    const width = 840;
-    const height = 132;
-    const x = (VIEW_W - width) / 2;
-    const y = VIEW_H - height - 54;
+    this.panel = scene.add.graphics();
+    const panel = this.panel;
 
-    const panel = scene.add.graphics();
-    panel.fillStyle(0x070610, 0.92);
-    panel.fillRect(0, 0, width, height);
-    panel.lineStyle(2, 0x5b6a94, 0.9);
-    panel.strokeRect(1, 1, width - 2, height - 2);
-    panel.lineStyle(1, 0x8fe6ff, 0.35);
-    panel.strokeRect(6, 6, width - 12, height - 12);
-
-    this.speaker = scene.add.text(22, 14, '', {
+    this.speaker = scene.add.text(PAD_X, 8, '', { fontFamily: 'monospace', fontSize: '13px', color: '#f2c46b' });
+    this.body = scene.add.text(PAD_X, 27, '', {
       fontFamily: 'monospace',
-      fontSize: '15px',
-      color: '#f2c46b',
-    });
-    this.body = scene.add.text(22, 42, '', {
-      fontFamily: 'monospace',
-      fontSize: '17px',
+      fontSize: '16px',
       color: '#f2e8d5',
-      wordWrap: { width: width - 44 },
-      lineSpacing: 6,
+      wordWrap: { width: 640 },
+      lineSpacing: 3,
     });
     this.hint = scene.add
-      .text(width - 20, height - 26, t(lang, 'dialogue.more'), {
-        fontFamily: 'monospace',
-        fontSize: '11px',
-        color: '#7f93b8',
-      })
+      .text(0, 10, '', { fontFamily: 'monospace', fontSize: '10px', color: '#7f93b8' })
       .setOrigin(1, 0);
 
     this.box = scene.add
-      .container(x, y, [panel, this.speaker, this.body, this.hint])
+      .container(0, 0, [panel, this.speaker, this.body, this.hint])
       .setScrollFactor(0)
       .setDepth(DEPTH.hud + 5)
       .setVisible(false);
@@ -68,44 +55,53 @@ export class Dialogue {
   show(speaker: string, lines: string[], onClose?: () => void): void {
     this.lines = lines.filter((line) => line.length > 0);
     this.index = 0;
-    this.revealed = 0;
     this.onClose = onClose ?? null;
     this.open = true;
     this.speaker.setText(speaker.toUpperCase());
-    this.body.setText('');
+    this.begin();
     this.hint.setText(t(this.lang, 'dialogue.more')).setAlpha(0.7);
     this.box.setVisible(true);
+  }
+
+  /** Starts a line: the box takes exactly the room its words need. */
+  private begin(): void {
+    const line = this.lines[this.index] ?? '';
+    this.body.setText(line);
+    const width = Math.max(this.body.width, this.speaker.width + 220) + PAD_X * 2;
+    const height = this.body.height + 38;
+    this.body.setText('');
+    this.writer.start(line);
+    this.panel.clear();
+    this.panel.fillStyle(0x070610, 0.92);
+    this.panel.fillRoundedRect(0, 0, width, height, 4);
+    this.panel.lineStyle(1, 0x5b6a94, 0.9);
+    this.panel.strokeRoundedRect(0, 0, width, height, 4);
+    this.hint.setX(width - PAD_X);
+    this.box.setPosition(Math.round((VIEW_W - width) / 2), VIEW_H - height - 40);
   }
 
   /** Returns true when the advance input was consumed. */
   update(dt: number, advance: boolean): boolean {
     if (!this.open) return false;
-    const line = this.lines[this.index] ?? '';
     let consumed = false;
 
-    if (this.revealed < line.length) {
-      this.revealed = Math.min(line.length, this.revealed + dt * 68);
-      this.body.setText(line.slice(0, Math.floor(this.revealed)));
+    if (!this.writer.done) {
+      this.body.setText(this.writer.step(dt));
       if (advance) {
-        this.revealed = line.length;
-        this.body.setText(line);
+        this.body.setText(this.writer.finish());
         consumed = true;
       }
     } else if (advance) {
       consumed = true;
       this.index += 1;
-      if (this.index >= this.lines.length) {
-        this.close();
-      } else {
-        this.revealed = 0;
-        this.body.setText('');
-      }
+      if (this.index >= this.lines.length) this.close();
+      else this.begin();
     }
 
     const last = this.index >= this.lines.length - 1;
     this.hint
       .setText(t(this.lang, last ? 'dialogue.close' : 'dialogue.more'))
-      .setAlpha(this.revealed >= line.length ? 0.85 : 0.3);
+      .setAlpha(this.writer.done ? 0.85 : 0.3);
     return consumed;
   }
 

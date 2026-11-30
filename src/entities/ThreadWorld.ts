@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, TILE } from '../config';
-import { cutsThread, Echo, leash, type Point } from '../systems/thread';
+import { Echo, leash, type Point } from '../systems/thread';
 import type { EchoSpec, LevelObject } from '../types';
 import type { Lamp, Lamps } from './Lamps';
 import type { Player } from './Player';
@@ -103,10 +103,9 @@ export class ThreadWorld {
     this.pull(ghost, length * TILE);
     if (this.stepEchoes(ghost)) return;
 
-    const from = { x: ghost.x, y: ghost.y - 26 };
-    const to = { x: player.x, y: player.y - 24 };
+    // The cord never breaks: a cutter only hurts what it touches.
     for (const cutter of this.cutters) {
-      if (cutsThread(from, to, cutter.view, 14)) {
+      if (Math.hypot(cutter.view.x - player.x, cutter.view.y - (player.y - 24)) <= 28) {
         this.host.hurt(cutter.x);
         return;
       }

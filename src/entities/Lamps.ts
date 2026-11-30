@@ -15,11 +15,8 @@ export interface Lamp extends Point {
 /** Altars and lanterns: off until someone passes, then a soft light and a safe place. */
 export class Lamps {
   readonly all: Lamp[];
-  private readonly scene: Phaser.Scene;
-  private t = 0;
 
   constructor(scene: Phaser.Scene, level: ParsedLevel, room: string, lit: ReadonlySet<string>) {
-    this.scene = scene;
     this.all = level.spawns.flatMap(({ kind, tx, ty }) => {
       if (kind !== 'altar' && kind !== 'lantern') return [];
       const x = tx * TILE + TILE / 2;
@@ -38,20 +35,16 @@ export class Lamps {
           .setScale(2.6)
           .setAlpha(0),
       };
-      if (lit.has(lamp.id)) this.show(lamp, 0);
+      if (lit.has(lamp.id)) this.show(lamp, 0.4);
       return [lamp];
     });
   }
 
   /** Lights it slowly, with no flash. */
-  show(lamp: Lamp, duration = 900): void {
+  show(lamp: Lamp, at = 0): void {
     lamp.lit = true;
     lamp.view.clearTint();
-    if (duration === 0) {
-      lamp.glow.setAlpha(0.4);
-      return;
-    }
-    this.scene.tweens.add({ targets: lamp.glow, alpha: 0.4, duration, ease: 'Sine.easeInOut' });
+    lamp.glow.setAlpha(at);
   }
 
   near(at: Point, radius: number, kind?: Lamp['kind']): Lamp | null {
@@ -68,14 +61,12 @@ export class Lamps {
     return covered(this.all.filter((lamp) => lamp.lit), at);
   }
 
-  /** The flame breathes; the lantern within reach of the astral swells. */
+  /** The lantern the astral can let go at glows a little; nothing changes size. */
   step(dt: number, astral: Point | null, reach: number): void {
-    this.t += dt;
     const target = astral ? this.near(astral, reach, 'lantern') : null;
     for (const lamp of this.all) {
-      const breath = lamp.lit ? Math.sin(this.t * 2 + lamp.x) * 0.12 : 0;
-      lamp.glow.setScale((lamp === target ? 3.2 : 2.6) + breath);
-      if (!lamp.lit) lamp.glow.setAlpha(lamp === target ? 0.35 : 0);
+      const aim = lamp === target ? 0.75 : 0.4;
+      if (lamp.lit) lamp.glow.setAlpha(lamp.glow.alpha + (aim - lamp.glow.alpha) * Math.min(1, dt * 5));
     }
   }
 }

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { ASTRAL, DEPTH, PHYSICS, PLAYER } from '../config';
 import type { CharacterDef } from '../types';
 import { astralKey, characterKey, type Pose } from '../core/art';
-import { leanFor } from '../systems/glide';
+import { gather, leanFor } from '../systems/glide';
 
 /**
  * The body. One class, three characters; the stats only change numbers.
@@ -14,6 +14,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   facing: 1 | -1 = 1;
   projected = false;
 
+  private rush = 0;
+  private lift = 0;
   private coyote = 0;
   private buffer = 0;
   private jumpHeld = true;
@@ -78,10 +80,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   ): boolean {
     const stats = this.def.stats;
     const speed = PHYSICS.runSpeed * stats.speed * speedScale;
-    const target = moveX * speed;
+    this.rush = gather(this.rush, flying && moveX !== 0 && moveX === this.facing, dt, ASTRAL.rushTime);
+    this.lift = gather(this.lift, flying && jumpHeld, dt, ASTRAL.rushTime);
+    const target = moveX * speed * (1 + (ASTRAL.rush / ASTRAL.speedBoost) * this.rush);
     const rate =
       moveX === 0
-        ? this.onGround
+        ? flying
+          ? ASTRAL.drag
+          : this.onGround
           ? PHYSICS.groundDrag
           : PHYSICS.airDrag
         : this.onGround
@@ -100,7 +106,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // Projected: the body floats. Holding jump rises, gravity is soft.
     if (flying) {
       this.body.setGravityY(-PHYSICS.gravity * (1 - ASTRAL.flyGravity));
-      if (jumpHeld) this.body.setVelocityY(-ASTRAL.flySpeed);
+      if (jumpHeld) this.body.setVelocityY(-ASTRAL.flySpeed * (1 + 0.5 * this.lift));
       this.coyote = 0;
       this.buffer = 0;
       this.jumpHeld = jumpHeld;
@@ -154,6 +160,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   setProjected(on: boolean): void {
     this.projected = on;
+    this.rush = 0;
+    this.lift = 0;
     this.glow.setAlpha(on ? 0.45 : 0);
     this.setAlpha(1);
     this.setVisible(!on);

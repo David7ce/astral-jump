@@ -23,8 +23,8 @@ export function isFoe(kind: string): kind is FoeKind {
 export const FOE = {
   stalker: { speed: 46 },
   charger: { patrol: 46, run: 215, sight: 6 * TILE, warn: 0.5, dash: 0.9, rest: 1 },
-  seeker: { speed: 66, back: 95, sight: 7 * TILE },
-  turncoat: { walk: 54, fly: 60, back: 170, rise: 0.5 },
+  seeker: { speed: 80, back: 95, sight: 7 * TILE },
+  turncoat: { walk: 54, fly: 72, back: 170, rise: 0.5 },
   /** Seconds asleep after the light, and after landing a hit. */
   asleep: 4,
   spent: 1.6,

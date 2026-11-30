@@ -26,20 +26,6 @@ export function nearestAnchor<T extends Point>(anchors: readonly T[], at: Point,
   return best;
 }
 
-export function cutsThread(a: Point, b: Point, cutter: Point, radius: number): boolean {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const length = dx * dx + dy * dy;
-  const t = length === 0 ? 0 : Math.max(0, Math.min(1, ((cutter.x - a.x) * dx + (cutter.y - a.y) * dy) / length));
-  return Math.hypot(cutter.x - (a.x + dx * t), cutter.y - (a.y + dy * t)) <= radius;
-}
-
-/** Step of a hunter towards the body, inside its stretch. */
-export function hunt(x: number, target: number, speed: number, dt: number, from: number, to: number): number {
-  const step = Math.min(Math.abs(target - x), speed * dt) * Math.sign(target - x);
-  return Math.max(from, Math.min(to, x + step));
-}
-
 /** Where the astral was `delay` seconds ago; null before the echo is born. */
 export class Echo {
   private path: Array<Point & { t: number }> = [];

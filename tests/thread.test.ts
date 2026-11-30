@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Run } from '../src/core/run.ts';
-import { cutsThread, Echo, leash, nearestAnchor } from '../src/systems/thread.ts';
+import { Echo, leash, nearestAnchor } from '../src/systems/thread.ts';
 import { parseLevel, standable } from '../src/content/level.ts';
 import { ASTRAL } from '../src/config.ts';
 import { CHARACTERS } from '../src/content/characters.ts';
@@ -30,13 +30,10 @@ test('only an anchor close enough takes the body', () => {
   assert.equal(nearestAnchor(anchors, { x: 100, y: 0 }, 40), null);
 });
 
-test('a cutter cuts the thread between the ends, not beyond them', () => {
-  const a = { x: 0, y: 0 };
-  const b = { x: 100, y: 0 };
-  assert.equal(cutsThread(a, b, { x: 50, y: 8 }, 10), true);
-  assert.equal(cutsThread(a, b, { x: 50, y: 30 }, 10), false);
-  assert.equal(cutsThread(a, b, { x: 140, y: 0 }, 10), false);
-  assert.equal(cutsThread(a, a, { x: 3, y: 0 }, 10), true);
+test('nothing breaks the cord: no enemy asks for the line between body and astral', () => {
+  for (const file of ['../src/entities/ThreadWorld.ts', '../src/entities/Enemy.ts', '../src/systems/thread.ts']) {
+    assert.doesNotMatch(readFileSync(new URL(file, import.meta.url), 'utf8'), /cutsThread/);
+  }
 });
 
 test('every room of the thread can be finished', () => {

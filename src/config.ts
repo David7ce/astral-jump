@@ -30,7 +30,12 @@ export const ASTRAL = {
   /** >1 slows the whole world; the player gets a compensating multiplier. */
   worldTimeScale: 2.5,
   /** While projected the avatar moves this much faster than the slowed world. */
-  speedBoost: 1.2,
+  speedBoost: 1.4,
+  /** Keeping a direction adds up to this much more, after `rushTime` seconds. */
+  rush: 0.7,
+  rushTime: 0.7,
+  /** How fast the astral stops when nobody pushes it. */
+  drag: 2200,
   /** Energy per second while projected. */
   drain: 16,
   /** Energy per second while material, once the cooldown has passed. */
@@ -50,7 +55,7 @@ export const ASTRAL = {
   blinkCost: 22,
   blinkWait: 0.3,
   /** Flight: holding jump while projected rises at flySpeed. */
-  flySpeed: 215,
+  flySpeed: 240,
   /** Fraction of gravity that still applies while projected (0 = none). */
   flyGravity: 0.35,
 } as const;
