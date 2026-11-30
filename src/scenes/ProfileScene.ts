@@ -1,12 +1,15 @@
 import Phaser from 'phaser';
 import { audio } from '../audio/engine';
 import { music } from '../audio/music';
-import { t } from '../content/strings';
+import { totalShards } from '../content/chapters';
+import { t, type StringKey } from '../content/strings';
+import { characterKey } from '../core/art';
 import { gamepad } from '../core/gamepad';
+import { firstVisible, listKey, towerRooms } from '../core/players';
 import { NAME_MAX, normaliseName } from '../core/profiles';
 import {
-  activeProfile,
   createProfile,
+  activeProfile,
   deleteProfile,
   hasProfile,
   loadSettings,
@@ -18,40 +21,36 @@ import {
 import { formatTime } from '../core/time';
 import { VIEW_H, VIEW_W } from '../config';
 import type { Profile } from '../core/profiles';
-import type { Lang } from '../types';
+import type { CharacterId, Lang } from '../types';
 
-const ROW_W = 640;
-const ROW_H = 50;
-const ROW_STEP = 58;
-const ROW_TOP = 146;
-const ROW_ROWS = 4;
+const CARD_W = 206;
+const CARD_H = 232;
+const CARD_Y = 244;
+const CARD_STEP = CARD_W + 14;
+const VISIBLE = 4;
 
-interface RowView {
-  container: Phaser.GameObjects.Container;
-  panel: Phaser.GameObjects.Graphics;
-  label: Phaser.GameObjects.Text;
-  detail: Phaser.GameObjects.Text;
-  index: number;
-}
+/** Browsing the cards, or typing a name for a new or an existing player. */
+type Mode = 'list' | 'new' | 'rename';
 
 /**
  * The card that opens the game: who is playing. Each name is a local profile
  * with its own run, record and attic; picking one makes the rest of the game
- * read that player's keys. No account, no server.
+ * read that player's keys. No account, no server. The name field only exists
+ * on screen while a name is being written.
  */
 export class ProfileScene extends Phaser.Scene {
   private lang: Lang = 'es';
   private list: Profile[] = [];
+  /** Position in the list; `list.length` is the "new player" card. */
   private index = 0;
-  private rows: RowView[] = [];
-  private rowsFirst = 0;
-  private inputEl?: HTMLInputElement;
-  private hint!: Phaser.GameObjects.Text;
-  private action!: Phaser.GameObjects.Text;
-  private emptyLabel?: Phaser.GameObjects.Text;
+  private mode: Mode = 'list';
   private confirmId: string | null = null;
-  private renaming: string | null = null;
   private leaving = false;
+  private cards: Phaser.GameObjects.GameObject[] = [];
+  private bar: Phaser.GameObjects.Text[] = [];
+  private input_!: HTMLInputElement;
+  private field!: Phaser.GameObjects.DOMElement;
+  private hint!: Phaser.GameObjects.Text;
   private onKey = (event: KeyboardEvent) => this.handleKey(event);
 
   constructor() {
@@ -59,17 +58,15 @@ export class ProfileScene extends Phaser.Scene {
   }
 
   init(): void {
-    const settings = loadSettings();
-    this.lang = settings.language;
+    this.lang = loadSettings().language;
     this.list = profiles();
     const current = activeProfile();
-    const at = current ? this.list.findIndex((profile) => profile.id === current.id) : -1;
-    this.index = at >= 0 ? at : 0;
-    this.rows = [];
-    this.rowsFirst = 0;
+    this.index = Math.max(0, this.list.findIndex((profile) => profile.id === current?.id));
+    this.mode = 'list';
     this.confirmId = null;
-    this.renaming = null;
     this.leaving = false;
+    this.cards = [];
+    this.bar = [];
   }
 
   create(): void {
@@ -83,104 +80,29 @@ export class ProfileScene extends Phaser.Scene {
     this.add.image(-240, 0, 'bg-near').setOrigin(0, 0).setAlpha(0.5);
     this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0x05040c, 0.52).setOrigin(0);
 
-    this.add
-      .text(VIEW_W / 2, 70, t(this.lang, 'players.who'), {
-        fontFamily: 'monospace',
-        fontSize: '32px',
-        color: '#8fe6ff',
-      })
-      .setOrigin(0.5)
+    this.text(VIEW_W / 2, 56, t(this.lang, 'players.who'), 32, '#8fe6ff')
       .setLetterSpacing(6)
       .setShadow(3, 3, '#0a0812', 5);
+    this.text(VIEW_W / 2, 94, t(this.lang, 'players.subtitle'), 13, '#b9c4d8');
+    this.hint = this.text(VIEW_W / 2, 508, '', 12, '#98a6c4');
 
-    this.add
-      .text(VIEW_W / 2, 104, t(this.lang, 'players.subtitle'), {
-        fontFamily: 'monospace',
-        fontSize: '13px',
-        color: '#b9c4d8',
-      })
-      .setOrigin(0.5);
-
-    this.renderList();
-
-    this.add
-      .text(VIEW_W / 2, 384, t(this.lang, 'players.name'), {
-        fontFamily: 'monospace',
-        fontSize: '12px',
-        color: '#7f93b8',
-      })
-      .setOrigin(0.5)
-      .setLetterSpacing(4);
-
-    this.buildInput();
-
-    const createButton = this.add
-      .text(VIEW_W / 2, 456, t(this.lang, 'players.create'), {
-        fontFamily: 'monospace',
-        fontSize: '18px',
-        color: '#f2c46b',
-        backgroundColor: '#151029',
-        padding: { x: 18, y: 8 },
-      })
-      .setOrigin(0.5)
-      .setInteractive({ useHandCursor: true });
-    createButton.on('pointerover', () => createButton.setColor('#ffffff'));
-    createButton.on('pointerout', () => createButton.setColor('#f2c46b'));
-    createButton.on('pointerdown', () => this.submit());
-    this.action = createButton;
-
-    this.hint = this.add
-      .text(VIEW_W / 2, 486, t(this.lang, 'players.hint'), {
-        fontFamily: 'monospace',
-        fontSize: '11px',
-        color: '#7f93b8',
-        align: 'center',
-        wordWrap: { width: 760 },
-      })
-      .setOrigin(0.5);
-
-    if (this.list.length > 0) {
-      this.add
-        .text(24, 514, t(this.lang, 'players.rename'), {
-          fontFamily: 'monospace',
-          fontSize: '12px',
-          color: '#8fe6ff',
-        })
-        .setOrigin(0, 0.5)
-        .setInteractive({ useHandCursor: true })
-        .on('pointerdown', () => this.armRename());
-
-      const remove = this.add
-        .text(176, 514, t(this.lang, 'players.delete'), {
-          fontFamily: 'monospace',
-          fontSize: '12px',
-          color: '#c78a8a',
-        })
-        .setOrigin(0, 0.5)
-        .setInteractive({ useHandCursor: true });
-      remove.on('pointerdown', () => this.armDelete());
-    }
-
-    if (hasProfile()) {
-      this.add
-        .text(VIEW_W - 24, 514, t(this.lang, 'players.back'), {
-          fontFamily: 'monospace',
-          fontSize: '12px',
-          color: '#8fe6ff',
-        })
-        .setOrigin(1, 0.5)
-        .setInteractive({ useHandCursor: true })
-        .on('pointerdown', () => this.back());
-    }
+    this.buildField();
+    this.setMode(this.list.length === 0 ? 'new' : 'list');
 
     window.addEventListener('keydown', this.onKey);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       window.removeEventListener('keydown', this.onKey);
-      this.inputEl?.blur();
+      this.input_.blur();
     });
   }
 
-  private buildInput(): void {
+  private text(x: number, y: number, value: string, size: number, color: string): Phaser.GameObjects.Text {
+    return this.add
+      .text(x, y, value, { fontFamily: 'monospace', fontSize: `${size}px`, color })
+      .setOrigin(0.5);
+  }
+
+  private buildField(): void {
     const input = document.createElement('input');
     input.type = 'text';
     input.className = 'name-input';
@@ -190,180 +112,237 @@ export class ProfileScene extends Phaser.Scene {
     input.placeholder = t(this.lang, 'players.placeholder');
     input.setAttribute('aria-label', t(this.lang, 'players.name'));
     input.addEventListener('keydown', (event) => {
+      // Enter and Escape belong to the field: the window must not see them.
       if (event.key === 'Enter') {
         event.preventDefault();
         event.stopPropagation();
-        this.submit();
+        if (!event.repeat) this.submit();
       } else if (event.key === 'Escape') {
         event.preventDefault();
-        if (!this.cancelRename()) this.back();
+        event.stopPropagation();
+        this.cancel();
       }
     });
-    this.inputEl = input;
-    const dom = this.add.dom(VIEW_W / 2, 412, input);
-    // Phaser measures the element before the browser has laid the field out, so
-    // its origin would sit a few pixels off; measure again once it is in place.
-    this.time.delayedCall(0, () => dom.updateSize());
-    if (this.list.length === 0) input.focus();
+    this.input_ = input;
+    this.field = this.add.dom(VIEW_W / 2, 412, input);
   }
 
-  private first(): number {
-    return Math.max(0, Math.min(this.index - Math.floor(ROW_ROWS / 2), this.list.length - ROW_ROWS));
-  }
-
-  private renderList(): void {
-    this.rows.forEach((row) => row.container.destroy(true));
-    this.rows = [];
-    this.rowsFirst = this.first();
-
-    this.list.slice(this.rowsFirst, this.rowsFirst + ROW_ROWS).forEach((profile, offset) => {
-      const index = this.rowsFirst + offset;
-      const y = ROW_TOP + offset * ROW_STEP;
-
-      const panel = this.add.graphics();
-      const label = this.add
-        .text(-ROW_W / 2 + 24, 0, profile.name, {
-          fontFamily: 'monospace',
-          fontSize: '20px',
-          color: '#f2e8d5',
-        })
-        .setOrigin(0, 0.5);
-      const detail = this.add
-        .text(ROW_W / 2 - 24, 0, '', {
-          fontFamily: 'monospace',
-          fontSize: '12px',
-          color: '#9aa8c6',
-        })
-        .setOrigin(1, 0.5);
-
-      const container = this.add.container(VIEW_W / 2, y, [panel, label, detail]);
-      container.setSize(ROW_W, ROW_H);
-      container.setInteractive(
-        new Phaser.Geom.Rectangle(0, 0, ROW_W, ROW_H),
-        Phaser.Geom.Rectangle.Contains
-      );
-      container.on('pointerover', () => {
-        if (this.index === index) return;
-        this.index = index;
-        this.refreshRows();
-      });
-      container.on('pointerdown', () => {
-        this.index = index;
-        this.play(profile);
-      });
-
-      this.rows.push({ container, panel, label, detail, index });
-    });
-
-    this.emptyLabel?.destroy();
-    this.emptyLabel = undefined;
-    if (this.list.length === 0) {
-      this.emptyLabel = this.add
-        .text(VIEW_W / 2, ROW_TOP + ROW_H, t(this.lang, 'players.empty'), {
-          fontFamily: 'monospace',
-          fontSize: '15px',
-          color: '#7f93b8',
-        })
-        .setOrigin(0.5);
+  private setMode(mode: Mode): void {
+    this.mode = mode;
+    this.confirmId = null;
+    const writing = mode !== 'list';
+    this.field.setVisible(writing);
+    this.input_.value = mode === 'rename' ? this.list[this.index]?.name ?? '' : '';
+    if (mode === 'new') this.index = this.list.length;
+    this.refresh();
+    if (writing) {
+      // Phaser measures the element before the browser has laid the field out,
+      // so its origin would sit a few pixels off: measure again in place.
+      this.time.delayedCall(0, () => this.field.updateSize());
+      // Phaser only un-hides the element on the next render, and a hidden
+      // element refuses the focus, so the first letters would be lost.
+      this.input_.style.display = 'block';
+      this.input_.focus();
+      this.input_.select();
+    } else {
+      this.input_.blur();
     }
-
-    this.refreshRows();
   }
 
-  private refreshRows(): void {
-    this.rows.forEach((row) => {
-      const profile = this.list[row.index];
-      if (!profile) return;
-      const selected = row.index === this.index;
-      row.panel.clear();
-      row.panel.fillStyle(selected ? 0x1b1636 : 0x0d0b1a, selected ? 0.95 : 0.7);
-      row.panel.fillRect(-ROW_W / 2, -ROW_H / 2, ROW_W, ROW_H);
-      row.panel.lineStyle(2, selected ? 0x8fe6ff : 0x3a3358, selected ? 1 : 0.75);
-      row.panel.strokeRect(-ROW_W / 2, -ROW_H / 2, ROW_W, ROW_H);
-      row.label.setColor(selected ? '#ffffff' : '#f2e8d5');
-
-      if (this.confirmId === profile.id) {
-        row.detail.setText(t(this.lang, 'players.confirm', { name: profile.name })).setColor('#f2a0a0');
-        return;
-      }
-      const summary = profileSummary(profile.id);
-      const parts: string[] = [];
-      if (summary.hasSave) parts.push(t(this.lang, 'players.chapter', { n: summary.chapter }));
-      parts.push(
-        summary.bestMs > 0
-          ? t(this.lang, 'players.record', { time: formatTime(summary.bestMs) })
-          : t(this.lang, 'players.noRecord')
-      );
-      if (summary.attic) parts.push(t(this.lang, 'players.attic'));
-      row.detail.setText(parts.join(' · ')).setColor(selected ? '#c8d6ea' : '#9aa8c6');
-    });
+  /** Leaves the name field, or the panel when there is no field to leave. */
+  private cancel(): void {
+    if (this.mode === 'list' || this.list.length === 0) {
+      this.back();
+      return;
+    }
+    if (this.mode === 'new') {
+      const active = this.list.findIndex((profile) => profile.id === activeProfile()?.id);
+      this.index = Math.max(0, active);
+    }
+    this.setMode('list');
   }
 
   private refresh(): void {
-    if (this.first() !== this.rowsFirst) {
-      this.renderList();
+    this.cards.forEach((card) => card.destroy());
+    this.cards = [];
+    const count = this.list.length + 1;
+    const shown = Math.min(count, VISIBLE);
+    const first = firstVisible(this.index, count, VISIBLE);
+    for (let slot = 0; slot < shown; slot += 1) {
+      const x = VIEW_W / 2 + (slot - (shown - 1) / 2) * CARD_STEP;
+      this.buildCard(first + slot, x);
+    }
+    if (first > 0) this.arrow(20, '<', -1);
+    if (first + shown < count) this.arrow(VIEW_W - 20, '>', 1);
+    this.refreshBar();
+    this.say();
+  }
+
+  private arrow(x: number, label: string, delta: number): void {
+    const arrow = this.text(x, CARD_Y, label, 24, '#8fe6ff').setInteractive({ useHandCursor: true });
+    arrow.on('pointerdown', () => this.step(delta));
+    this.cards.push(arrow);
+  }
+
+  private buildCard(index: number, x: number): void {
+    const profile = this.list[index];
+    const selected = index === this.index;
+    const left = x - CARD_W / 2;
+    const top = CARD_Y - CARD_H / 2;
+
+    const panel = this.add.graphics();
+    panel.fillStyle(selected ? 0x1b1636 : 0x0d0b1a, selected ? 0.95 : 0.72);
+    panel.fillRect(left, top, CARD_W, CARD_H);
+    panel.lineStyle(2, selected ? 0x8fe6ff : 0x3a3358, 1);
+    panel.strokeRect(left, top, CARD_W, CARD_H);
+    this.cards.push(panel);
+
+    const put = (y: number, value: string, size: number, color: string) => {
+      const text = this.text(x, top + y, value, size, color);
+      this.cards.push(text);
+      return text;
+    };
+
+    if (!profile) {
+      put(88, '+', 48, selected ? '#ffffff' : '#7f93b8');
+      put(146, t(this.lang, 'players.name'), 14, selected ? '#ffffff' : '#b9c4d8');
+    } else {
+      const summary = profileSummary(profile.id);
+      const body = (summary.character ?? 'iris') as CharacterId;
+      // Nobody has played yet: the silhouette says "a body to choose".
+      const portrait = this.add.image(x, top + 14, characterKey(body, 'idle')).setOrigin(0.5, 0).setScale(1.5);
+      if (!summary.character) portrait.setTintFill(0x3a3358);
+      this.cards.push(portrait);
+
+      put(112, profile.name, 17, selected ? '#ffffff' : '#f2e8d5');
+      if (this.confirmId === profile.id) {
+        put(160, t(this.lang, 'players.confirm'), 13, '#f2a0a0').setAlign('center');
+      } else {
+        put(
+          136,
+          summary.hasSave
+            ? t(this.lang, 'players.chapter', { n: summary.chapter })
+            : t(this.lang, 'players.noRun'),
+          12,
+          '#8fe6ff'
+        );
+        put(
+          158,
+          summary.bestMs > 0
+            ? t(this.lang, 'players.record', { time: formatTime(summary.bestMs) })
+            : t(this.lang, 'players.noRecord'),
+          12,
+          '#f2c46b'
+        );
+        put(
+          180,
+          t(this.lang, 'players.progress', {
+            rooms: summary.rooms,
+            totalRooms: towerRooms().length,
+            shards: summary.shards,
+            total: totalShards(),
+          }),
+          11,
+          '#b9c4d8'
+        );
+        const width = CARD_W - 40;
+        const bar = this.add.graphics();
+        bar.fillStyle(0x3a3358, 1);
+        bar.fillRect(left + 20, top + 196, width, 4);
+        bar.fillStyle(0x8fe6ff, 1);
+        bar.fillRect(left + 20, top + 196, (width * summary.rooms) / towerRooms().length, 4);
+        this.cards.push(bar);
+        if (summary.attic) put(215, `★ ${t(this.lang, 'players.attic')}`, 11, '#f2c46b');
+      }
+    }
+
+    const zone = this.add.zone(x, CARD_Y, CARD_W, CARD_H).setInteractive({ useHandCursor: true });
+    zone.on('pointerdown', () => this.pickCard(index));
+    this.cards.push(zone);
+  }
+
+  /** One click selects, a second one on the same card enters. */
+  private pickCard(index: number): void {
+    if (this.leaving) return;
+    if (index === this.list.length) {
+      this.setMode('new');
       return;
     }
-    this.refreshRows();
+    const again = this.mode === 'list' && index === this.index && this.confirmId === null;
+    this.index = index;
+    if (again) this.playSelected();
+    else this.setMode('list');
+  }
+
+  private refreshBar(): void {
+    this.bar.forEach((button) => button.destroy());
+    this.bar = [];
+    const add = (x: number, y: number, key: StringKey, size: number, color: string, action: () => void) => {
+      const button = this.add
+        .text(x, y, t(this.lang, key), {
+          fontFamily: 'monospace',
+          fontSize: `${size}px`,
+          color,
+          backgroundColor: '#151029',
+          padding: { x: 16, y: 8 },
+        })
+        .setOrigin(0.5)
+        .setInteractive({ useHandCursor: true });
+      button.on('pointerover', () => button.setColor('#ffffff'));
+      button.on('pointerout', () => button.setColor(color));
+      button.on('pointerdown', action);
+      this.bar.push(button);
+    };
+
+    if (this.mode !== 'list') {
+      add(VIEW_W / 2, 462, this.mode === 'rename' ? 'players.saveName' : 'players.create', 18, '#f2c46b', () => this.submit());
+      return;
+    }
+    if (this.list[this.index]) {
+      add(VIEW_W / 2, 406, 'players.play', 20, '#f2c46b', () => this.playSelected());
+      add(VIEW_W / 2 - 130, 456, 'players.rename', 13, '#8fe6ff', () => this.startRename());
+      add(VIEW_W / 2 + 130, 456, 'players.delete', 13, '#e0a0a0', () => this.askDelete());
+    } else {
+      add(VIEW_W / 2, 406, 'players.name', 20, '#f2c46b', () => this.setMode('new'));
+    }
+  }
+
+  private say(message?: string): void {
+    const help: Record<Mode, StringKey> = {
+      list: 'players.help',
+      new: 'players.hint',
+      rename: 'players.renameHint',
+    };
+    this.hint.setText(message ?? t(this.lang, help[this.mode])).setColor(message ? '#f2c46b' : '#98a6c4');
   }
 
   private step(delta: number): void {
-    if (this.list.length === 0) return;
-    this.cancelRename();
-    this.index = Phaser.Math.Wrap(this.index + delta, 0, this.list.length);
+    if (this.mode !== 'list') return;
     this.confirmId = null;
+    this.index = Phaser.Math.Wrap(this.index + delta, 0, this.list.length + 1);
     this.refresh();
-  }
-
-  private refreshAction(): void {
-    this.action.setText(
-      t(this.lang, this.renaming ? 'players.saveName' : 'players.create')
-    );
   }
 
   private submit(): void {
     if (this.leaving) return;
-    const name = normaliseName(this.inputEl?.value ?? '');
+    const name = normaliseName(this.input_.value);
     if (!name) {
-      this.flash(t(this.lang, 'players.needName'));
-      this.inputEl?.focus();
+      this.say(t(this.lang, 'players.needName'));
+      this.input_.focus();
       return;
     }
-    if (this.renaming) {
-      const renamed = renameProfile(this.renaming, name);
-      if (!renamed) {
-        this.flash(t(this.lang, 'players.needName'));
-        return;
-      }
-      this.renaming = null;
+    if (this.mode === 'rename') {
+      const profile = this.list[this.index];
+      if (profile) renameProfile(profile.id, name);
       this.list = profiles();
-      if (this.inputEl) this.inputEl.value = '';
-      this.refreshAction();
-      this.hint.setText(t(this.lang, 'players.hint')).setColor('#7f93b8');
-      this.renderList();
+      this.setMode('list');
       return;
     }
-    const existing = this.list.find(
+    const same = this.list.find(
       (profile) => profile.name.toLocaleLowerCase() === name.toLocaleLowerCase()
     );
-    if (existing) {
-      this.play(existing);
-      return;
-    }
-    const profile = createProfile(name);
-    if (!profile) {
-      this.flash(t(this.lang, 'players.needName'));
-      return;
-    }
-    this.play(profile);
-  }
-
-  private flash(message: string): void {
-    this.hint.setText(message).setColor('#f2c46b');
-    this.time.delayedCall(2400, () => {
-      if (this.leaving) return;
-      this.hint.setText(t(this.lang, 'players.hint')).setColor('#7f93b8');
-    });
+    const profile = same ?? createProfile(name);
+    if (profile) this.play(profile);
   }
 
   private play(profile: Profile): void {
@@ -371,112 +350,76 @@ export class ProfileScene extends Phaser.Scene {
     this.leaving = true;
     selectProfile(profile.id);
     audio.start();
-    this.inputEl?.blur();
     this.scene.start('title', {});
   }
 
   private playSelected(): void {
-    if (this.list.length === 0) {
-      this.inputEl?.focus();
-      return;
-    }
     const profile = this.list[this.index];
     if (profile) this.play(profile);
+    else this.setMode('new');
   }
 
-  private armRename(): void {
+  private startRename(): void {
+    if (this.list[this.index]) this.setMode('rename');
+  }
+
+  private askDelete(): void {
     const profile = this.list[this.index];
     if (!profile || this.leaving) return;
-    this.renaming = profile.id;
-    this.confirmId = null;
-    const input = this.inputEl;
-    if (input) {
-      input.value = profile.name;
-      input.focus();
-      input.select();
-    }
-    this.refreshAction();
-    this.hint.setText(t(this.lang, 'players.renameHint')).setColor('#8fe6ff');
-    this.refreshRows();
-  }
-
-  /** Returns true when it had something to cancel. */
-  private cancelRename(): boolean {
-    if (!this.renaming) return false;
-    this.renaming = null;
-    if (this.inputEl) this.inputEl.value = '';
-    this.refreshAction();
-    this.hint.setText(t(this.lang, 'players.hint')).setColor('#7f93b8');
-    return true;
-  }
-
-  private armDelete(): void {
-    const profile = this.list[this.index];
-    if (!profile) return;
-    this.cancelRename();
-    if (this.confirmId === profile.id) {
-      deleteProfile(profile.id);
-      this.list = profiles();
-      this.confirmId = null;
-      this.index = Math.max(0, Math.min(this.index, this.list.length - 1));
-      this.renderList();
+    if (this.confirmId !== profile.id) {
+      this.confirmId = profile.id;
+      this.refresh();
       return;
     }
-    this.confirmId = profile.id;
-    this.refreshRows();
+    deleteProfile(profile.id);
+    this.list = profiles();
+    this.index = Math.max(0, Math.min(this.index, this.list.length - 1));
+    this.setMode(this.list.length === 0 ? 'new' : 'list');
   }
 
   private back(): void {
     if (this.leaving || !hasProfile()) return;
     this.leaving = true;
-    this.inputEl?.blur();
     this.scene.start('title', {});
   }
 
   private handleKey(event: KeyboardEvent): void {
-    if (this.leaving) return;
-    // Inside the field, Enter and Escape are handled by the field itself.
-    if (event.target === this.inputEl) return;
-    if (event.key === 'Enter') {
-      this.playSelected();
+    if (this.leaving || event.target === this.input_) return;
+    const action = listKey(event);
+    if (!action) return;
+    event.preventDefault();
+    if (this.mode !== 'list') {
+      // The field lost the focus to a click: only these two still make sense.
+      if (action === 'back') this.cancel();
+      else if (action === 'play') this.submit();
       return;
     }
-    if (event.key === 'Escape') {
-      if (!this.cancelRename()) this.back();
-      return;
-    }
-    if (event.key === 'F2') {
-      this.armRename();
-      return;
-    }
-    if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
-      this.step(-1);
-      return;
-    }
-    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
-      this.step(1);
-      return;
-    }
-    if (event.key === 'x' || event.key === 'X' || event.key === 'Delete') {
-      this.armDelete();
-      return;
-    }
-    if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      // Typing anywhere starts a new player instead of doing nothing.
-      const input = this.inputEl;
-      if (!input) return;
-      event.preventDefault();
-      input.focus();
-      input.value = (input.value + event.key).slice(0, NAME_MAX);
+    switch (action) {
+      case 'prev':
+        return this.step(-1);
+      case 'next':
+        return this.step(1);
+      case 'play':
+        return this.playSelected();
+      case 'back':
+        // With a delete pending, Escape answers "no" instead of leaving.
+        return this.confirmId ? this.setMode('list') : this.back();
+      case 'rename':
+        return this.startRename();
+      case 'delete':
+        return this.askDelete();
+      case 'new':
+        return this.setMode('new');
     }
   }
 
   update(): void {
     gamepad.update();
     const pressed = gamepad.pressed;
-    if (pressed.up || pressed.left) this.step(-1);
-    else if (pressed.down || pressed.right) this.step(1);
-    if (pressed.jump || pressed.astral) this.playSelected();
-    if (pressed.back) this.back();
+    if (pressed.left || pressed.up) this.step(-1);
+    else if (pressed.right || pressed.down) this.step(1);
+    // B is both "astral" and "back" on a pad: here it only goes back.
+    if (pressed.back) this.cancel();
+    else if (pressed.jump && this.mode === 'list') this.playSelected();
   }
 }

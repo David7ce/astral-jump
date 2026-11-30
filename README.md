@@ -128,7 +128,7 @@ src/
     music.ts             a 16th-note sequencer, one theme per chapter
   scenes/
     BootScene.ts         builds the textures and opens the right first card
-    ProfileScene.ts      "who plays?": pick, create, rename or delete a player
+    ProfileScene.ts      "who plays?": a card per player; create, rename or delete
     TitleScene.ts        character select, language, continue
     StoryScene.ts        chapter cards and the ending
     CreditsScene.ts      the roll of names, the run summary and the record

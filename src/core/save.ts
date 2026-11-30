@@ -12,6 +12,7 @@ import {
   type Store,
 } from './profiles';
 import { addRun, board, forgetPlayer, type BoardRow } from './leaderboard';
+import { summarise, type ProfileSummary } from './players';
 import type { SaveData, Settings } from '../types';
 
 const DEFAULT_SETTINGS: Settings = { mute: false, language: 'en' };
@@ -123,26 +124,11 @@ export function deleteProfile(id: string): void {
   forgetPlayer(store, id);
 }
 
-export interface ProfileSummary {
-  /** Best finished run, in milliseconds; 0 when there is no record yet. */
-  bestMs: number;
-  /** The attic is open for this player. */
-  attic: boolean;
-  /** 1-based chapter with a saved run; 0 when there is no save. */
-  chapter: number;
-  hasSave: boolean;
-}
-
 export function profileSummary(id: string): ProfileSummary {
   const progress = read<Partial<Settings>>(profileKey(id, 'progress')) ?? {};
   const save = read<SaveData>(profileKey(id, 'save'));
-  const valid = save !== null && save.version === 1;
-  return {
-    bestMs: progress.bestTimeMs ?? 0,
-    attic: progress.bonusUnlocked === true,
-    chapter: valid ? save.chapterIndex + 1 : 0,
-    hasSave: valid,
-  };
+  const record = board(store, [{ id, name: '', bestMs: 0 }])[0];
+  return summarise(progress, save?.version === 1 ? save : null, record?.character ?? null);
 }
 
 /** Logs a finished run of the active player on the local board. */
