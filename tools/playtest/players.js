@@ -1,0 +1,35 @@
+async (page) => {
+  const d = 'test-artifacts/';
+  const out = [];
+  page.on('pageerror', (e) => out.push('PAGEERROR ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error') out.push('CONSOLE ' + m.text()); });
+  await page.setViewportSize({ width: 960, height: 540 });
+  const st = (l) => page.evaluate(() => { const g = window.__game, s = g.scene.getScene('players'); return g.scene.getScenes(true).map((x) => x.scene.key) + ' mode=' + s.mode + ' i=' + s.index + ' confirm=' + s.confirmId + ' names=' + (JSON.parse(localStorage.getItem('astral-jump.profiles.v1') || '{}').profiles || []).map((p) => p.name) + ' focus=' + document.activeElement.tagName; }).then((v) => out.push(l + ': ' + v));
+  const key = async (k) => { await page.keyboard.press(k, { delay: 50 }); await page.waitForTimeout(350); };
+  const load = async () => { await page.goto('http://127.0.0.1:5173/', { timeout: 60000, waitUntil: 'commit' }); await page.waitForFunction(() => window.__game && window.__game.scene.getScenes(true).some((s) => s.scene.key !== 'boot'), null, { timeout: 60000 }); await page.waitForTimeout(1200); };
+  const seed = (lang) => page.evaluate((lang) => { localStorage.clear(); const put = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+    const names = ['Ana', 'Beto', 'WWWWWWWWWWWWWWWW', 'Dora', 'Eva'];
+    put('astral-jump.profiles.v1', { version: 1, active: 'p0', profiles: names.map((name, i) => ({ id: 'p' + i, name, createdAt: i })) });
+    put('astral-jump.settings.v1', { mute: true, language: lang });
+    put('astral-jump.p.p0.save.v1', { version: 1, character: 'vero', chapterIndex: 1, levelIndex: 0, checkpoint: null, hp: 3, energy: 100, shards: ['a', 'b'], seenStory: [], savedAt: 1, timeMs: 1 });
+    put('astral-jump.p.p0.progress.v1', { completedLevels: ['1-1', '1-2', '1-3'], collectedShards: ['a', 'b', 'c'] });
+    put('astral-jump.p.p1.progress.v1', { bestTimeMs: 300000, bonusUnlocked: true, completedLevels: ['1-1', '1-2', '1-3', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3'] });
+    put('astral-jump.times.v1', { version: 1, runs: [{ playerId: 'p1', character: 'nao', timeMs: 300000, shards: 9 }] }); }, lang);
+  const players = () => page.evaluate(() => { const s = window.__game.scene.getScenes(true)[0]; if (s.scene.key !== 'players') s.scene.start('players'); });
+  await load(); await page.evaluate(() => localStorage.clear()); await load(); await st('empty'); await page.screenshot({ path: d + 'p1-empty.png' });
+  await key('Enter'); await st('empty enter');
+  await page.keyboard.type('Xavi', { delay: 40 }); await key('Enter'); await page.waitForTimeout(600); await st('created Xavi');
+  await seed('es'); await load(); await players(); await page.waitForTimeout(700); await st('list'); await page.screenshot({ path: d + 'p2-list.png' });
+  await page.keyboard.down('x'); for (let i = 0; i < 6; i++) await page.keyboard.down('x'); await page.keyboard.up('x'); await page.waitForTimeout(300); await st('held x'); await page.screenshot({ path: d + 'p3-confirm.png' });
+  await key('Escape'); await st('esc = no'); await key('x'); await key('ArrowRight'); await key('x'); await st('x, move, x'); await key('Escape');
+  await key('ArrowRight'); await key('ArrowRight'); await page.screenshot({ path: d + 'p4-scroll.png' }); await key('ArrowRight'); await st('at eva'); await key('x'); await key('x'); await st('deleted eva');
+  await key('F2'); await page.keyboard.type('Dori', { delay: 40 }); await page.screenshot({ path: d + 'p5-rename.png' }); await key('Enter'); await st('renamed');
+  await key('F2'); await page.keyboard.type('zzz', { delay: 40 }); await key('Escape'); await st('rename cancelled');
+  await key('n'); await st('n = new'); await key('Escape'); await st('new cancelled');
+  await key('ArrowLeft'); await st('wrapped to new card'); await page.screenshot({ path: d + 'p6-new.png' }); await key('Enter'); await st('enter on new'); await key('Escape');
+  await page.mouse.click(590, 244); await page.waitForTimeout(350); await st('click selects'); await page.mouse.click(590, 244); await page.waitForTimeout(700); await st('click again plays');
+  await seed('en'); await load(); await players(); await page.waitForTimeout(700); await page.screenshot({ path: d + 'p7-en.png' });
+  await page.mouse.click(350, 456); await page.waitForTimeout(350); await st('rename button'); await key('Escape');
+  await page.mouse.click(610, 456); await page.waitForTimeout(350); await st('delete button'); await key('Escape'); await key('Escape'); await page.waitForTimeout(500); await st('esc leaves');
+  return out;
+}
