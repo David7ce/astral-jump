@@ -11,7 +11,7 @@ export function hudLayout(): { hearts: Box; bar: Box; key: Box } {
   return {
     hearts: { x: 24, y: 42, w: 72, h: 20 },
     bar: { x: 24, y: 76, w: 180, h: 12 },
-    key: { x: 218, y: 71, w: 66, h: 22 },
+    key: { x: 214, y: 74, w: 42, h: 15 },
   };
 }
 

@@ -27,6 +27,7 @@ export class Hud {
   private readonly keyCap: Phaser.GameObjects.Graphics;
   private readonly keyText: Phaser.GameObjects.Text;
   private readonly keyNote: Phaser.GameObjects.Text;
+  private keyX = KEY.x;
   private keyState: ShiftState | null = null;
   private readonly toastText: Phaser.GameObjects.Text;
   private readonly energyBar: Phaser.GameObjects.Graphics;
@@ -116,7 +117,7 @@ export class Hud {
         .setOrigin(0.5)
         .setScrollFactor(0)
         .setDepth(DEPTH.hud + 1);
-    this.keyText = keyLabel(KEY.x + KEY.w / 2, KEY.y + KEY.h / 2, 13).setText(t(lang, 'hud.hint'));
+    this.keyText = keyLabel(KEY.x + KEY.w / 2, KEY.y + KEY.h / 2, 10).setText(t(lang, 'hud.hint'));
     this.keyNote = keyLabel(KEY.x + KEY.w / 2, KEY.y + KEY.h + 9, 10);
     this.setKey('up');
 
@@ -196,6 +197,11 @@ export class Hud {
 
   setCapacity(capacity: number, reserve: number = ASTRAL.reserve): void {
     this.reserve = reserve;
+    // The key goes right after the bar, however long it is.
+    this.keyX = BAR_X + Math.round(BAR_W * Math.max(0.2, Math.min(1, capacity))) + 10;
+    const state = this.keyState ?? 'up';
+    this.keyState = null;
+    this.setKey(state);
     this.capacity = Math.max(0.2, Math.min(1, capacity));
     this.drawEnergy();
   }
@@ -243,7 +249,10 @@ export class Hud {
   setKey(state: ShiftState): void {
     if (state === this.keyState) return;
     this.keyState = state;
-    const down = state === 'down' ? 3 : 0;
+    const down = state === 'down' ? 2 : 0;
+    const centre = this.keyX + KEY.w / 2;
+    this.keyText.setX(centre);
+    this.keyNote.setX(centre);
     const look = {
       up: { face: 0x2a2745, edge: 0x6d7fa8, text: CREAM },
       down: { face: 0x8fe6ff, edge: 0xd8fbff, text: '#081020' },
@@ -253,12 +262,12 @@ export class Hud {
     const g = this.keyCap;
     g.clear();
     g.fillStyle(0x05040c, 0.9);
-    g.fillRoundedRect(KEY.x, KEY.y, KEY.w, KEY.h + 3, 5);
+    g.fillRoundedRect(this.keyX, KEY.y, KEY.w, KEY.h + 2, 3);
     g.fillStyle(look.face, 1);
-    g.fillRoundedRect(KEY.x, KEY.y + down, KEY.w, KEY.h, 5);
+    g.fillRoundedRect(this.keyX, KEY.y + down, KEY.w, KEY.h, 3);
     g.lineStyle(1.5, look.edge, 1);
-    g.strokeRoundedRect(KEY.x, KEY.y + down, KEY.w, KEY.h, 5);
-    if (state === 'blocked') g.lineBetween(KEY.x + 6, KEY.y + KEY.h - 4, KEY.x + KEY.w - 6, KEY.y + 4);
+    g.strokeRoundedRect(this.keyX, KEY.y + down, KEY.w, KEY.h, 3);
+    if (state === 'blocked') g.lineBetween(this.keyX + 4, KEY.y + KEY.h - 3, this.keyX + KEY.w - 4, KEY.y + 3);
     this.keyText.setY(KEY.y + KEY.h / 2 + down).setColor(look.text);
     this.keyNote
       .setText(state === 'up' ? '' : t(this.lang, `hud.key.${state}`))

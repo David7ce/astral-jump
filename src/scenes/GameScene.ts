@@ -951,10 +951,11 @@ export class GameScene extends Phaser.Scene {
 
   private checkLamps(): void {
     if (this.lamps.all.length === 0) return;
-    // In the tower only the body lights them; before, whoever passes by.
-    if (this.run.rules.anchored && this.astral.active) return;
-    const lamp = this.lamps.near(this.player, 40);
-    if (lamp && (lamp.kind === 'altar' || this.player.onGround)) this.lightLamp(lamp);
+    const lamp = this.lamps.passing(this.player);
+    if (!lamp) return;
+    // With the thread, the astral only lights what can take the body.
+    if (this.run.rules.anchored && this.astral.active && lamp.kind === 'altar') return;
+    this.lightLamp(lamp);
   }
 
   private checkDoor(): void {

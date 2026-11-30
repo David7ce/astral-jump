@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, TILE } from '../config';
 import type { ParsedLevel } from '../content/level';
-import { covered, SAFE_RADIUS } from '../systems/safety';
+import { covered, passes } from '../systems/safety';
 import { nearestAnchor, type Point } from '../systems/thread';
 
 export interface Lamp extends Point {
@@ -10,7 +10,6 @@ export interface Lamp extends Point {
   lit: boolean;
   view: Phaser.GameObjects.Image;
   glow: Phaser.GameObjects.Image;
-  field: Phaser.GameObjects.Image;
 }
 
 /** Altars and lanterns: off until someone passes, then a soft light and a safe place. */
@@ -38,10 +37,6 @@ export class Lamps {
           .setBlendMode(Phaser.BlendModes.ADD)
           .setScale(2.6)
           .setAlpha(0),
-        field: image('sphere', y - 22, DEPTH.fx)
-          .setDisplaySize(SAFE_RADIUS * 2, SAFE_RADIUS * 2)
-          .setTint(0xffd08a)
-          .setAlpha(0),
       };
       if (lit.has(lamp.id)) this.show(lamp, 0);
       return [lamp];
@@ -54,15 +49,18 @@ export class Lamps {
     lamp.view.clearTint();
     if (duration === 0) {
       lamp.glow.setAlpha(0.4);
-      lamp.field.setAlpha(0.6);
       return;
     }
     this.scene.tweens.add({ targets: lamp.glow, alpha: 0.4, duration, ease: 'Sine.easeInOut' });
-    this.scene.tweens.add({ targets: lamp.field, alpha: 0.6, duration, ease: 'Sine.easeInOut' });
   }
 
   near(at: Point, radius: number, kind?: Lamp['kind']): Lamp | null {
     return nearestAnchor(kind ? this.all.filter((lamp) => lamp.kind === kind) : this.all, at, radius);
+  }
+
+  /** The lamp someone is going by, walking, jumping or flying over it. */
+  passing(at: Point): Lamp | null {
+    return this.all.find((lamp) => passes(lamp, at)) ?? null;
   }
 
   /** Nobody is hit inside the light of a lamp. */

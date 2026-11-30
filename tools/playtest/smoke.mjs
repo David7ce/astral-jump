@@ -209,6 +209,15 @@ try {
   await wait(4000);
   check('a lit lamp protects', (await state()).hp === 3);
   await room('1-1', 4);
+  await key('ArrowRight', true);
+  await wait(60);
+  await key(' ', true);
+  const jumped = await until((n) => n.tx >= 8, 3000);
+  await key(' ', false);
+  await key('ArrowRight', false);
+  check('1-1 jumping over the altar lights it', jumped !== null && (await run('return s.lamps.all[0].lit')));
+  await room('1-1', 4);
+  check('1-1 a new run finds it off', !(await run('return s.lamps.all[0].lit')));
   await run('s.vitals.hp = 1; s.placeBody({ x: s.lamps.all[0].x, y: 512 }); return 1');
   await wait(1200);
   await shot('1-1-lamp');

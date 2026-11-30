@@ -10,7 +10,7 @@ import { Vitals } from '../src/systems/vitals.ts';
 import { CHAPTERS, levels } from '../src/content/chapters.ts';
 import { rulesFor } from '../src/content/rules.ts';
 import { emblemFor } from '../src/content/emblems.ts';
-import { covered, SAFE_RADIUS } from '../src/systems/safety.ts';
+import { covered, passes, SAFE_RADIUS } from '../src/systems/safety.ts';
 import { solve } from './solver.ts';
 
 const tower = CHAPTERS[2].levels;
@@ -178,4 +178,12 @@ test('no room has life potions: an altar in every room heals instead', () => {
     assert.ok(!level.map.join('').includes('+'), level.id);
     assert.equal(parseLevel(level).spawns.filter((spawn) => spawn.kind === 'altar').length, 1, level.id);
   }
+});
+
+test('a lamp is lit by whoever goes by, on foot or in a jump, and not from below', () => {
+  const lamp = { x: 400, y: 512 };
+  assert.ok(passes(lamp, { x: 420, y: 512 }));
+  assert.ok(passes(lamp, { x: 400, y: 512 - 115 }), 'over it, at the top of a jump');
+  assert.ok(!passes(lamp, { x: 440, y: 512 }));
+  assert.ok(!passes(lamp, { x: 400, y: 600 }));
 });

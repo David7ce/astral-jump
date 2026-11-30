@@ -566,32 +566,45 @@ export function makeProps(scene: Phaser.Scene): void {
     ctx.fillRect(0, 0, 64, 64);
   });
 
-  // A ball of glass: empty in the middle, light on the rim and one highlight.
+  // The sphere is light, not glass: a glow that thickens towards the edge...
   makeRawTexture(scene, 'sphere', 512, 512, (ctx) => {
-    const g = ctx.createRadialGradient(256, 256, 120, 256, 256, 255);
-    g.addColorStop(0, 'rgba(120,200,255,0)');
-    g.addColorStop(0.72, 'rgba(120,200,255,0.05)');
-    g.addColorStop(0.93, 'rgba(140,220,255,0.24)');
-    g.addColorStop(0.985, 'rgba(220,248,255,0.75)');
-    g.addColorStop(1, 'rgba(220,248,255,0)');
+    const g = ctx.createRadialGradient(256, 256, 0, 256, 256, 256);
+    g.addColorStop(0, 'rgba(120,200,255,0.1)');
+    g.addColorStop(0.55, 'rgba(120,200,255,0.03)');
+    g.addColorStop(0.82, 'rgba(130,210,255,0.16)');
+    g.addColorStop(0.93, 'rgba(170,230,255,0.4)');
+    g.addColorStop(1, 'rgba(150,220,255,0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 512, 512);
-    const shine = ctx.createRadialGradient(160, 120, 0, 160, 120, 120);
-    shine.addColorStop(0, 'rgba(255,255,255,0.2)');
-    shine.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = shine;
-    ctx.fillRect(40, 0, 240, 240);
-    // Meridians and parallels, so it reads as a volume and not as a ring.
-    ctx.strokeStyle = 'rgba(190,235,255,0.13)';
-    ctx.lineWidth = 1.5;
-    for (const squeeze of [0.35, 0.72]) {
-      ctx.beginPath();
-      ctx.ellipse(256, 256, 252 * squeeze, 252, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.ellipse(256, 256, 252, 252 * squeeze, 0, 0, Math.PI * 2);
-      ctx.stroke();
+  });
+
+  // ...and ether: soft wisps that drift inside it, gone before the edge.
+  makeRawTexture(scene, 'aether', 512, 512, (ctx) => {
+    const rng = mulberry32(77);
+    for (let wisp = 0; wisp < 26; wisp += 1) {
+      const radius = 70 + Math.sqrt(rng()) * 165;
+      const start = rng() * Math.PI * 2;
+      const violet = rng() > 0.65;
+      for (let i = 0; i < 24; i += 1) {
+        const a = start + i * 0.035;
+        const r = radius + Math.sin(i / 5 + wisp) * 10;
+        const size = 26 * Math.sin((Math.PI * (i + 1)) / 25) + 4;
+        const x = 256 + Math.cos(a) * r;
+        const y = 256 + Math.sin(a) * r;
+        const puff = ctx.createRadialGradient(x, y, 0, x, y, size);
+        puff.addColorStop(0, violet ? 'rgba(190,150,255,0.05)' : 'rgba(150,225,255,0.06)');
+        puff.addColorStop(1, 'rgba(150,200,255,0)');
+        ctx.fillStyle = puff;
+        ctx.fillRect(x - size, y - size, size * 2, size * 2);
+      }
     }
+    const fade = ctx.createRadialGradient(256, 256, 190, 256, 256, 256);
+    fade.addColorStop(0, 'rgba(0,0,0,1)');
+    fade.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.globalCompositeOperation = 'source-over';
   });
 
   // Life: three of these, always.
