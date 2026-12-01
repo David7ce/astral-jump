@@ -26,7 +26,7 @@ test('the wall the bell opens is the last one, and the stalker is on this side o
   const wall = lastWall(last);
   assert.deepEqual(wall, [90, 89]);
   assert.ok(wall.every((tx) => tx < last.door.tx));
-  for (let tx = Math.min(...wall) - 3; tx <= 116; tx += 1) {
+  for (let tx = Math.min(...wall) - 3; tx <= 142; tx += 1) {
     assert.ok(last.tiles.some((tile) => tile.kind === 'ground' && tile.tx === tx && tile.ty === 16), `floor ${tx}`);
   }
 });

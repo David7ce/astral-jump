@@ -5,7 +5,7 @@ import { lights, type Solid } from '../systems/light';
 import type { Point } from '../systems/thread';
 
 /** Pixels a second: it never runs. */
-const WALK = 92;
+const WALK = 104;
 
 /**
  * The stalker once it is no longer an enemy: it comes up by the lanterns the player
@@ -16,12 +16,15 @@ export class Climber {
   private readonly view: Phaser.GameObjects.Image;
   private readonly met: number;
   private at: Point | null = null;
+  /** What it casts on the stone: long, away from the sun. */
+  private readonly shade: Phaser.GameObjects.Ellipse;
   private seated = false;
 
   /** `met` is the column, in pixels, where it waits at the beginning. */
   constructor(scene: Phaser.Scene, met: number) {
     this.scene = scene;
     this.met = met;
+    this.shade = scene.add.ellipse(0, 0, 30, 7, 0x05040c, 0.45).setDepth(DEPTH.actors - 1).setVisible(false);
     this.view = scene.add.image(0, 0, 'stalker').setOrigin(0.5, 1).setDepth(DEPTH.actors).setVisible(false);
   }
 
@@ -38,21 +41,50 @@ export class Climber {
     const left = this.at === null;
     this.at = spot;
     this.view.setPosition(spot.x, spot.y).setVisible(true);
+    this.shade.setPosition(spot.x, spot.y).setVisible(true);
     return left;
   }
 
-  /** The bell: it walks in, goes by without a look, and sits facing the sky. */
-  arrive(from: Point, to: Point): void {
+  /**
+   * The bell: it comes up the stairs, step by step, goes by without a look, slows
+   * down before the edge, and sits facing the sky. `floor` is the stone under it.
+   */
+  arrive(from: number, to: Point, floor: (x: number) => number): void {
     this.seated = true;
-    this.view.setTexture('stalker').setFlipX(false).setPosition(from.x, from.y).setAlpha(0).setVisible(true).setDepth(DEPTH.player + 2);
-    this.scene.tweens.add({ targets: this.view, alpha: 1, duration: 500 });
-    this.scene.tweens.add({ targets: this.view, x: to.x, duration: ((to.x - from.x) / WALK) * 1000, onComplete: () => this.sit(to) });
-    this.scene.tweens.add({ targets: this.view, angle: { from: -2, to: 2 }, duration: 260, yoyo: true, repeat: Math.floor((to.x - from.x) / WALK / 0.52) });
+    const { scene, view, shade } = this;
+    const seconds = (to.x - from) / WALK;
+    view.setTexture('stalker').setFlipX(false).setPosition(from, floor(from)).setAlpha(0).setVisible(true).setDepth(DEPTH.player + 2);
+    shade.setVisible(true).setDepth(DEPTH.player + 1);
+    scene.tweens.add({ targets: view, alpha: 1, duration: 900 });
+    // Walks by distance, not by time: the feet never slide.
+    scene.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: seconds * 1000,
+      ease: (t: number) => (t < 0.82 ? t * 1.09 : 0.8938 + (t - 0.82) * 1.09 - ((t - 0.82) ** 2) * 2.78),
+      onUpdate: (tween) => {
+        const t = Math.min(1, tween.getValue() ?? 0);
+        const x = from + (to.x - from) * t;
+        const stride = (x / 15) % 4;
+        const y = floor(x);
+        view.setTexture(stride < 1 ? 'stalker-walkA' : stride < 2 ? 'stalker-walkB' : stride < 3 ? 'stalker-walkA' : 'stalker-walkB');
+        view.setFlipX(false).setPosition(x, y - (stride % 2 >= 1 ? 2 : 0));
+        // The lower the sun is, the longer the shade, to the side it does not come from.
+        const long = 30 + t * 34;
+        shade.setPosition(x - long * 0.22 * t, y).setSize(long, 7).setAlpha(0.25 + t * 0.3);
+      },
+      onComplete: () => {
+        view.setTexture('stalker').setPosition(to.x, to.y);
+        // A moment on its feet, looking, before it sits.
+        scene.time.delayedCall(700, () => this.sit(to));
+      },
+    });
   }
 
   sit(at: Point): void {
     this.seated = true;
     this.at = at;
+    this.shade.setPosition(at.x - 8, at.y).setSize(46, 7).setVisible(true);
     this.view.setTexture('stalker-seat').setAngle(0).setAlpha(1).setFlipX(false).setPosition(at.x, at.y).setVisible(true).setDepth(DEPTH.actors);
   }
 

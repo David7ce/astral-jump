@@ -81,12 +81,12 @@ every shade a charger and every wisp a seeker. It has its own record.
 
 ## Chapters
 
-1. **El umbral** — the wall, the first astral slab, and the broken gallery: walls in a row, a slab bridge and a ledge over spikes. *(1-1–1-4)*
-2. **Las ruedas** — spinning wheels, shades, and the corridor of hours: a mover and a wheel over pits, then a slab under a wisp. *(2-1–2-4)*
-3. **La torre astral** — the thread: rooms climbed lantern by lantern, past saws,
+1. **El umbral** — the wall, the first astral bridge, and the broken gallery: walls in a row, a longer bridge and a ledge over spikes. *(1-1–1-4)*
+2. **Las ruedas** — spinning wheels, shades, and the corridor of hours: a mover and a wheel over pits, then a bridge under a wisp. *(2-1–2-4)*
+3. **La torre astral** — the cord: rooms climbed lantern by lantern, past saws,
    plates and echoes, up to the bell, which asks for everything at once. *(3-1–3-5)*
 4. **El ático** *(hidden)* — opens from the title after a run ends with all nine
-   shards: one room, two voices, and what the tower kept upstairs. *(4-1)*
+   shards: one room, the Archivist, and the book of those who climbed. *(4-1)*
 
 Each chapter opens with a story card and closes with one; the flow between levels
 is continuous (you walk through the door). Altars are save points: they write the
@@ -105,8 +105,8 @@ Every run is on a clock. The HUD counts the time you actually play (the pause me
 does not), the credits compare it with your best, and the title keeps the record.
 
 Finish a run with **all nine shards** and the title opens **El ático** (*the attic*):
-a hidden fourth chapter with one room, two new voices and the part of the story the
-tower kept upstairs. It is not part of the main run and never competes for the record.
+a hidden fourth chapter with one room, the Archivist and the book with the names of
+those who climbed. It is not part of the main run and never competes for the record.
 
 Three bodies, one story: **Iris** (balanced), **Nao** (fast and light, the bar
 drains faster) and **Vero** (slow and sturdy, cheaper projection). All of them have

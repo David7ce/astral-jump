@@ -30,6 +30,7 @@ import { FOE, isFoe, type FoeKind } from '../systems/bestiary';
 import { BRIDGE, Bridges } from '../systems/bridges';
 import { lastWall } from '../systems/climb';
 import { hourOf } from '../systems/hours';
+import { stairAt } from '../systems/stairs';
 import { sphereEdge } from '../systems/light';
 import type { Point } from '../systems/thread';
 import { MovingPlatform, Spinner, type Carried } from '../entities/Platforms';
@@ -42,10 +43,11 @@ import { CloseUp } from '../ui/closeup';
 import { Belfry } from '../entities/Belfry';
 import { Climber } from '../entities/Climber';
 import { buildScenery } from '../entities/Scenery';
+import { drawStairs } from '../entities/Stairs';
 import { FalseLights, Lights } from '../entities/Lights';
 import { showTouchPad } from '../ui/touch';
 import { hudScale, isTouch } from '../core/device';
-import type { AllySpec, Lang, LevelObject, SignSpec } from '../types';
+import type { AllySpec, Lang, LevelObject, SignSpec, StairsSpec } from '../types';
 
 interface GameData {
   run: Run;
@@ -125,6 +127,9 @@ export class GameScene extends Phaser.Scene {
   private heard = false;
   private seenFoes = new Set<string>();
   private moonOut = false;
+  private stairs: StairsSpec[] = [];
+  private onStairs = false;
+  private looksUp = false;
   /** Just woken up in the body, with that direction still held. */
   private drowsy: { dir: number; left: number } | null = null;
   private bridges!: Bridges;
@@ -199,6 +204,9 @@ export class GameScene extends Phaser.Scene {
     this.wallCells.clear();
     this.movers = [];
     this.spinners = [];
+    this.stairs = [];
+    this.onStairs = false;
+    this.looksUp = false;
     this.signs = [];
     this.pickups = [];
     this.allies = [];
@@ -386,7 +394,7 @@ export class GameScene extends Phaser.Scene {
   private buildDecor(): void {
     for (const tx of decorColumns(this.level)) {
       // The belfry has pillars of its own.
-      if (this.run.level.id === '3-5' && Math.abs(tx - this.level.door.tx) < 11) continue;
+      if (this.run.level.id === '3-5' && tx > 96) continue;
       const x = tx * TILE + TILE / 2;
       const top = (this.run.chapterIndex === 2 ? 12 : 9) * TILE;
       const tall = 16 * TILE - top;
@@ -429,6 +437,10 @@ export class GameScene extends Phaser.Scene {
       if (object.type === 'mover') this.movers.push(new MovingPlatform(this, object));
       else if (object.type === 'spinner') this.spinners.push(new Spinner(this, object));
       else if (object.type === 'sign') this.signs.push(object);
+      else if (object.type === 'stairs') {
+        this.stairs.push(object);
+        drawStairs(this, object);
+      }
     }
   }
 
@@ -646,7 +658,8 @@ export class GameScene extends Phaser.Scene {
     const { x, y } = this.door;
     const { main } = this.cameras;
     main.stopFollow();
-    main.pan(x + 40, y - 196, 1800, 'Sine.easeInOut');
+    main.setFollowOffset(0, 0);
+    main.pan(x + 40, y - 170, 1800, 'Sine.easeInOut');
     this.player.setFlipX(false);
     this.time.delayedCall(450, () => {
       audio.recital();
@@ -661,13 +674,13 @@ export class GameScene extends Phaser.Scene {
       this.openWall();
       this.backdropDawn();
       if (!this.rung) {
-        this.time.delayedCall(500, () => this.climber?.arrive({ x: (Math.max(...lastWall(parseLevel(this.run.level))) + 1) * TILE - 40, y }, this.edge()));
+        this.time.delayedCall(500, () => this.climber?.arrive(x - 15.5 * TILE, this.edge(), (at) => this.stairHeight(at) ?? y));
       }
     });
     const after = (seconds: number, what: () => void) => this.time.delayedCall(450 + seconds * 1000, what);
     after(9.4, () => {
       const words = voiceFor(this.run.character.id, 'bell');
-      if (words) this.hud.toast(words[this.lang], 'plain');
+      if (words) this.hud.toast(words[this.lang], 'plain', true);
     });
     // Not lit by you, like the others: left, as someone left them for you.
     after(13.2, () => this.hangLantern(x - 46, y));
@@ -894,6 +907,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     // Leaving the body inside a veil would wedge the astral in it.
+    this.climbStairs();
     const held = this.keys.astralHeld && (this.astral.active || !this.embeddedIn('veil'));
     this.lightWait = Math.max(0, this.lightWait - dt);
     if (this.keys.consume('interact')) this.light();
@@ -929,6 +943,7 @@ export class GameScene extends Phaser.Scene {
     this.wasOnGround = this.player.onGround;
 
     this.updatePlatforms(dt);
+    this.climbStairs();
 
     // The world has a ceiling and walls of its own: flight must not leave the map.
     const body = this.player.body;
@@ -952,7 +967,9 @@ export class GameScene extends Phaser.Scene {
           body: this.run.rules.bodyVulnerable ? this.leftBody() : null,
           safe: (at) => this.lamps.safe(at) || this.byAFriend(at),
           cry: (name, at) => {
-            if (Math.abs(at.x - this.player.x) < VIEW_W / 2) audio.sfx(name);
+            if (Math.abs(at.x - this.player.x) >= VIEW_W / 2) return;
+            if (name === 'dim') audio.dim();
+            else audio.sfx(name);
           },
           veilAt: (x, y) => this.cells.get(`${Math.floor(x / TILE)},${Math.floor(y / TILE)}`) === 'veil',
         },
@@ -1373,6 +1390,33 @@ export class GameScene extends Phaser.Scene {
     if (near) this.finishLevel();
   }
 
+  /** The height of the stairs there, if there are any. */
+  private stairHeight(x: number): number | null {
+    for (const stairs of this.stairs) {
+      const y = stairAt(stairs, x);
+      if (y !== null) return y;
+    }
+    return null;
+  }
+
+  /** Walking up and down them, with no jump: the feet follow the line of the steps. */
+  private climbStairs(): void {
+    if (this.stairs.length === 0) return;
+    const { body } = this.player;
+    const floor = this.stairHeight(this.player.x);
+    const near = floor !== null && body.velocity.y >= 0 && body.bottom >= floor - (this.onStairs ? 18 : 2);
+    this.onStairs = near;
+    if (!near || floor === null) return;
+    body.position.y += floor - body.bottom;
+    body.velocity.y = 0;
+    body.blocked.down = true;
+    // From here the bell is seen: the camera lifts its eyes.
+    if (!this.looksUp && !this.finishing) {
+      this.looksUp = true;
+      this.tweens.add({ targets: this.cameras.main.followOffset, x: -140, y: 150, duration: 2200, ease: 'Sine.easeInOut' });
+    }
+  }
+
   /** Whoever talks to you is a safe place too: nobody is hit, and nobody flies in. */
   private byAFriend(at: Point): boolean {
     return this.allies.some(({ image }) => Math.hypot(image.x - at.x, image.y - at.y) <= FRIEND_RADIUS);
@@ -1388,7 +1432,7 @@ export class GameScene extends Phaser.Scene {
           this.player.y,
           ally.image.x,
           ally.image.y - 24
-        ) < 54;
+        ) < (ally.spec.reach ?? 54);
       if (!near) continue;
       const { again } = ally.spec;
       const key = `${again ? 'again' : 'ally'}:${this.run.level.id}:${ally.spec.name}`;
@@ -1467,7 +1511,7 @@ export class GameScene extends Phaser.Scene {
       },
     });
     const seen = this.climber?.shine(from, radius, this.opaque) === true;
-    audio.sfx(this.foes.dazzle(from, this.opaque) > 0 || seen ? 'shard' : 'blip');
+    audio.illume(this.foes.dazzle(from, this.opaque) + (seen ? 1 : 0));
   }
 
   private heart(): Point {

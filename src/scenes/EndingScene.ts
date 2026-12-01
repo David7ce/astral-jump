@@ -88,7 +88,7 @@ export class EndingScene extends Phaser.Scene {
       this.tweens.addCounter({ from: 6.25, to: 19.5, duration: 2600, onUpdate: (tween) => outside.time(tween.getValue() ?? 19.5) });
       const other = CHARACTERS[(CHARACTERS.findIndex(({ id }) => id === body) + 1) % CHARACTERS.length].id;
       const newcomer = outside.walker(other, -30);
-      newcomer.image.setTint(0x6a4a58);
+      newcomer.image.setTint(0xc09a9a);
       this.time.delayedCall(1600, () => newcomer.walk(BODY_X, 3200));
       look(SUMMIT, 5600, 4200);
       this.time.delayedCall(9600, () => {

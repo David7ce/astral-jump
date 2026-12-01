@@ -298,10 +298,11 @@ export class Hud {
     this.toastBack.setAlpha(alpha * 0.72);
   }
 
-  toast(text: string, tone: 'good' | 'bad' | 'plain' = 'plain'): void {
+  /** `low`: at the foot of the screen, when what matters is above. */
+  toast(text: string, tone: 'good' | 'bad' | 'plain' = 'plain', low = false): void {
     this.toastText
       .setOrigin(0.5)
-      .setPosition(VIEW_W / 2, NOTICE * K)
+      .setPosition(VIEW_W / 2, low ? 540 - 44 : NOTICE * K)
       .setText(text)
       .setColor(tone === 'bad' ? BAD : tone === 'good' ? CYAN : CREAM);
     this.toastBack.setSize(this.toastText.width + 20, this.toastText.height + 6);

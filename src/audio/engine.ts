@@ -274,6 +274,36 @@ export class AudioEngine {
     this.playingSfx = false;
   }
 
+  /**
+   * The light of the body. With nobody near, a breath. With someone, a small bowl
+   * struck softly, in the D of the great bell, one voice more for each: what they
+   * answer is already a part of its chord.
+   */
+  illume(count: number): void {
+    if (!this.ctx) return;
+    this.playingSfx = true;
+    this.tone({ freq: BELL_D * 2, to: BELL_D * 3, type: 'sine', dur: 0.5, gain: 0.07, attack: 0.08, wet: 0.4 });
+    this.noise(0.34, 0.028, 1500);
+    [24, 31, 36, 38].slice(0, Math.min(4, count + (count > 0 ? 1 : 0))).forEach((semitones, nth) => {
+      const freq = BELL_D * 2 ** (semitones / 12);
+      const delay = 0.06 + nth * 0.11;
+      for (const [ratio, dur, gain] of [[1, 2.1, 0.075], [2.005, 1.5, 0.026], [2.76, 0.9, 0.018], [5.4, 0.35, 0.007]]) {
+        this.tone({ freq: freq * ratio, type: 'sine', dur, gain, attack: 0.012, delay, wet: 0.6 });
+      }
+      // Two voices a hair apart: it beats, as a bowl does.
+      this.tone({ freq: freq * 1.004, type: 'sine', dur: 1.9, gain: 0.034, attack: 0.05, delay, wet: 0.6 });
+    });
+    this.playingSfx = false;
+  }
+
+  /** The light goes, and the shade is back: the same bowl, lower, closing. */
+  dim(): void {
+    if (!this.ctx) return;
+    this.playingSfx = true;
+    this.tone({ freq: BELL_D * 4, to: BELL_D * 2.67, type: 'sine', dur: 0.7, gain: 0.034, attack: 0.04, wet: 0.5 });
+    this.playingSfx = false;
+  }
+
   sfx(name: SfxName): void {
     if (!this.ctx) return;
     this.playingSfx = true;

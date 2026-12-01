@@ -435,6 +435,19 @@ try {
   const last = await until((n) => !n.astral, 2000);
   check('3-5 the last lantern takes the body without ringing the bell', last?.tx === 91 && !(await run('return s.finishing')), JSON.stringify(last));
 
+  // The stairs are walked, up and down, with no jump.
+  await room('3-5', 99);
+  await run('s.invuln = 99; return 1');
+  await key('ArrowRight', true);
+  const upstairs = await until((n) => n.tx >= 117, 6000);
+  await key('ArrowRight', false);
+  check('3-5 the stairs are walked up', upstairs !== null && upstairs.ty === 12, JSON.stringify(upstairs));
+  await shot('stairs');
+  await key('ArrowLeft', true);
+  const downstairs = await until((n) => n.tx <= 101, 6000);
+  await key('ArrowLeft', false);
+  check('3-5 and down', downstairs !== null && downstairs.ty === 15, JSON.stringify(downstairs));
+
   await room('3-5', 52);
   await key('Shift', true);
   await key(' ', true);
@@ -482,7 +495,7 @@ try {
   await run("s.cameras.main.pan(s.door.x + 40, s.door.y - 150, 1); return 1");
   await wait(150);
   await shot('bell-stalker');
-  await wait(2600);
+  await wait(3200);
   check('3-5 the stalker sits, and it is the only one not lit', await run("return s.climber.view.texture.key === 'stalker-seat'"));
   await shot('bell-seat');
   await wait(3200);

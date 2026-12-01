@@ -23,7 +23,7 @@ export class Belfry {
     this.scene = scene;
     this.at = { x, y };
     const back = scene.add.graphics().setDepth(DEPTH.tiles - 1);
-    const beam = y - 388;
+    const beam = y - 372;
     const rng = mulberry32(31);
     // Two old piers of rubble and a round arch: a bell gable, like those of the villages.
     const reach = 178;

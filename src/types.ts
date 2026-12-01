@@ -79,6 +79,8 @@ export interface AllySpec {
   lines: LocalizedLines;
   /** Seen pale from the body, whole from the astral, and heard only by the astral. */
   astral?: boolean;
+  /** From how far it is heard, in pixels, if not from close. */
+  reach?: number;
   /** Someone already met in the room: a second talk, which does not lengthen the bar. */
   again?: boolean;
   /** Energy restored the first time the player talks to them. */
@@ -123,6 +125,15 @@ export interface FalseLightSpec {
   ty: number;
 }
 
+/** Wide stairs walked without jumping, from the left end of `from` up to `to`. Rows of the floor at each end. */
+export interface StairsSpec {
+  type: 'stairs';
+  from: number;
+  to: number;
+  low: number;
+  high: number;
+}
+
 /** Said once, when the player reaches the column. */
 export interface SignSpec {
   type: 'sign';
@@ -139,6 +150,7 @@ export type LevelObject =
   | GateSpec
   | EchoSpec
   | FalseLightSpec
+  | StairsSpec
   | SignSpec;
 
 export interface LevelDef {

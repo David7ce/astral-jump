@@ -17,7 +17,7 @@ export interface FoeSight {
   /** Inside the light of a lamp: nobody goes in, nobody is hit. */
   safe: (at: Point) => boolean;
   /** Something to be heard, if the player is close enough. */
-  cry: (name: 'charge' | 'stalk', at: Point) => void;
+  cry: (name: 'charge' | 'stalk' | 'dim', at: Point) => void;
 }
 
 interface Foe {
@@ -119,7 +119,9 @@ class GroundFoe implements Foe {
     }
     const faded = sight.astral && sight.body === null && !this.flying;
     this.view.setAlpha(this.luminous ? 1 : this.asleep > 0 ? 0.35 : faded ? 0.32 : 1);
+    const lit = this.luminous;
     this.glow();
+    if (lit && !this.luminous) sight.cry('dim', this.view);
   }
 
   /** Its body of light, and a little aura. It flickers in its last second, before the shadow is back. */

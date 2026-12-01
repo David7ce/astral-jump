@@ -84,16 +84,35 @@ export class Outside {
   /** Someone on foot, with their own steps. */
   walker(body: string, x: number): { image: Phaser.GameObjects.Image; walk: (to: number, duration: number, then?: () => void) => void } {
     const { scene } = this;
-    const image = scene.add.image(x, GROUND + 4, characterKey(body, 'idle')).setOrigin(0.5, 1).setScale(1.7).setDepth(DEPTH.actors);
+    const foot = GROUND + 4;
+    const shade = scene.add.ellipse(x, foot, 44, 8, 0x05030b, 0.5).setDepth(DEPTH.actors - 1);
+    const image = scene.add.image(x, foot, characterKey(body, 'idle')).setOrigin(0.5, 1).setScale(1.7).setDepth(DEPTH.actors);
+    // They breathe while they wait.
+    const breath = scene.tweens.add({ targets: image, scaleY: 1.73, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     const walk = (to: number, duration: number, then?: () => void) => {
-      image.setFlipX(to < image.x);
-      let step = 0;
-      const steps = scene.time.addEvent({ delay: 150, loop: true, callback: () => image.setTexture(characterKey(body, (step += 1) % 2 ? 'walkA' : 'walkB')) });
-      scene.tweens.add({ targets: image, x: to, duration, onComplete: () => {
-        steps.remove();
-        image.setTexture(characterKey(body, 'idle'));
-        then?.();
-      } });
+      const from = image.x;
+      breath.pause();
+      image.setFlipX(to < from);
+      scene.tweens.addCounter({
+        from: 0,
+        to: 1,
+        duration,
+        ease: 'Sine.easeOut',
+        onUpdate: (tween) => {
+          const at = from + (to - from) * (tween.getValue() ?? 1);
+          // A whole stride, step by step: one foot, both together, the other, both together.
+          const stride = (Math.abs(at) / 13) % 4;
+          image.setTexture(characterKey(body, stride < 1 ? 'walkA' : stride < 2 ? 'idle' : stride < 3 ? 'walkB' : 'idle'));
+          image.setPosition(at, foot - (stride % 2 < 1 ? 0 : 2.5)).setScale(1.7);
+          shade.setPosition(at, foot).setSize(stride % 2 < 1 ? 50 : 40, 8);
+        },
+        onComplete: () => {
+          image.setTexture(characterKey(body, 'idle')).setPosition(to, foot);
+          shade.setPosition(to, foot).setSize(44, 8);
+          breath.resume();
+          then?.();
+        },
+      });
     };
     return { image, walk };
   }
