@@ -26,7 +26,7 @@ interface Foe {
   hitsBody(at: Point): boolean;
   hitsAstral(at: Point): boolean;
   /** Sleeps if it stands on the ground; says whether it did. */
-  sleep(seconds: number): boolean;
+  sleep(seconds: number, dozing?: boolean): boolean;
   readonly y: number;
   readonly awake: boolean;
 }
@@ -48,6 +48,9 @@ class GroundFoe implements Foe {
   private readonly height: number;
   private dir: 1 | -1;
   private asleep = 0;
+  /** Asleep by the light, and not only stopped after landing a hit. */
+  private dozing = false;
+  private readonly zzz: Phaser.GameObjects.Text;
   private mode: Charge;
   /** Turncoat: seconds since the player projected, and whether it has risen. */
   private rising = 0;
@@ -69,6 +72,11 @@ class GroundFoe implements Foe {
       .setDepth(DEPTH.actors);
     this.half = kind === 'walker' ? 9 : 12;
     this.height = this.view.height - 6;
+    this.zzz = scene.add
+      .text(0, 0, '', { fontFamily: 'monospace', fontSize: '18px', fontStyle: 'bold', color: '#cfe0ff' })
+      .setOrigin(0, 1)
+      .setStroke('#05040c', 4)
+      .setDepth(DEPTH.astralOverlay);
   }
 
   get x(): number {
@@ -90,7 +98,16 @@ class GroundFoe implements Foe {
       else this.turncoat(sight, slow);
     }
     const faded = sight.astral && sight.body === null && !this.flying;
-    this.view.setAlpha(this.asleep > 0 ? 0.35 : faded ? 0.32 : 1);
+    this.view.setAlpha(this.dozing ? 0.6 : this.asleep > 0 ? 0.35 : faded ? 0.32 : 1);
+    this.snore();
+  }
+
+  /** One letter fewer for each third of the sleep that is gone: it says when it wakes up. */
+  private snore(): void {
+    if (this.asleep === 0 || this.flying) this.dozing = false;
+    const letters = this.dozing ? 'Zzz'.slice(0, Math.ceil((this.asleep / FOE.asleep) * 3)) : '';
+    if (this.zzz.text !== letters) this.zzz.setText(letters);
+    if (letters) this.zzz.setPosition(this.view.x + 4, this.floor - this.view.height - 2 + Math.sin(this.asleep * 4) * 2);
   }
 
   get awake(): boolean {
@@ -193,8 +210,9 @@ class GroundFoe implements Foe {
     return Phaser.Math.Distance.Between(this.view.x, this.view.y, x, y) < 24;
   }
 
-  sleep(seconds: number): boolean {
+  sleep(seconds: number, dozing = false): boolean {
     this.asleep = Math.max(this.asleep, seconds);
+    if (dozing && !this.flying) this.dozing = true;
     this.mode = { mode: 'patrol', left: 0, dir: this.mode.dir };
     this.view.setAngle(0);
     return !this.flying;
@@ -318,13 +336,19 @@ export class Foes {
 
   /** The light of the body: puts to sleep whoever walks in front of it. */
   dazzle(from: Point, dir: 1 | -1): number {
+    return this.ahead(from, dir).filter((foe) => foe.sleep(FOE.asleep, true)).length;
+  }
+
+  /** Would the light put anyone to sleep from there? */
+  inLight(from: Point, dir: 1 | -1): boolean {
+    return this.ahead(from, dir).some((foe) => foe.awake);
+  }
+
+  private ahead(from: Point, dir: 1 | -1): Foe[] {
     const reach = FOE.light.tiles * TILE;
-    let slept = 0;
-    for (const foe of this.all) {
+    return this.all.filter((foe) => {
       const far = (foe.x - from.x) * dir;
-      if (far < -12 || far > reach || Math.abs(foe.y - from.y) > 40) continue;
-      if (PLANES[foe.kind].includes('material') && foe.sleep(FOE.asleep)) slept += 1;
-    }
-    return slept;
+      return far >= -12 && far <= reach && Math.abs(foe.y - from.y) <= 40 && PLANES[foe.kind].includes('material');
+    });
   }
 }

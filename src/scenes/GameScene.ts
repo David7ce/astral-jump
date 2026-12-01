@@ -730,7 +730,12 @@ export class GameScene extends Phaser.Scene {
     this.clicked = false;
     showTouchPad(
       !this.pauseMenu.isOpen && !this.dialogue.isOpen && !this.dead && !this.finishing,
-      this.run.rules.light
+      this.run.rules.light,
+      this.run.rules.light &&
+        !this.astral.active &&
+        this.lightWait === 0 &&
+        this.vitals.energy >= FOE.light.cost &&
+        this.foes.inLight(this.player, this.player.facing)
     );
 
     if (this.pauseMenu.isOpen) {

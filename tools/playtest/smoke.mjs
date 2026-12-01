@@ -518,6 +518,7 @@ try {
   await wait(1100);
   check('a new game opens with the intro', await scene('intro'));
   await wait(8500);
+  check('in the intro the body stays on its feet', await run("return window.__game.scene.getScene('intro').children.list.every((o) => Math.abs(o.angle ?? 0) < 1)"));
   await shot('intro');
   await tapKey('e');
   await wait(1200);
@@ -764,6 +765,15 @@ try {
   await room('2-3', 48);
   await wait(1600);
   await shot('phone-2-3');
+  await run("const f = s.foes.all.find((o) => o.kind === 'stalker'); s.placeBody({ x: f.x + 110, y: f.floor }); s.player.facing = -1; return 1");
+  await wait(120);
+  check('phone: Zzz lights up with someone ahead', await run("return document.getElementById('touch').classList.contains('light-ready')"));
+  await finger(1, 'light');
+  await wait(120);
+  await finger(1, null);
+  await wait(120);
+  check('the one put to sleep shows it', await run("return s.foes.all.some((o) => o.zzz && o.zzz.text === 'Zzz')"));
+  await shot('phone-zzz');
   const offLevel = await run("const m = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.top + r.height / 2; }; return Math.abs(m('.stick') - m('[data-touch=astral]'))");
   check('phone: SHIFT is level with the stick', offLevel < 2, offLevel);
   check('phone: no SHIFT key in the status', await run('return !s.hud.showsKey'));

@@ -30,7 +30,7 @@ const ES = {
   'title.langItem': 'IDIOMA: ES',
   'title.sound': 'SONIDO: {state}',
   'title.help.keys': 'W S menú · A D cuerpo · E / ENTER elegir · todos los controles en CONTROLES',
-  'title.help.pad': '↑ ↓ menú · ← → cuerpo · A elegir · en juego: A saltar, B proyección, X luz',
+  'title.help.pad': '↑ ↓ menú · ← → cuerpo · A elegir · en juego: A saltar, B proyección, X dormir',
   'title.help.touch': 'Toca un cuerpo para elegirlo y otra vez para jugar',
 
   'times.title': 'TIEMPOS',
@@ -133,7 +133,7 @@ const ES = {
   'controls.blink': 'Salto astral',
   'controls.down': 'Agacharse · lanzarse',
   'controls.drop': 'Bajar de una repisa',
-  'controls.light': 'Luz · capítulo 2',
+  'controls.light': 'Dormir enemigos · cap. 2',
   'controls.pause': 'Pausa',
   'controls.restart': 'Reiniciar sala',
   'controls.back': 'Cualquier tecla o clic para volver',
@@ -180,7 +180,7 @@ const EN: Record<keyof typeof ES, string> = {
   'title.langItem': 'LANGUAGE: EN',
   'title.sound': 'SOUND: {state}',
   'title.help.keys': 'W S menu · A D body · E / ENTER choose · every key under CONTROLS',
-  'title.help.pad': '↑ ↓ menu · ← → body · A choose · in game: A jump, B project, X light',
+  'title.help.pad': '↑ ↓ menu · ← → body · A choose · in game: A jump, B project, X sleep',
   'title.help.touch': 'Tap a body to choose it and again to play',
 
   'times.title': 'TIMES',
@@ -283,7 +283,7 @@ const EN: Record<keyof typeof ES, string> = {
   'controls.blink': 'Astral jump',
   'controls.down': 'Crouch · dive',
   'controls.drop': 'Drop from a ledge',
-  'controls.light': 'Light · chapter 2',
+  'controls.light': 'Sleep enemies · chap. 2',
   'controls.pause': 'Pause',
   'controls.restart': 'Restart room',
   'controls.back': 'Any key or click to return',
@@ -334,7 +334,7 @@ const TOUCH: Partial<Record<StringKey, Localized>> = {
 export function forDevice(text: string): string {
   if (!isTouch()) return text;
   return text
-    .replace(/^E: /, 'LIGHT: ');
+    .replace(/^E: /, 'Zzz: ');
 }
 
 const TABLES: Record<Lang, Record<StringKey, string>> = { es: ES, en: EN };

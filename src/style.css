@@ -173,6 +173,13 @@ body {
   color: #fff;
 }
 
+.light-ready [data-touch='light'] {
+  border-color: #ffe9a8;
+  color: #fff6d8;
+  background: rgba(242, 196, 107, 0.35);
+  box-shadow: 0 0 14px 3px rgba(255, 226, 168, 0.65);
+}
+
 /* The light goes over the others: two thumbs, two buttons in reach. */
 .touch [data-touch='light'] {
   position: absolute;

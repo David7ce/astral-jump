@@ -88,9 +88,12 @@ export class IntroScene extends Phaser.Scene {
       this.cameras.main.shake(240, 0.004);
       this.cameras.main.flash(500, 255, 224, 168);
     });
-    // The body falls asleep where it stands; everything around goes blue and still.
+    // The body falls asleep standing, as in the game; everything goes blue and still.
     this.say('intro.2', 4300);
-    this.tweens.add({ targets: sleeper, angle: -90, x: BODY_X + 40, y: GROUND - 12, delay: 4500, duration: 800, ease: 'Quad.easeIn' });
+    this.time.delayedCall(4500, () => {
+      sleeper.setTint(0x8aa2d8);
+      this.doze();
+    });
     const hush = this.add
       .rectangle(0, 0, VIEW_W, VIEW_H, 0x1a3a7a, 0)
       .setOrigin(0)
@@ -148,12 +151,23 @@ export class IntroScene extends Phaser.Scene {
     });
   }
 
+  /** Three letters that float up from the head: asleep, not dead. */
+  private doze(): void {
+    for (let i = 0; i < 3; i += 1) {
+      const z = this.add
+        .text(BODY_X + 20 + i * 12, GROUND - 92 - i * 14, 'z', { fontFamily: 'monospace', fontSize: `${16 + i * 5}px`, color: '#cfe0ff' })
+        .setDepth(DEPTH.player)
+        .setAlpha(0);
+      this.tweens.add({ targets: z, alpha: 0.9, y: z.y - 12, delay: i * 300, duration: 800, yoyo: true, repeat: 2, onComplete: () => z.destroy() });
+    }
+  }
+
   /** The astral leaves the body, tied by its cord, and goes into the tower. */
   private rise(body: string): void {
     audio.sfx('astralIn');
     this.spirit = this.add
-      .image(BODY_X, GROUND - 30, astralKey(body))
-      .setScale(1.7)
+      .image(BODY_X, GROUND - 48, astralKey(body))
+      .setScale(2)
       .setTint(0xc4f1ff)
       .setAlpha(0)
       .setDepth(DEPTH.player);
@@ -192,7 +206,7 @@ export class IntroScene extends Phaser.Scene {
     if (!this.spirit) return;
     for (const [width, alpha] of [[6, 0.16], [1.5, 0.95]]) {
       this.cord.lineStyle(width, 0xd5def0, alpha * this.spirit.alpha);
-      this.cord.lineBetween(BODY_X - 8, GROUND - 14, this.spirit.x, this.spirit.y);
+      this.cord.lineBetween(BODY_X, GROUND - 48, this.spirit.x, this.spirit.y);
     }
   }
 }

@@ -86,7 +86,7 @@ export function wireTouchPad(element: HTMLElement): void {
 }
 
 /** The pad only exists while a room is being played: menus take the whole screen. */
-export function showTouchPad(on: boolean, light = true): void {
+export function showTouchPad(on: boolean, light = true, ready = false): void {
   if (!root) return;
   if (!on) {
     for (const id of [...held.keys()]) release(id);
@@ -94,4 +94,6 @@ export function showTouchPad(on: boolean, light = true): void {
   }
   root.classList.toggle('is-off', !on);
   root.classList.toggle('no-light', !light);
+  // Someone is in front that it would put to sleep.
+  root.classList.toggle('light-ready', ready);
 }

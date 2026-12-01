@@ -158,7 +158,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
           { type: 'spinner', tx: 15, ty: 13, radius: 2.6, pads: 4, period: 7 },
           { type: 'spinner', tx: 32, ty: 13, radius: 2.6, pads: 4, period: -8 },
           { type: 'mover', tx: 47, ty: 15, axis: 'x', distance: 4, period: 5, length: 2 },
-          { type: 'sign', tx: 5, text: name('E: luz. Duerme a lo que camina y cuesta energía', 'E: light. It puts walkers to sleep and costs energy') },
+          { type: 'sign', tx: 5, text: name('E: duerme a quien camina delante de ti. Cuesta energía', 'E: puts whoever walks ahead of you to sleep. It costs energy') },
         ],
       },
       {
@@ -441,7 +441,7 @@ CHAPTERS[1].levels.push({
     ##########.........V........#################.......V......#####################
   `),
   objects: [
-    { type: 'sign', tx: 28, text: name('Duérmelo con la luz antes de dejar tu cuerpo', 'Put it to sleep with the light before you leave your body') },
+    { type: 'sign', tx: 28, text: name('Duérmelo antes de dejar tu cuerpo', 'Put it to sleep before you leave your body') },
     { type: 'mover', tx: 10, ty: 16, axis: 'x', distance: 15, period: 6.5, length: 3 },
     { type: 'mover', tx: 45, ty: 16, axis: 'x', distance: 11, period: 5, length: 3 },
   ],
