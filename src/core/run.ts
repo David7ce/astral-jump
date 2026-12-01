@@ -7,6 +7,7 @@ import { TUTORIAL } from '../content/tutorial';
 import { MIDNIGHT_HP, rulesFor, type ChapterRules } from '../content/rules';
 import { towerRooms } from './players';
 import { FIRST_ROOMS } from './leaderboard';
+import { RECORDS } from './records';
 import { characterById } from '../content/characters';
 import type {
   ChapterDef,
@@ -40,6 +41,8 @@ export class Run {
   midnight = false;
   /** Rooms of the tower this run is climbing: records only compare like with like. */
   rooms = towerRooms().length;
+  /** A run begun in the tower before 1.2 can be finished, but sets no record here. */
+  counts = true;
 
   constructor(characterId: string, save?: SaveData | null) {
     this.character = characterById(characterId);
@@ -59,6 +62,7 @@ export class Run {
     this.checkpoint = save.checkpoint;
     this.timeMs = Math.max(0, save.timeMs ?? 0);
     this.rooms = save.rooms ?? FIRST_ROOMS;
+    this.counts = save.records === RECORDS;
   }
 
   get chapter(): ChapterDef {
@@ -154,6 +158,7 @@ export class Run {
       savedAt: now,
       timeMs: Math.round(this.timeMs),
       rooms: this.rooms,
+      ...(this.counts ? { records: RECORDS } : {}),
       ...(this.midnight ? { midnight: true } : {}),
     };
   }

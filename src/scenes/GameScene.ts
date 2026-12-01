@@ -13,7 +13,7 @@ import { ASTRAL_SOLID, MATERIAL_SOLID, parseLevel, standable, type ParsedLevel, 
 import { Emitter, type Bus, type GameEvents } from '../core/events';
 import { Input } from '../core/input';
 import { gamepad } from '../core/gamepad';
-import { loadSettings, saveSettings, writeSave } from '../core/save';
+import { activeProfile, lanternNames, loadSettings, saveSettings, writeSave } from '../core/save';
 import { completeLevel } from '../core/progress';
 import type { Run } from '../core/run';
 import { audio } from '../audio/engine';
@@ -63,6 +63,9 @@ interface AllyRuntime {
   glow: Phaser.GameObjects.Image;
 }
 
+/** Columns of 1-1 where the lanterns of the players burn, off the way of anything else. */
+const LANTERN_SPOTS = [8, 10, 12, 14, 18, 42, 44, 46, 48];
+
 /** How much of a veil shows while it does not block. */
 const VEIL_ALPHA = 0.3;
 
@@ -107,6 +110,9 @@ export class GameScene extends Phaser.Scene {
   /** The stalker of the last room, and whether the bell had already rung there. */
   private climber: Climber | null = null;
   private rung = false;
+  /** Ends the bell; and whether this player had already heard it before. */
+  private endBell: (() => void) | null = null;
+  private heard = false;
   private seenFoes = new Set<string>();
   private lamps!: Lamps;
   private sphere!: Sphere;
@@ -165,6 +171,8 @@ export class GameScene extends Phaser.Scene {
     this.climber = null;
     this.rung = false;
     this.seenFoes = new Set(loadSettings().seenFoes);
+    this.endBell = null;
+    this.heard = (loadSettings().completedLevels ?? []).includes('3-5');
     this.lightWait = 0;
     this.wallTiles = [];
     this.slabTiles = [];
@@ -214,6 +222,7 @@ export class GameScene extends Phaser.Scene {
     this.backdrop = new Backdrop(this, this.worldH, this.run.chapterIndex);
     this.buildTiles();
     this.buildDecor();
+    this.buildLanterns();
     this.buildObjects();
     this.buildSpawns(data.respawn === true, data.at);
     this.buildUi();
@@ -378,6 +387,18 @@ export class GameScene extends Phaser.Scene {
         column.fillRect(x - 13, top - 10, 26, 10);
       }
     }
+  }
+
+  /** At the foot of the tower burn the lanterns of the players of this browser who left theirs. */
+  private buildLanterns(): void {
+    if (this.run.tutorial || this.run.level.id !== '1-1') return;
+    lanternNames().slice(0, LANTERN_SPOTS.length).forEach((name, index) => {
+      const x = LANTERN_SPOTS[index] * TILE + TILE / 2;
+      const y = 16 * TILE;
+      this.add.image(x, y - 34, 'glow').setTint(0xffb45c).setBlendMode(Phaser.BlendModes.ADD).setScale(1.5).setAlpha(0.4).setDepth(DEPTH.astralGlow);
+      this.add.image(x, y, 'lantern').setOrigin(0.5, 1).setDepth(DEPTH.tiles + 1);
+      this.add.text(x, y - 62, name, { fontFamily: 'monospace', fontSize: '13px', color: '#fff0c8' }).setOrigin(0.5).setStroke('#1a0f1c', 4).setDepth(DEPTH.tiles + 1);
+    });
   }
 
   private buildObjects(): void {
@@ -630,7 +651,7 @@ export class GameScene extends Phaser.Scene {
       if (index === 0) {
         // All but one. It did not want the body: it wanted to get here.
         this.foes.dismiss('stalker');
-        this.foes.redeem();
+        this.foes.redeem((nth) => audio.chime(nth));
         this.openWall();
         if (!this.rung) this.climber?.arrive({ x: Math.min(...lastWall(parseLevel(this.run.level))) * TILE - 90, y }, this.edge());
       }
@@ -647,7 +668,30 @@ export class GameScene extends Phaser.Scene {
     };
     for (const index of [0, 1, 2]) this.time.delayedCall(450 + index * 2000, () => stroke(index));
     this.time.delayedCall(5800, () => audio.sfx('dawn'));
-    this.time.delayedCall(9000, done);
+    this.time.delayedCall(8200, () => {
+      const words = voiceFor(this.run.character.id, 'bell');
+      if (words) this.hud.toast(words[this.lang], 'plain');
+    });
+    // Not lit by you, like the others: left, as someone left them for you.
+    this.time.delayedCall(10800, () => this.hangLantern(x - 34, y));
+    this.endBell = () => {
+      this.endBell = null;
+      this.hud.hush();
+      done();
+    };
+    this.time.delayedCall(13000, () => this.endBell?.());
+  }
+
+  private hangLantern(x: number, y: number): void {
+    audio.sfx('lamp');
+    // Only its head, from a hook of the door: this one has no post.
+    const lamp = this.add.image(x, y - 58, 'lantern').setOrigin(0.5, 0).setScale(1.3).setAlpha(0).setDepth(DEPTH.platforms);
+    lamp.setCrop(0, 0, lamp.width, 15);
+    const hook = this.add.graphics().setAlpha(0).setDepth(DEPTH.platforms);
+    hook.lineStyle(2, 0x2e2650, 1).lineBetween(x, y - 62, x + 14, y - 62).lineBetween(x, y - 62, x, y - 56);
+    const glow = this.add.image(x, y - 49, 'glow').setTint(0xffb45c).setBlendMode(Phaser.BlendModes.ADD).setScale(2.2).setAlpha(0).setDepth(DEPTH.astralGlow);
+    this.tweens.add({ targets: [lamp, hook], alpha: 1, duration: 500 });
+    this.tweens.add({ targets: glow, alpha: 0.7, duration: 1200 });
   }
 
   /** The far end of the room, where the floor stops and the sky begins. */
@@ -805,6 +849,9 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (this.dead || this.finishing) {
+      // Only whoever has already heard it may cut it short.
+      const press = [this.keys.consume('interact'), this.keys.consume('jump'), this.keys.consume('navConfirm'), clicked].some(Boolean);
+      if (press && this.heard) this.endBell?.();
       this.sphere.step(dt, null, this.player);
       this.paintWorlds();
       return;
@@ -1263,7 +1310,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.pause();
     // One text at a time: what the hud was saying gives way.
     this.hud.hush();
-    this.dialogue.show((this.lang === 'en' && spec.nameEn) || spec.name, lines(this.lang, spec.lines), () => {
+    this.dialogue.show((this.lang === 'en' && spec.nameEn) || spec.name, lines(this.lang, spec.lines).map((line) => line.replace('{name}', activeProfile()?.name ?? '')), () => {
       if (!spec.again) this.hud.toast(t(this.lang, 'toast.voice'), 'good');
       this.physics.resume();
       this.keys.flush();

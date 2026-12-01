@@ -45,6 +45,7 @@ export class CreditsScene extends Phaser.Scene {
     this.newRecord = false;
 
     const time = Math.round(this.run?.timeMs ?? 0);
+    if (this.run && !this.run.counts) return;
     if (this.run?.midnight) {
       // Midnight has its own record and never enters the board.
       const old = settings.midnightBestMs ?? 0;

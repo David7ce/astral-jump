@@ -6,6 +6,7 @@ import { t, type StringKey } from '../content/strings';
 import { astralKey, characterKey } from '../core/art';
 import { loadSettings } from '../core/save';
 import { Run } from '../core/run';
+import { CLOCK, drawTower, GROUND } from '../core/tower';
 import type { Lang } from '../types';
 
 interface IntroData {
@@ -15,8 +16,6 @@ interface IntroData {
   lessons?: boolean;
 }
 
-const GROUND = 430;
-const CLOCK = { x: 650, y: 150, r: 46 };
 const BODY_X = 250;
 
 /**
@@ -50,7 +49,7 @@ export class IntroScene extends Phaser.Scene {
     music.stop();
     this.add.image(-240, 0, 'bg-sky').setOrigin(0);
     this.add.image(-240, 0, 'bg-far').setOrigin(0).setAlpha(0.6);
-    this.drawTower();
+    drawTower(this);
     this.hands = this.add.graphics().setDepth(DEPTH.actors);
     this.cord = this.add.graphics().setDepth(DEPTH.player - 1);
     this.caption = this.add
@@ -76,11 +75,7 @@ export class IntroScene extends Phaser.Scene {
     this.say('intro.1', 300);
     for (let i = 0; i < 4; i += 1) this.time.delayedCall(700 + i * 700, () => audio.sfx('tick'));
     this.tweens.add({ targets: this.clock, left: 0, delay: 500, duration: 3000, ease: 'Linear' });
-    this.time.delayedCall(3600, () => {
-      audio.sfx('bell');
-      this.cameras.main.shake(240, 0.004);
-      this.cameras.main.flash(500, 255, 224, 168);
-    });
+    // The hands reach twelve, and up there the bell does not move.
     // The body falls asleep standing, as in the game; everything goes blue and still.
     this.say('intro.2', 4300);
     this.time.delayedCall(4500, () => {
@@ -97,36 +92,6 @@ export class IntroScene extends Phaser.Scene {
     this.say('intro.3', 7800);
     this.time.delayedCall(7600, () => this.rise(body));
     this.time.delayedCall(13200, () => this.leave());
-  }
-
-  private drawTower(): void {
-    const g = this.add.graphics().setDepth(DEPTH.tiles);
-    g.fillStyle(0x0b0916, 1);
-    g.fillRect(0, GROUND, VIEW_W, VIEW_H - GROUND);
-    g.fillRect(560, 70, 180, GROUND - 70);
-    g.fillTriangle(540, 72, 760, 72, 650, -20);
-    g.fillRect(530, GROUND - 34, 240, 34);
-    g.fillStyle(0x1c1830, 1);
-    for (let y = 230; y < GROUND - 40; y += 24) {
-      for (let x = 566 + ((y / 24) % 2) * 14; x < 726; x += 28) g.fillRect(x, y, 24, 2);
-    }
-    g.fillStyle(0xf2c46b, 0.7);
-    for (const [x, y] of [[598, 262], [690, 300], [612, 350]]) g.fillRect(x, y, 10, 18);
-    this.add
-      .image(CLOCK.x, CLOCK.y, 'glow')
-      .setTint(0xffc878)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setScale(3.4)
-      .setAlpha(0.5)
-      .setDepth(DEPTH.tiles);
-    const face = this.add.graphics().setDepth(DEPTH.platforms + 1);
-    face.fillStyle(0xf2e8d5, 1).fillCircle(CLOCK.x, CLOCK.y, CLOCK.r);
-    face.lineStyle(4, 0x6a4a2c, 1).strokeCircle(CLOCK.x, CLOCK.y, CLOCK.r);
-    face.fillStyle(0x3a2c18, 1);
-    for (let i = 0; i < 12; i += 1) {
-      const a = (i / 12) * Math.PI * 2;
-      face.fillCircle(CLOCK.x + Math.sin(a) * (CLOCK.r - 9), CLOCK.y - Math.cos(a) * (CLOCK.r - 9), i % 3 === 0 ? 3 : 1.5);
-    }
   }
 
   private say(key: StringKey, at: number): void {

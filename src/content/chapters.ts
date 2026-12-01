@@ -311,8 +311,8 @@ export const CHAPTERS: readonly ChapterDef[] = [
             again: true,
             gift: 60,
             lines: {
-              es: ['Aquí está tu farol.'],
-              en: ['Here is your lantern.'],
+              es: ['Aquí está tu farol.', '{name}'],
+              en: ['Here is your lantern.', '{name}'],
             },
           },
         ],

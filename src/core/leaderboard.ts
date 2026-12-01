@@ -5,7 +5,8 @@
  */
 import type { Store } from './profiles';
 
-export const TIMES_KEY = 'astral-jump.times.v1';
+/** v1 is the board of the tower before 1.2: it stays there, and is not read. */
+export const TIMES_KEY = 'astral-jump.times.v2';
 
 export interface RunRecord {
   playerId: string;

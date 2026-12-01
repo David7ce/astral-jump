@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
-import { CHAPTERS, ENDING, totalShards } from '../content/chapters';
+import { CHAPTERS } from '../content/chapters';
 import { t, lines } from '../content/strings';
 import { audio } from '../audio/engine';
 import { Typewriter } from '../ui/typewriter';
 import { music } from '../audio/music';
-import { loadSettings, writeSave, eraseSave, saveSettings } from '../core/save';
+import { finishRun } from '../core/finish';
+import { loadSettings, writeSave } from '../core/save';
 import { gamepad } from '../core/gamepad';
 import type { Run } from '../core/run';
 import { VIEW_H, VIEW_W } from '../config';
@@ -12,7 +13,7 @@ import type { Lang } from '../types';
 
 interface StoryData {
   run: Run;
-  kind: 'story' | 'outro' | 'ending';
+  kind: 'story' | 'outro';
   chapterIndex: number;
 }
 
@@ -22,7 +23,7 @@ interface StoryData {
  */
 export class StoryScene extends Phaser.Scene {
   private run!: Run;
-  private kind: 'story' | 'outro' | 'ending' = 'story';
+  private kind: 'story' | 'outro' = 'story';
   private chapterIndex = 0;
   private lang: Lang = 'es';
   private lineObjects: Phaser.GameObjects.Text[] = [];
@@ -67,10 +68,9 @@ export class StoryScene extends Phaser.Scene {
     veil.fillRect(0, 0, VIEW_W, VIEW_H);
 
     const chapter = CHAPTERS[Math.min(this.chapterIndex, CHAPTERS.length - 1)];
-    const isEnding = this.kind === 'ending';
 
     // The name belongs to the intro: the outro only marks the chapter closed.
-    if (!isEnding && this.kind === 'story') {
+    if (this.kind === 'story') {
       this.add
         .text(VIEW_W / 2, 128, t(this.lang, chapter.bonus ? 'story.bonus' : 'story.chapter', { n: `${this.chapterIndex + 1}` }), {
           fontFamily: 'monospace',
@@ -97,7 +97,7 @@ export class StoryScene extends Phaser.Scene {
           color: '#98a6c4',
         })
         .setOrigin(0.5);
-    } else if (this.kind === 'outro') {
+    } else {
       this.add
         .text(VIEW_W / 2, 128, t(this.lang, 'story.chapterEnd', { n: `${this.chapterIndex + 1}` }), {
           fontFamily: 'monospace',
@@ -108,14 +108,10 @@ export class StoryScene extends Phaser.Scene {
         .setLetterSpacing(8);
     }
 
-    const body = isEnding
-      ? ENDING
-      : this.kind === 'story'
-        ? chapter.story
-        : chapter.outro;
+    const body = this.kind === 'story' ? chapter.story : chapter.outro;
 
     const text = lines(this.lang, body);
-    const startY = isEnding ? 180 : this.kind === 'outro' ? 240 : 292;
+    const startY = this.kind === 'outro' ? 240 : 292;
     const gap = 42;
 
     text.forEach((line, index) => {
@@ -136,19 +132,8 @@ export class StoryScene extends Phaser.Scene {
       this.texts.push(line);
     });
 
-    if (isEnding) {
-      this.add
-        .text(VIEW_W / 2, 96, t(this.lang, 'story.ending'), {
-          fontFamily: 'monospace',
-          fontSize: '14px',
-          color: '#f2c46b',
-        })
-        .setOrigin(0.5)
-        .setLetterSpacing(6);
-    }
-
     this.prompt = this.add
-      .text(VIEW_W / 2, VIEW_H - 72, t(this.lang, isEnding ? 'story.credits' : 'story.next'), {
+      .text(VIEW_W / 2, VIEW_H - 72, t(this.lang, 'story.next'), {
         fontFamily: 'monospace',
         fontSize: '17px',
         color: '#8fe6ff',
@@ -157,7 +142,7 @@ export class StoryScene extends Phaser.Scene {
       .setAlpha(0);
     this.writer.start(this.texts[0] ?? '');
 
-    music.play(this.kind === 'ending' ? 'finale' : chapter.theme);
+    music.play(chapter.theme);
     music.setAstral(false);
     music.setVolume(0.8);
 
@@ -211,28 +196,14 @@ export class StoryScene extends Phaser.Scene {
   private continue(): void {
     this.ready = false;
     const run = this.run;
-    if (this.kind === 'ending') {
-      if (run.persists) eraseSave();
-      const settings = loadSettings();
-      const midnight = run.persists && settings.midnightUnlocked !== true;
-      const unlocked = this.run.shards.size >= totalShards() && !settings.bonusUnlocked;
-      if (unlocked || midnight) {
-        saveSettings({
-          ...settings,
-          bonusUnlocked: unlocked || settings.bonusUnlocked,
-          midnightUnlocked: midnight || settings.midnightUnlocked,
-        });
-      }
-      this.scene.start('credits', { run, unlocked, midnight });
-      return;
-    }
-
     if (this.kind === 'outro') {
       const result = run.advance();
       if (result === 'chapter') {
         this.scene.start('story', { run, kind: 'story', chapterIndex: run.chapterIndex });
       } else {
-        this.scene.start('story', { run, kind: 'ending', chapterIndex: run.chapterIndex });
+        // The attic has had its last word; the tower wakes up whoever climbed it.
+        if (run.isBonus) this.scene.start('credits', { run, ...finishRun(run) });
+        else this.scene.start('ending', { run, again: loadSettings().lantern === true });
       }
       return;
     }

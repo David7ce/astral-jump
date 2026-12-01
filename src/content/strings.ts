@@ -98,7 +98,6 @@ const ES = {
   'story.next': 'CONTINUAR',
   'story.ending': 'FIN',
   'story.bonus': 'CAPÍTULO EXTRA',
-  'story.credits': 'VER CRÉDITOS',
 
   'credits.title': 'CRÉDITOS',
   'credits.by': 'Un juego de David7ce · © 2026 · github.com/David7ce/astral-jump',
@@ -250,7 +249,6 @@ const EN: Record<keyof typeof ES, string> = {
   'story.next': 'CONTINUE',
   'story.ending': 'THE END',
   'story.bonus': 'BONUS CHAPTER',
-  'story.credits': 'CREDITS',
 
   'credits.title': 'CREDITS',
   'credits.by': 'A game by David7ce · © 2026 · github.com/David7ce/astral-jump',

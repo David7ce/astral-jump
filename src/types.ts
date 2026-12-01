@@ -185,6 +185,8 @@ export interface SaveData {
   timeMs?: number;
   /** The harder run, opened by finishing the tower. */
   midnight?: boolean;
+  /** Which tower it climbs; none before 1.2. */
+  records?: number;
   /** Rooms of the tower when the run began; none before 0.6. */
   rooms?: number;
 }
@@ -208,6 +210,8 @@ export interface Settings {
   completedLevels?: string[];
   unlockedLevels?: string[];
   collectedShards?: string[];
+  /** This player reached the end, and left a lantern there. */
+  lantern?: boolean;
   /** Enemies this player has met: the bestiary shows them. */
   seenFoes?: string[];
   /** This player finished or skipped the lessons. */

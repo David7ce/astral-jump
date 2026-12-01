@@ -6,6 +6,7 @@ import { loadSettings } from './core/save';
 import { BestiaryScene } from './scenes/BestiaryScene';
 import { BootScene } from './scenes/BootScene';
 import { CreditsScene } from './scenes/CreditsScene';
+import { EndingScene } from './scenes/EndingScene';
 import { GameScene } from './scenes/GameScene';
 import { IntroScene } from './scenes/IntroScene';
 import { ProfileScene } from './scenes/ProfileScene';
@@ -49,7 +50,7 @@ const game = new Phaser.Game({
       debug: false,
     },
   },
-  scene: [BootScene, ProfileScene, TitleScene, IntroScene, StoryScene, GameScene, CreditsScene, WorldMapScene, TimesScene, BestiaryScene],
+  scene: [BootScene, ProfileScene, TitleScene, IntroScene, StoryScene, GameScene, CreditsScene, WorldMapScene, TimesScene, BestiaryScene, EndingScene],
 });
 
 // Browsers only allow audio after a gesture, so the first one anywhere starts it.

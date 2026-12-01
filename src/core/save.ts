@@ -13,6 +13,7 @@ import {
 } from './profiles';
 import { addRun, board, forgetPlayer, type BoardRow } from './leaderboard';
 import { summarise, type ProfileSummary } from './players';
+import { freshRecords, RECORDS } from './records';
 import type { SaveData, Settings } from '../types';
 
 const DEFAULT_SETTINGS: Settings = { mute: false, language: 'en' };
@@ -125,10 +126,18 @@ export function deleteProfile(id: string): void {
 }
 
 export function profileSummary(id: string): ProfileSummary {
-  const progress = read<Partial<Settings>>(profileKey(id, 'progress')) ?? {};
+  const progress = freshRecords(read<Partial<Settings>>(profileKey(id, 'progress')) ?? {});
   const save = read<SaveData>(profileKey(id, 'save'));
   const record = board(store, [{ id, name: '', bestMs: 0 }])[0];
   return summarise(progress, save?.version === 1 ? save : null, record?.character ?? null);
+}
+
+/** The players of this browser who left their lantern up there, the last to arrive first. */
+export function lanternNames(): string[] {
+  return profiles()
+    .filter(({ id }) => read<Partial<Settings>>(profileKey(id, 'progress'))?.lantern === true)
+    .map(({ name }) => name)
+    .reverse();
 }
 
 /** Logs a finished run of the active player on the local board. */
@@ -154,7 +163,7 @@ export function leaderboard(): BoardRow[] {
 export function loadSettings(): Settings {
   const device = read<Partial<Settings>>(SETTINGS_KEY) ?? {};
   const id = activeId();
-  const progress = id ? read<Partial<Settings>>(profileKey(id, 'progress')) ?? {} : {};
+  const progress = id ? freshRecords(read<Partial<Settings>>(profileKey(id, 'progress')) ?? {}) : {};
   return {
     mute: device.mute ?? DEFAULT_SETTINGS.mute,
     language: device.language ?? DEFAULT_SETTINGS.language,
@@ -169,6 +178,7 @@ export function loadSettings(): Settings {
     unlockedLevels: progress.unlockedLevels,
     collectedShards: progress.collectedShards,
     seenFoes: progress.seenFoes,
+    lantern: progress.lantern,
     tutorialDone: progress.tutorialDone,
   };
 }
@@ -182,7 +192,10 @@ export function saveSettings(settings: Settings): void {
   });
   const id = activeId();
   if (!id) return;
+  const { before } = freshRecords(read<Partial<Settings>>(profileKey(id, 'progress')) ?? {});
   write(profileKey(id, 'progress'), {
+    records: RECORDS,
+    ...(before ? { before } : {}),
     bestTimeMs: settings.bestTimeMs,
     bestRooms: settings.bestRooms,
     bonusUnlocked: settings.bonusUnlocked,
@@ -192,6 +205,7 @@ export function saveSettings(settings: Settings): void {
     unlockedLevels: settings.unlockedLevels,
     collectedShards: settings.collectedShards,
     seenFoes: settings.seenFoes,
+    lantern: settings.lantern,
     tutorialDone: settings.tutorialDone,
   });
 }
