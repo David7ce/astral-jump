@@ -33,6 +33,8 @@ export class StoryScene extends Phaser.Scene {
   private pause = 0;
   private prompt!: Phaser.GameObjects.Text;
   private ready = false;
+  /** A chapter without closing words has no card to show. */
+  private closed = false;
 
   constructor() {
     super('story');
@@ -46,6 +48,12 @@ export class StoryScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.closed = this.kind === 'outro' && lines(this.lang, CHAPTERS[this.chapterIndex].outro).length === 0;
+    // The tower closes with its bell, not with a card: straight to the ending.
+    if (this.closed) {
+      this.continue();
+      return;
+    }
     this.lineObjects = [];
     this.texts = [];
     this.writing = 0;
@@ -235,6 +243,7 @@ export class StoryScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    if (this.closed) return;
     this.write(Math.min(delta / 1000, 0.05));
     gamepad.update();
     const pressed = gamepad.pressed;

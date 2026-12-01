@@ -53,8 +53,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
     name: 'Vero',
     title: { es: 'El ancla', en: 'The anchor' },
     blurb: {
-      es: 'Lenta y pesada. La proyección le cuesta menos y la barra dura más.',
-      en: 'Slow and heavy. Projecting costs less and the bar lasts longer.',
+      es: 'Paso lento y firme. La proyección le cuesta menos y la barra dura más.',
+      en: 'Slow and steady. Projecting costs less and the bar lasts longer.',
     },
     palette: {
       skin: '#8f6247',

@@ -45,16 +45,16 @@ export const TOWER_LEVELS: LevelDef[] = [
       sign(6, 'Tu cuerpo ya no te sigue: suelta SHIFT junto a un farol e irá a él', 'Your body no longer follows: let go of SHIFT by a lantern and it goes there'),
       sign(38, 'Los buscadores solo ven tu astral. Vuelve al cuerpo y te pierden', 'Seekers only see your astral. Go back to your body and they lose you'),
       ally(5, 15, 'Lumen',
-        ['Mira tu cordón. Es lo que te deja volver.', 'Yo solté el mío para llegar más lejos. Llegué. Pero ya no tengo a dónde volver.'],
-        ['Look at your cord. It is what lets you come back.', 'I let go of mine to get further. I did. But there is nowhere left to come back to.']),
+        ['Soltar no es caer. Depende de dónde.'],
+        ['Letting go is not falling. It depends on where.']),
       ally(37, 7, 'Oria',
-        ['Te vi pasar por mi pared. Nadie lo había hecho en años.', 'Los que acechan tu cuerpo fueron personas. Buscan uno vacío para volver. No los odies: con tu luz, por un momento, recuerdan quiénes eran.'],
-        ['I saw you pass through my wall. Nobody had done that in years.', 'Those who stalk your body were people. They want an empty one to come back to. Do not hate them: in your light, for a moment, they remember who they were.']),
+        ['Te vi pasar por mi pared. Nadie lo había hecho en años.', 'Lo que te sigue fue persona. No le tengas odio: también está subiendo.'],
+        ['I saw you pass through my wall. Nobody had done that in years.', 'What follows you was once a person. Do not hate them: they are climbing too.']),
     ],
   },
   {
     id: '3-2',
-    name: name('La puerta', 'The door'),
+    name: name('Donde no es', 'The wrong place'),
     map: map(`
       ..........................WW............................
       ..........................WW............................
@@ -89,7 +89,7 @@ export const TOWER_LEVELS: LevelDef[] = [
   },
   {
     id: '3-3',
-    name: name('El último tránsito', 'The final passage'),
+    name: name('El eco', 'The echo'),
     map: map(`
       ..............WW....................V.......WW....................WW............
       ..............WW....................V.......WW....................WW............
@@ -154,8 +154,8 @@ export const TOWER_LEVELS: LevelDef[] = [
       cutter(26, 9, 18, 3.6),
       cutter(56, 9, 18, 3),
       ally(69, 15, 'Lumen',
-        ['Aquí se me apagó el farol. A ti no.', 'Queda una sala: la campana. Te pedirá todo lo que sabes.'],
-        ['This is where my lantern went out. Yours did not.', 'One room is left: the bell. It will ask for everything you know.']),
+        ['No todo lo que brilla te espera.'],
+        ['Not everything that shines is waiting for you.']),
     ],
   },
   {
@@ -189,8 +189,8 @@ export const TOWER_LEVELS: LevelDef[] = [
       cutter(24, 8, 18, 3.2),
       { type: 'echo', from: 42, to: 46, delay: 0.9 },
       ally(87, 15, 'Lumen',
-        ['Escucha. La campana nunca se paró: esperaba a alguien que aún tuviera cordón.', 'Crúzala por las dos mitades: la que camina y la que vuela.'],
-        ['Listen. The bell never stopped: it was waiting for someone who still had a cord.', 'Cross it with both halves: the one that walks and the one that flies.']),
+        ['Toca. Quien quiera, oirá.'],
+        ['Ring it. Whoever wants to will hear.']),
     ],
   },
 ];

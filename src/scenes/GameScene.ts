@@ -7,6 +7,7 @@ import { nextVolume } from '../core/volume';
 import { blinkTo, DoubleTap } from '../systems/blink';
 import { LINE, shiftState } from '../ui/layout';
 import { MAX_BAR, VOICE_BAR, VOICES_HEARD_MAX } from '../content/rules';
+import { letGo } from '../content/shards';
 import { voiceFor } from '../content/voices';
 import { parseLevel, standable, type ParsedLevel, type SpawnPoint, type TileKind } from '../content/level';
 import { Emitter, type Bus, type GameEvents } from '../core/events';
@@ -708,10 +709,9 @@ export class GameScene extends Phaser.Scene {
     });
     this.bus.on('shard:taken', ({ total }) => {
       this.hud.setShards(total);
-      this.hud.toast(
-        t(this.lang, 'toast.shard', { n: `${total}/${totalShards()}` }),
-        'good'
-      );
+      const count = t(this.lang, 'toast.shard', { n: `${total}/${totalShards()}` });
+      const words = letGo(total);
+      this.hud.toast(words ? `${count}\n${words[this.lang]}` : count, 'good');
     });
     this.bus.on('checkpoint:saved', ({ healed }) => {
       this.hud.toast(t(this.lang, healed ? 'toast.savedHeal' : 'toast.saved'), 'good');
