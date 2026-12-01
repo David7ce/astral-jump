@@ -71,7 +71,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
           #############################......#####################
         `),
         objects: [
-          { type: 'sign', tx: 5, text: name('Mantén SHIFT para salir del cuerpo', 'Hold SHIFT to leave your body') },
+          { type: 'sign', tx: 17, text: name('Mantén SHIFT para salir del cuerpo', 'Hold SHIFT to leave your body') },
         ],
       },
       {
