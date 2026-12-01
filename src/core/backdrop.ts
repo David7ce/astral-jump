@@ -15,7 +15,7 @@ import { makeRawTexture } from './art';
 const LAYER_W = 1440;
 
 type Stops = readonly [string, string, string, string];
-type Skyline = 'city' | 'gears' | 'clouds' | 'rafters';
+type Skyline = 'plain' | 'gears' | 'clouds' | 'rafters';
 
 interface SkyLook {
   stops: Stops;
@@ -55,8 +55,8 @@ export const WORLDS: readonly WorldLook[] = [
       stars: 0.12,
       wash: 'rgba(255,140,110,0.2)',
     },
-    end: NIGHT,
-    skyline: 'city',
+    end: { ...NIGHT, body: null },
+    skyline: 'plain',
     far: '#3a2448',
     near: '#1a1226',
     windows: 'rgba(255,196,120,0.75)',
@@ -215,34 +215,41 @@ function drawSky(look: SkyLook, seed: number): (ctx: CanvasRenderingContext2D) =
   };
 }
 
-function drawCity(near: boolean, colour: string, lit: string, seed: number) {
+/** Open country with nobody in it: hills far away, bare trees and tall grass near. */
+function drawPlain(near: boolean, colour: string, _lit: string, seed: number) {
   return (ctx: CanvasRenderingContext2D) => {
     const rng = mulberry32(seed);
-    let x = -40;
-    while (x < LAYER_W + 60) {
-      const w = 40 + Math.floor(rng() * (near ? 70 : 90));
-      const h = 110 + Math.floor(rng() * (near ? 190 : 240));
-      ctx.fillStyle = colour;
-      ctx.fillRect(x, VIEW_H - h, w, h);
-      if (rng() > 0.45) {
-        ctx.beginPath();
-        ctx.moveTo(x + w / 2, VIEW_H - h - 34 - rng() * 30);
-        ctx.lineTo(x + w / 2 - 9, VIEW_H - h);
-        ctx.lineTo(x + w / 2 + 9, VIEW_H - h);
-        ctx.closePath();
-        ctx.fill();
-      }
-      const cols = Math.max(1, Math.floor(w / 18));
-      for (let cx = 0; cx < cols; cx += 1) {
-        for (let cy = VIEW_H - h + 20; cy < VIEW_H - 16; cy += 22) {
-          if (rng() > 0.72) {
-            ctx.fillStyle = lit;
-            ctx.fillRect(x + 8 + cx * 18, cy, 5, 7);
-          }
-        }
-      }
-      x += w + 10 + Math.floor(rng() * 40);
+    const base = near ? 78 : 150;
+    const top = (x: number) => VIEW_H - base - Math.sin(x / (near ? 190 : 260) + seed) * (near ? 20 : 44) - Math.sin(x / 71 + seed) * (near ? 6 : 12);
+    ctx.fillStyle = colour;
+    ctx.beginPath();
+    ctx.moveTo(0, VIEW_H);
+    for (let x = 0; x <= LAYER_W; x += 6) ctx.lineTo(x, top(x));
+    ctx.lineTo(LAYER_W, VIEW_H);
+    ctx.closePath();
+    ctx.fill();
+    if (!near) return;
+    ctx.strokeStyle = colour;
+    for (let x = 0; x < LAYER_W; x += 5 + rng() * 9) {
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, top(x) + 3);
+      ctx.lineTo(x + (rng() - 0.5) * 8, top(x) - 5 - rng() * 11);
+      ctx.stroke();
     }
+    const branch = (x: number, y: number, angle: number, length: number, width: number): void => {
+      if (length < 7) return;
+      const x2 = x + Math.cos(angle) * length;
+      const y2 = y + Math.sin(angle) * length;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      branch(x2, y2, angle - 0.3 - rng() * 0.35, length * 0.68, width * 0.65);
+      branch(x2, y2, angle + 0.3 + rng() * 0.35, length * 0.68, width * 0.65);
+    };
+    for (let x = 120; x < LAYER_W; x += 260 + rng() * 260) branch(x, top(x) + 6, -Math.PI / 2 + (rng() - 0.5) * 0.2, 42 + rng() * 22, 7);
   };
 }
 
@@ -290,21 +297,22 @@ function drawClouds(near: boolean, colour: string, lit: string, seed: number) {
   return (ctx: CanvasRenderingContext2D) => {
     const rng = mulberry32(seed);
     if (!near) {
-      // Far spires poking through the cloud sea.
-      for (let x = 60; x < LAYER_W; x += 180 + rng() * 160) {
-        const h = 160 + rng() * 200;
-        const w = 22 + rng() * 26;
-        ctx.fillStyle = colour;
-        ctx.fillRect(x, VIEW_H - h, w, h);
-        ctx.beginPath();
-        ctx.moveTo(x + w / 2, VIEW_H - h - 50);
-        ctx.lineTo(x - 4, VIEW_H - h);
-        ctx.lineTo(x + w + 4, VIEW_H - h);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = lit;
-        ctx.fillRect(x + w / 2 - 3, VIEW_H - h + 18, 6, 9);
+      // Cracks of light in the night, far over the clouds.
+      ctx.strokeStyle = lit;
+      for (let x = 90; x < LAYER_W; x += 230 + rng() * 190) {
+        let at = { x, y: 60 + rng() * 110 };
+        for (let i = 0; i < 5; i += 1) {
+          const next = { x: at.x + (rng() - 0.35) * 26, y: at.y + 12 + rng() * 20 };
+          ctx.globalAlpha = 0.5 - i * 0.08;
+          ctx.lineWidth = 1.6 - i * 0.22;
+          ctx.beginPath();
+          ctx.moveTo(at.x, at.y);
+          ctx.lineTo(next.x, next.y);
+          ctx.stroke();
+          at = next;
+        }
       }
+      ctx.globalAlpha = 1;
     }
     // The cloud sea: overlapping round puffs along a wavy line.
     ctx.fillStyle = colour;
@@ -359,7 +367,7 @@ function drawRafters(near: boolean, colour: string, lit: string, seed: number) {
 }
 
 const SKYLINES: Record<Skyline, (near: boolean, colour: string, lit: string, seed: number) => (ctx: CanvasRenderingContext2D) => void> = {
-  city: drawCity,
+  plain: drawPlain,
   gears: drawGears,
   clouds: drawClouds,
   rafters: drawRafters,
@@ -368,6 +376,22 @@ const SKYLINES: Record<Skyline, (near: boolean, colour: string, lit: string, see
 /** The title, the map and the story cards keep the original night. */
 export function ensureBackdropTextures(scene: Phaser.Scene): void {
   if (scene.textures.exists('bg-sky')) return;
+  makeRawTexture(scene, 'moon', 200, 200, (ctx) => {
+    const halo = ctx.createRadialGradient(100, 100, 12, 100, 100, 100);
+    halo.addColorStop(0, 'rgba(255,225,170,0.5)');
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, 200, 200);
+    ctx.fillStyle = '#f4dcae';
+    ctx.beginPath();
+    ctx.arc(100, 100, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(90,70,120,0.3)';
+    ctx.beginPath();
+    ctx.arc(91, 94, 7, 0, Math.PI * 2);
+    ctx.arc(110, 109, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
   makeRawTexture(scene, 'bg-sky', LAYER_W, VIEW_H, drawSky(NIGHT, 12));
   makeRawTexture(scene, 'bg-sky-astral', LAYER_W, VIEW_H, drawSky({
     stops: ['#040a22', '#0b1b48', '#123a63', '#1d5a7a'],
@@ -375,8 +399,8 @@ export function ensureBackdropTextures(scene: Phaser.Scene): void {
     stars: 0.95,
     wash: 'rgba(90,190,255,0.22)',
   }, 13));
-  makeRawTexture(scene, 'bg-far', LAYER_W, VIEW_H, drawCity(false, '#191636', 'rgba(230,186,110,0.65)', 40));
-  makeRawTexture(scene, 'bg-near', LAYER_W, VIEW_H, drawCity(true, '#0e0c1e', 'rgba(120,220,235,0.75)', 41));
+  makeRawTexture(scene, 'bg-far', LAYER_W, VIEW_H, drawPlain(false, '#191636', '', 40));
+  makeRawTexture(scene, 'bg-near', LAYER_W, VIEW_H, drawPlain(true, '#0e0c1e', '', 41));
 }
 
 /** Texture keys for one world, generated the first time the world is entered. */
@@ -404,11 +428,16 @@ export class Backdrop {
   private readonly astral: Phaser.GameObjects.Image;
   private readonly far: Phaser.GameObjects.Image;
   private readonly near: Phaser.GameObjects.Image;
+  /** The near layer again, mirrored so it joins: the longest rooms are wider than one. */
+  private readonly beyond: Phaser.GameObjects.Image;
   private readonly haze: Phaser.GameObjects.Image;
   private readonly light: Phaser.GameObjects.Rectangle;
   private readonly look: WorldLook;
   private active = false;
   private readonly scene: Phaser.Scene;
+  private dawned = 0;
+  /** Chapter 1 paints its moon apart: it answers Lumen, and waits behind the last veil. */
+  private moon: Phaser.GameObjects.Image | null = null;
 
   constructor(scene: Phaser.Scene, worldHeight: number, chapterIndex = 0) {
     this.scene = scene;
@@ -422,6 +451,9 @@ export class Backdrop {
     sky(keys.start);
     this.late = sky(keys.end).setAlpha(0);
     this.astral = sky('bg-sky-astral').setAlpha(0);
+    if (look.skyline === 'plain') {
+      this.moon = scene.add.image(700, 112, 'moon').setScrollFactor(0.04).setDepth(DEPTH.sky + 1).setAlpha(0.3);
+    }
     this.far = scene.add
       .image(0, bottom, keys.far)
       .setOrigin(0, 0)
@@ -430,6 +462,13 @@ export class Backdrop {
     this.near = scene.add
       .image(0, bottom, keys.near)
       .setOrigin(0, 0)
+      .setScrollFactor(0.42)
+      .setDepth(DEPTH.far + 1)
+      .setAlpha(0.9);
+    this.beyond = scene.add
+      .image(LAYER_W, bottom, keys.near)
+      .setOrigin(0, 0)
+      .setFlipX(true)
       .setScrollFactor(0.42)
       .setDepth(DEPTH.far + 1)
       .setAlpha(0.9);
@@ -448,6 +487,16 @@ export class Backdrop {
       .setDepth(DEPTH.fog - 1)
       .setBlendMode(Phaser.BlendModes.MULTIPLY);
     this.update(0, 0, 0);
+  }
+
+  /** The moon, from barely there (0) to whole (1). */
+  shineMoon(to: number, duration = 1600): void {
+    if (this.moon) this.scene.tweens.add({ targets: this.moon, alpha: to, duration, ease: 'Sine.easeInOut' });
+  }
+
+  /** The bell: the night goes into its end, and the moon is lost in the light. */
+  dawn(duration: number): void {
+    this.scene.tweens.add({ targets: this, dawned: 1, duration, ease: 'Sine.easeInOut', onUpdate: () => this.update(0, 0, 0) });
   }
 
   /** The astral sky only shows through the mask. */
@@ -471,24 +520,22 @@ export class Backdrop {
       ease: 'Sine.easeInOut',
     });
     this.scene.tweens.add({
-      targets: [this.far, this.near],
+      targets: [this.far, this.near, this.beyond],
       alpha: active ? 0.75 : 0.9,
       duration,
     });
   }
 
   /**
-   * `progress` is how far across the room the player is (0..1): the sky moves
-   * from its start hour to its end hour and the light wash follows it.
+   * `progress` is the hour (0..1): the sky moves from its start to its end and the
+   * light wash follows it.
    */
   update(time: number, astralAmount: number, progress = 0): void {
     this.haze.x = VIEW_W / 2 + Math.sin(time / 4200) * 90;
     this.haze.y = VIEW_H / 2 + Math.cos(time / 3100) * 30;
     this.haze.alpha = astralAmount * 0.45;
 
-    const p = Phaser.Math.Clamp(progress, 0, 1);
-    // Ease so the change is felt in the middle of the room, not at its edges.
-    const hour = p * p * (3 - 2 * p);
+    const hour = Math.max(progress, this.dawned);
     this.late.setAlpha(hour);
 
     const [a, b] = this.look.light;

@@ -28,6 +28,7 @@ import { Sphere } from '../entities/Sphere';
 import { LANTERN_REACH, ThreadWorld } from '../entities/ThreadWorld';
 import { FOE, isFoe, type FoeKind } from '../systems/bestiary';
 import { lastWall } from '../systems/climb';
+import { hourOf } from '../systems/hours';
 import { sphereEdge } from '../systems/light';
 import type { Point } from '../systems/thread';
 import { MovingPlatform, Spinner, type Carried } from '../entities/Platforms';
@@ -38,6 +39,7 @@ import { Coach } from '../ui/coach';
 import { drawIcon } from '../ui/icons';
 import { CloseUp } from '../ui/closeup';
 import { Climber } from '../entities/Climber';
+import { buildScenery } from '../entities/Scenery';
 import { FalseLights, Lights } from '../entities/Lights';
 import { showTouchPad } from '../ui/touch';
 import { hudScale, isTouch } from '../core/device';
@@ -114,6 +116,7 @@ export class GameScene extends Phaser.Scene {
   private endBell: (() => void) | null = null;
   private heard = false;
   private seenFoes = new Set<string>();
+  private moonOut = false;
   private lamps!: Lamps;
   private sphere!: Sphere;
   private hidden: Lights | null = null;
@@ -223,6 +226,8 @@ export class GameScene extends Phaser.Scene {
     this.buildTiles();
     this.buildDecor();
     this.buildLanterns();
+    buildScenery(this, this.level, this.run.level.id);
+    this.moonOut = false;
     this.buildObjects();
     this.buildSpawns(data.respawn === true, data.at);
     this.buildUi();
@@ -231,6 +236,7 @@ export class GameScene extends Phaser.Scene {
     if (this.rung) {
       this.foes.dismiss('stalker');
       this.climber?.sit(this.edge());
+      this.backdrop.dawn(1);
     }
     this.sphere = new Sphere(this, reachFor(rules, this.run.voices) * TILE);
     this.hidden = this.run.tutorial ? null : new Lights(this, this.level);
@@ -355,6 +361,8 @@ export class GameScene extends Phaser.Scene {
           const image = this.hazardGroup.create(cx, tile.ty * TILE + TILE - 8, 'tile-hazard') as
             Phaser.Physics.Arcade.Image;
           image.setDepth(DEPTH.tiles + 1);
+          // Only drawn: the floor is where it was, and so is the harm.
+          this.add.image(cx, (tile.ty + 1) * TILE, 'tile-pit').setOrigin(0.5, 0).setDepth(DEPTH.tiles + 1);
           break;
         }
       }
@@ -668,6 +676,7 @@ export class GameScene extends Phaser.Scene {
     };
     for (const index of [0, 1, 2]) this.time.delayedCall(450 + index * 2000, () => stroke(index));
     this.time.delayedCall(5800, () => audio.sfx('dawn'));
+    this.time.delayedCall(2400, () => this.backdrop.dawn(6200));
     this.time.delayedCall(8200, () => {
       const words = voiceFor(this.run.character.id, 'bell');
       if (words) this.hud.toast(words[this.lang], 'plain');
@@ -680,6 +689,15 @@ export class GameScene extends Phaser.Scene {
       done();
     };
     this.time.delayedCall(13000, () => this.endBell?.());
+  }
+
+  /** In 1-4 the moon waits behind the last veil, for whoever crosses it with the body. */
+  private watchMoon(): void {
+    if (this.moonOut || this.run.level.id !== '1-4' || this.astral.active) return;
+    const last = Math.max(...this.level.tiles.filter(({ kind }) => kind === 'veil').map(({ tx }) => tx));
+    if (this.player.x < (last + 1) * TILE) return;
+    this.moonOut = true;
+    this.backdrop.shineMoon(1);
   }
 
   private hangLantern(x: number, y: number): void {
@@ -988,7 +1006,8 @@ export class GameScene extends Phaser.Scene {
     // The hour runs across the whole chapter: room 1 starts it, the last room ends it.
     const rooms = this.run.chapter.levels.length;
     const across = Phaser.Math.Clamp(this.player.x / this.worldW, 0, 1);
-    this.backdrop.update(this.elapsed * 1000, this.backdrop.astralAmount, (this.run.levelIndex + across) / rooms);
+    this.backdrop.update(this.elapsed * 1000, this.backdrop.astralAmount, hourOf(this.run.level.id, across, (this.run.levelIndex + across) / rooms));
+    this.watchMoon();
   }
 
   private updatePlatforms(dt: number): void {
@@ -1312,6 +1331,8 @@ export class GameScene extends Phaser.Scene {
     this.hud.hush();
     this.dialogue.show((this.lang === 'en' && spec.nameEn) || spec.name, lines(this.lang, spec.lines).map((line) => line.replace('{name}', activeProfile()?.name ?? '')), () => {
       if (!spec.again) this.hud.toast(t(this.lang, 'toast.voice'), 'good');
+      // The moon, as if it answered.
+      if (spec.astral) this.backdrop.shineMoon(0.85);
       this.physics.resume();
       this.keys.flush();
     });

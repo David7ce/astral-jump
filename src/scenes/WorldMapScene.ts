@@ -61,7 +61,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0x05040c, 0.75).setOrigin(0);
     const text = (x: number, y: number, value: string, size: string, color: string) =>
       this.add.text(x, y, value, { fontFamily: 'monospace', fontSize: size, color });
-    text(48, 35, this.lang === 'es' ? 'MUNDO 1 · LA TORRE DETENIDA' : 'WORLD 1 · THE STOPPED TOWER', '24px', '#f2e8d5');
+    text(48, 35, this.lang === 'es' ? 'LA TORRE DETENIDA' : 'THE STOPPED TOWER', '24px', '#f2e8d5');
     text(48, 75, this.lang === 'es' ? 'Elige una sala desbloqueada' : 'Choose an unlocked room', '14px', '#98a6c4');
     CHAPTERS.forEach((chapter, ci) => {
       const y = 122 + ci * 82;
@@ -156,8 +156,9 @@ export class WorldMapScene extends Phaser.Scene {
   private drawSkyline(g: Phaser.GameObjects.Graphics, kind: string, colour: number, x: number, y: number): void {
     const base = y + THUMB_H - 7;
     g.fillStyle(colour, 1);
-    if (kind === 'city') {
-      [14, 22, 11, 26, 16, 20, 12].forEach((h, i) => g.fillRect(x + i * 15, base - h, i === 6 ? 12 : 11, h));
+    if (kind === 'plain') {
+      g.fillEllipse(x + 26, base + 2, 70, 22).fillEllipse(x + 78, base + 2, 48, 30);
+      g.fillRect(x + 80, base - 36, 11, 36).fillTriangle(x + 77, base - 36, x + 94, base - 36, x + 85, base - 46);
     } else if (kind === 'gears') {
       g.lineStyle(5, colour, 1);
       for (const [dx, r] of [[18, 11], [84, 12]]) {
@@ -168,8 +169,6 @@ export class WorldMapScene extends Phaser.Scene {
       }
     } else if (kind === 'clouds') {
       for (const [dx, r] of [[16, 11], [32, 8], [70, 9], [86, 12]]) g.fillCircle(x + dx, base - 6, r);
-      g.fillTriangle(x + 12, base, x + 22, base, x + 17, base - 32);
-      g.fillTriangle(x + 80, base, x + 92, base, x + 86, base - 38);
     } else {
       g.lineStyle(5, colour, 1);
       g.lineBetween(x + 3, base, x + THUMB_W / 2, y + 4);

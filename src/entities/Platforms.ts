@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { TILE } from '../config';
+import { DEPTH, TILE } from '../config';
 import type { MoverSpec, SpinnerSpec } from '../types';
 
 /**
@@ -87,6 +87,7 @@ export class MovingPlatform extends Carried {
     const image = scene.physics.add
       .image(spec.tx * TILE, spec.ty * TILE, 'tile-pad')
       .setOrigin(0, 0)
+      .setDepth(DEPTH.platforms)
       .setDisplaySize(length, 8);
     const body = image.body as Phaser.Physics.Arcade.Body;
     body.setAllowGravity(false);
@@ -148,7 +149,7 @@ export class Spinner {
 
     for (let i = 0; i < spec.pads; i += 1) {
       const image = scene.physics.add.image(this.cx, this.cy, 'tile-pad');
-      image.setOrigin(0.5, 0.5);
+      image.setOrigin(0.5, 0.5).setDepth(DEPTH.platforms);
       image.setDisplaySize(TILE * 2, 8);
       const body = image.body as Phaser.Physics.Arcade.Body;
       body.setAllowGravity(false);

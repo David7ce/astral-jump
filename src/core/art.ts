@@ -207,15 +207,22 @@ export function makeTiles(scene: Phaser.Scene): void {
     pen.rect(7, 10, 2, 1, '#4a3f75');
   });
 
+  // Spikes come out of a hole in the stone: the hole is `tile-pit`, under them.
   makeTexture(scene, 'tile-hazard', 16, 8, (pen) => {
-    for (let i = 0; i < 4; i += 1) {
-      const x = i * 4;
-      pen.rect(x, 0, 1, 4, '#6b2b3d');
-      pen.rect(x + 1, 1, 1, 2, '#d85a6a');
-      pen.rect(x + 2, 2, 1, 1, '#ff9aa4');
+    for (const x of [1, 5, 9, 13]) {
+      pen.rect(x + 1, 0, 1, 3, '#ff9aa4');
+      pen.rect(x, 3, 3, 3, '#d85a6a');
+      pen.rect(x, 3, 1, 5, '#6b2b3d');
+      pen.rect(x + 1, 6, 2, 2, '#8e3a4c');
     }
-    pen.rect(0, 4, 16, 4, '#241426');
-    pen.rect(0, 4, 16, 1, '#4a2438');
+  });
+  makeTexture(scene, 'tile-pit', 16, 9, (pen) => {
+    pen.rect(0, 0, 16, 9, '#07050d');
+    for (const x of [1, 5, 9, 13]) {
+      pen.rect(x, 0, 3, 4, '#5a2436');
+      pen.rect(x, 4, 3, 3, '#2c1220');
+    }
+    for (const [x, h] of [[0, 2], [3, 1], [7, 2], [10, 1], [14, 2]]) pen.rect(x, 9 - h, 2, h, '#1c1426');
   });
 
   makeTexture(scene, 'tile-pad', 16, 4, (pen) => {
