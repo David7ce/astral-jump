@@ -5,19 +5,17 @@ import { helpFor, nextItem, titleMenu } from '../src/core/menu.ts';
 import { CHARACTERS } from '../src/content/characters.ts';
 
 test('a saved run puts continue first', () => {
-  const items = titleMenu({ hasSave: true, attic: false });
+  const items = titleMenu({ hasSave: true });
   assert.equal(items[0].id, 'continue');
   assert.equal(items[1].id, 'new');
 });
 
 test('without a save there is nothing to continue', () => {
-  assert.equal(titleMenu({ hasSave: false, attic: false })[0].id, 'new');
+  assert.equal(titleMenu({ hasSave: false })[0].id, 'new');
 });
 
-test('the attic stays listed but locked until it is earned', () => {
-  const attic = (open: boolean) => titleMenu({ hasSave: false, attic: open }).find((i) => i.id === 'attic');
-  assert.equal(attic(false)?.enabled, false);
-  assert.equal(attic(true)?.enabled, true);
+test('the attic is a room of the map, not an entry of the menu', () => {
+  assert.ok(!titleMenu({ hasSave: true, midnight: true }).some(({ id }) => String(id) === 'attic'));
 });
 
 test('moving past either end of the menu wraps', () => {

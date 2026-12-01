@@ -19,10 +19,18 @@ export class Bridges {
     }
   }
 
-  /** The astral stands there. */
-  tread(tx: number, ty: number): void {
+  /** The astral stands there. Says whether the bridge has just become firm. */
+  tread(tx: number, ty: number): boolean {
     const bridge = this.of.get(`${tx},${ty}`);
-    if (bridge !== undefined) this.left[bridge] = BRIDGE.hold;
+    if (bridge === undefined) return false;
+    const fresh = this.left[bridge] === 0;
+    this.left[bridge] = BRIDGE.hold;
+    return fresh;
+  }
+
+  /** Is that slab of the same bridge? */
+  same(tx: number, ty: number, other: { tx: number; ty: number }): boolean {
+    return this.of.get(`${tx},${ty}`) === this.of.get(`${other.tx},${other.ty}`);
   }
 
   /** It only wears away under the body: the astral has all its time. */

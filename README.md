@@ -23,7 +23,7 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 - Scroll through each room to its door: every room, passage included, ends at a door.
 - `E` — shine, from chapter 2: whoever is near, with no stone between, turns into a luminous, harmless being for four seconds, for a little energy (X on a pad, ☀ on a phone)
 - `Esc` — pause and settings (language, mute, restart, title) · `R` — restart the room · `M` — mute
-- Title menu: `↑` `↓` choose, `←` `→` body, `Enter` activate. Shortcuts: `C` continue, `L` language (the game opens in English), `V` world map, `B` times, `T` the attic once unlocked, `P` players. The **bestiary** fills up as you meet them
+- Title menu: `↑` `↓` choose, `←` `→` body, `Enter` activate. Shortcuts: `C` continue, `L` language (the game opens in English), `V` world map, `B` times, `P` players. The **bestiary** fills up as you meet them
 - **Players.** The first time you open the game it asks for a name; that name keeps
   its own run, its own record and its own attic in this browser. `P` on the title
   switches player or adds another one, without touching the others.
@@ -85,7 +85,7 @@ every shade a charger and every wisp a seeker. It has its own record.
 2. **Las ruedas** — spinning wheels, shades, and the corridor of hours: a mover and a wheel over pits, then a bridge under a wisp. *(2-1–2-4)*
 3. **La torre astral** — the cord: rooms climbed lantern by lantern, past saws,
    plates and echoes, up to the bell, which asks for everything at once. *(3-1–3-5)*
-4. **El ático** *(hidden)* — opens from the title after a run ends with all nine
+4. **El ático** *(hidden)* — opens on the map after a run ends with all nine
    shards: one room, the Archivist, and the book of those who climbed. *(4-1)*
 
 Each chapter opens with a story card and closes with one; the flow between levels
@@ -104,7 +104,7 @@ body, in this browser. Attic runs and map replays never enter it.
 Every run is on a clock. The HUD counts the time you actually play (the pause menu
 does not), the credits compare it with your best, and the title keeps the record.
 
-Finish a run with **all nine shards** and the title opens **El ático** (*the attic*):
+Finish a run with **all nine shards** and the map opens **El ático** (*the attic*):
 a hidden fourth chapter with one room, the Archivist and the book with the names of
 those who climbed. It is not part of the main run and never competes for the record.
 

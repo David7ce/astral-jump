@@ -191,6 +191,7 @@ export const TOWER_LEVELS: LevelDef[] = [
       gate(38, 'a'),
       cutter(24, 8, 18, 3.2),
       { type: 'echo', from: 42, to: 46, delay: 0.9 },
+      sign(66, 'El velo solo deja pasar a tu cuerpo', 'The veil only lets your body through'),
       { type: 'stairs', from: 103, to: 115, low: 16, high: 13 },
       lumen(95, 15,
         ['Toca. Quien quiera, oirá.'],

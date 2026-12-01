@@ -12,7 +12,7 @@ const EMBLEMS: Record<string, string> = {
   '3-2': 'turncoat',
   '3-3': 'cutter',
   '3-4': 'seeker',
-  '3-5': 'bell',
+  '3-5': 'great-bell',
   '4-1': 'ally',
 };
 

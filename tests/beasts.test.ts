@@ -16,7 +16,7 @@ test('it starts empty and counts only who has been met', () => {
 });
 
 test('it is in the menu, and belongs to the player', () => {
-  assert.ok(titleMenu({ hasSave: false, attic: false }).some(({ id }) => id === 'bestiary'));
+  assert.ok(titleMenu({ hasSave: false }).some(({ id }) => id === 'bestiary'));
   const save = readFileSync(new URL('../src/core/save.ts', import.meta.url), 'utf8');
   assert.match(save, /seenFoes: progress\.seenFoes/);
   assert.match(save, /seenFoes: settings\.seenFoes/);

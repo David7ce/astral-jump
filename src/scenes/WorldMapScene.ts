@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CHAPTERS } from '../content/chapters';
+import { CHAPTERS, totalShards } from '../content/chapters';
 import { emblemFor } from '../content/emblems';
 import { astralKey } from '../core/art';
 import { WORLDS } from '../core/backdrop';
@@ -67,7 +67,14 @@ export class WorldMapScene extends Phaser.Scene {
       const y = 122 + ci * 82;
       const visible = !chapter.bonus || this.unlocked.has(chapter.levels[0].id);
       const name = visible ? chapter.name[this.lang] : '???';
-      text(48, y, `${chapter.bonus ? '★' : ci + 1} · ${name}`, '16px', '#f2c46b');
+      const label = text(48, y, `${chapter.bonus ? '★' : ci + 1} · ${name}`, '16px', chapter.bonus && visible ? '#fff0c8' : '#f2c46b');
+      if (chapter.bonus && visible) {
+        // Open: it calls from the corner of the map.
+        const call = this.add.image(54, y + 9, 'glow').setTint(0xffd27a).setBlendMode(Phaser.BlendModes.ADD).setScale(0.8).setAlpha(0.3);
+        this.tweens.add({ targets: [call, label], alpha: { from: 0.55, to: 1 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      } else if (chapter.bonus) {
+        text(48, y + 22, `${new Set(this.collected).size}/${totalShards()} ◆`, '13px', '#98a6c4');
+      }
       chapter.levels.forEach((level, li) => {
         const x = 380 + li * 112;
         const index = this.entries.length;
@@ -157,7 +164,7 @@ export class WorldMapScene extends Phaser.Scene {
     const base = y + THUMB_H - 7;
     g.fillStyle(colour, 1);
     if (kind === 'plain') {
-      g.fillEllipse(x + 26, base + 2, 70, 22).fillEllipse(x + 78, base + 2, 48, 30);
+      g.fillEllipse(x + 29, base, 56, 13).fillEllipse(x + 74, base, 54, 13);
       g.fillRect(x + 80, base - 36, 11, 36).fillTriangle(x + 77, base - 36, x + 94, base - 36, x + 85, base - 46);
     } else if (kind === 'gears') {
       g.lineStyle(5, colour, 1);
@@ -222,7 +229,13 @@ export class WorldMapScene extends Phaser.Scene {
     run.levelIndex = entry.level;
     const old = loadSave();
     run.shards = new Set([...(loadSettings().collectedShards ?? []), ...(old?.shards ?? [])]);
-    if (run.isBonus) run.startBonus();
+    if (run.isBonus) {
+      // The attic is not a replay: it has its own first and last words.
+      run.replay = false;
+      run.startBonus();
+      this.scene.start('story', { run, kind: 'story', chapterIndex: run.chapterIndex });
+      return;
+    }
     this.scene.start('game', { run });
   }
 

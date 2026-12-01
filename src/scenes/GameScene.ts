@@ -1220,7 +1220,17 @@ export class GameScene extends Phaser.Scene {
   private treadBridges(dt: number): void {
     const slab = this.slabBelow();
     if (!this.astral.active) this.bridges.step(dt);
-    else if (slab && this.player.onGround) this.bridges.tread(slab.tx, slab.ty);
+    else if (slab && this.player.onGround && this.bridges.tread(slab.tx, slab.ty)) {
+      audio.firm();
+      // A run of light along it, from where it was stepped on.
+      for (const tile of this.slabTiles) {
+        const tx = Math.floor(tile.x / TILE);
+        const ty = Math.floor(tile.y / TILE);
+        if (!this.bridges.same(tx, ty, slab)) continue;
+        const flash = this.add.image(tile.x, tile.y, 'glow').setTint(0xfff0c8).setBlendMode(Phaser.BlendModes.ADD).setScale(1, 0.4).setAlpha(0).setDepth(DEPTH.fx);
+        this.tweens.add({ targets: flash, alpha: 0.9, delay: Math.abs(tx - slab.tx) * 45, duration: 110, yoyo: true, hold: 60, onComplete: () => flash.destroy() });
+      }
+    }
   }
 
   /** Where the astral stands, or is about to, the bridge takes the body. */

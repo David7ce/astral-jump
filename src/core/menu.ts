@@ -1,18 +1,17 @@
 /** The title menu as data, so its rules can be tested without a scene. */
-export type MenuId = 'continue' | 'new' | 'map' | 'times' | 'bestiary' | 'attic' | 'midnight' | 'players' | 'tutorial' | 'controls' | 'lang' | 'sound';
+export type MenuId = 'continue' | 'new' | 'map' | 'times' | 'bestiary' | 'midnight' | 'players' | 'tutorial' | 'controls' | 'lang' | 'sound';
 
 export interface MenuItem {
   id: MenuId;
   enabled: boolean;
 }
 
-export function titleMenu(state: { hasSave: boolean; attic: boolean; midnight?: boolean }): MenuItem[] {
+export function titleMenu(state: { hasSave: boolean; midnight?: boolean }): MenuItem[] {
   const items: MenuItem[] = [
     { id: 'new', enabled: true },
     { id: 'map', enabled: true },
     { id: 'times', enabled: true },
     { id: 'bestiary', enabled: true },
-    { id: 'attic', enabled: state.attic },
     { id: 'midnight', enabled: state.midnight === true },
     { id: 'tutorial', enabled: true },
     { id: 'controls', enabled: true },

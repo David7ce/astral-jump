@@ -296,6 +296,15 @@ export class AudioEngine {
     this.playingSfx = false;
   }
 
+  /** A bridge takes hold: two notes that settle. */
+  firm(): void {
+    if (!this.ctx) return;
+    this.playingSfx = true;
+    this.tone({ freq: BELL_D * 6, type: 'sine', dur: 0.5, gain: 0.05, attack: 0.01, wet: 0.5 });
+    this.tone({ freq: BELL_D * 8, type: 'sine', dur: 0.9, gain: 0.045, attack: 0.01, delay: 0.09, wet: 0.6 });
+    this.playingSfx = false;
+  }
+
   /** The light goes, and the shade is back: the same bowl, lower, closing. */
   dim(): void {
     if (!this.ctx) return;

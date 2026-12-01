@@ -136,7 +136,7 @@ test('midnight keeps its planes: nothing changes side, it only gets worse', () =
 });
 
 test('midnight is listed but locked until the tower is finished', () => {
-  const item = (open?: boolean) => titleMenu({ hasSave: false, attic: false, midnight: open }).find((i) => i.id === 'midnight');
+  const item = (open?: boolean) => titleMenu({ hasSave: false, midnight: open }).find((i) => i.id === 'midnight');
   assert.equal(item()?.enabled, false);
   assert.equal(item(true)?.enabled, true);
 });

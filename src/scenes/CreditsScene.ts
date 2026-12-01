@@ -6,7 +6,9 @@ import { FIRST_ROOMS } from '../core/leaderboard';
 import { activeProfile, leaderboard, loadSettings, recordRun, saveSettings } from '../core/save';
 import { gamepad } from '../core/gamepad';
 import { formatTime } from '../core/time';
-import { VIEW_H, VIEW_W } from '../config';
+import { DEPTH, VIEW_H } from '../config';
+import { ensureBackdropTextures } from '../core/backdrop';
+import { Outside, SUMMIT } from '../core/tower';
 import type { Run } from '../core/run';
 import type { Lang } from '../types';
 
@@ -26,6 +28,9 @@ export class CreditsScene extends Phaser.Scene {
   private run?: Run;
   private lang: Lang = 'es';
   private ready = false;
+  private shown = false;
+  private lines: Phaser.GameObjects.Text[] = [];
+  private prompt!: Phaser.GameObjects.Text;
   private bestMs = 0;
   private newRecord = false;
   private unlockedNow = false;
@@ -77,142 +82,75 @@ export class CreditsScene extends Phaser.Scene {
 
   create(): void {
     this.ready = false;
+    this.shown = false;
+    this.lines = [];
+    ensureBackdropTextures(this);
+    // The tower keeps company: from its lantern, slowly down to the one who sleeps no more.
+    const outside = new Outside(this, 'night');
+    outside.light();
+    outside.time(12);
+    const { main } = this.cameras;
+    main.setScroll(0, SUMMIT).fadeIn(1400, 5, 4, 12);
+    this.tweens.add({ targets: main, scrollY: 0, delay: 1500, duration: 24000, ease: 'Sine.easeInOut' });
+    const veil = this.add.graphics().setScrollFactor(0).setDepth(DEPTH.hud - 2);
+    veil.fillGradientStyle(0x05040c, 0x05040c, 0x05040c, 0x05040c, 0.9, 0, 0.9, 0).fillRect(0, 0, 620, VIEW_H);
 
-    this.add.image(-240, 0, 'bg-sky').setOrigin(0, 0).setAlpha(0.55);
-    const veil = this.add.graphics();
-    veil.fillStyle(0x05040c, 0.82);
-    veil.fillRect(0, 0, VIEW_W, VIEW_H);
+    const left = 56;
+    let y = 46;
+    const line = (value: string, size: number, colour: string, gap: number, spacing = 0) => {
+      const text = this.add
+        .text(left, y, value, { fontFamily: 'monospace', fontSize: `${size}px`, color: colour, wordWrap: { width: 440 } })
+        .setLetterSpacing(spacing)
+        .setShadow(2, 2, '#05040c', 3)
+        .setScrollFactor(0)
+        .setDepth(DEPTH.hud)
+        .setAlpha(0);
+      y += text.height + gap;
+      this.lines.push(text);
+      return text;
+    };
 
-    this.add
-      .text(VIEW_W / 2, 92, t(this.lang, 'credits.title'), {
-        fontFamily: 'monospace',
-        fontSize: '40px',
-        color: '#f2e8d5',
-      })
-      .setOrigin(0.5)
-      .setLetterSpacing(6)
-      .setShadow(4, 4, '#0a0812', 6);
-
-    this.add
-      .text(VIEW_W / 2, 128, t(this.lang, 'credits.by'), {
-        fontFamily: 'monospace',
-        fontSize: '15px',
-        color: '#98a6c4',
-      })
-      .setOrigin(0.5);
-
-    const rows: Array<[string, string]> = [
+    line('ASTRAL JUMP', 36, '#f2e8d5', 2, 6);
+    line(t(this.lang, 'credits.by'), 12, '#98a6c4', 20);
+    const roles: Array<[string, string]> = [
       [t(this.lang, 'credits.role.design'), 'David7ce'],
       [t(this.lang, 'credits.role.music'), 'David7ce'],
-      [t(this.lang, 'credits.role.engine'), 'Phaser 3 (MIT)'],
-      [t(this.lang, 'credits.role.tools'), 'TypeScript · Vite'],
+      [t(this.lang, 'credits.role.engine'), 'Phaser 3 (MIT) · TypeScript · Vite'],
       [t(this.lang, 'credits.role.jam'), 'Game Off 2026 · SHIFT'],
     ];
-
-    const top = 160;
-    const step = 34;
-    rows.forEach(([role, value], index) => {
-      const y = top + index * step;
-      this.add
-        .text(VIEW_W / 2 - 14, y, role.toUpperCase(), {
-          fontFamily: 'monospace',
-          fontSize: '12px',
-          color: '#7f8798',
-        })
-        .setOrigin(1, 0.5)
-        .setLetterSpacing(2);
-      this.add
-        .text(VIEW_W / 2 + 14, y, value, {
-          fontFamily: 'monospace',
-          fontSize: '16px',
-          color: '#e8e2d6',
-        })
-        .setOrigin(0, 0.5);
-    });
-
-    const rowsEnd = top + rows.length * step;
-
-    this.add
-      .text(VIEW_W / 2, rowsEnd + 8, t(this.lang, 'credits.ai'), {
-        fontFamily: 'monospace',
-        fontSize: '11px',
-        color: '#7f8798',
-      })
-      .setOrigin(0.5)
-      .setAlpha(0.9);
-
+    for (const [role, value] of roles) {
+      line(role.toUpperCase(), 11, '#8fa0c8', 1, 2);
+      line(value, 17, '#f2e8d5', 9);
+    }
+    line(t(this.lang, 'credits.ai'), 11, '#8f98ac', 14);
     if (this.run) {
-      const runY = rowsEnd + 32;
-      this.add
-        .text(
-          VIEW_W / 2,
-          runY,
-          t(this.lang, 'credits.run', {
-            body: (this.run.midnight ? '☾ ' : '') + this.run.character.name,
-            shards: this.run.shards.size,
-            total: totalShards(),
-            time: formatTime(this.run.timeMs),
-          }),
-          {
-            fontFamily: 'monospace',
-            fontSize: '14px',
-            color: '#8fe6ff',
-          }
-        )
-        .setOrigin(0.5);
-
-      if (this.bestMs > 0) {
-        this.add
-          .text(
-            VIEW_W / 2,
-            runY + 24,
-            t(this.lang, this.newRecord ? 'credits.record.new' : 'credits.record', {
-              time: formatTime(this.bestMs),
-            }),
-            {
-              fontFamily: 'monospace',
-              fontSize: '13px',
-              color: '#f2c46b',
-            }
-          )
-          .setOrigin(0.5)
-          .setLetterSpacing(1);
-      }
+      const run = t(this.lang, 'credits.run', {
+        body: (this.run.midnight ? '☾ ' : '') + this.run.character.name,
+        shards: this.run.shards.size,
+        total: totalShards(),
+        time: formatTime(this.run.timeMs),
+      });
+      line(run, 16, '#8fe6ff', 3);
+      if (this.bestMs > 0) line(t(this.lang, this.newRecord ? 'credits.record.new' : 'credits.record', { time: formatTime(this.bestMs) }), 13, '#f2c46b', 10);
     }
+    if (this.unlockedNow) line(t(this.lang, 'credits.attic'), 14, '#fff0c8', 2);
+    if (this.midnightNow) line(t(this.lang, 'credits.midnight'), 14, '#fff0c8', 2);
+    y += 8;
+    line(t(this.lang, 'credits.thanks'), 22, '#f2c46b', 0, 3);
 
-    this.add
-      .text(VIEW_W / 2, 430, t(this.lang, 'credits.thanks'), {
-        fontFamily: 'monospace',
-        fontSize: '21px',
-        color: '#f2c46b',
-      })
-      .setOrigin(0.5)
-      .setLetterSpacing(3);
-
-    if (this.unlockedNow || this.midnightNow) {
-      const news = [
-        ...(this.unlockedNow ? [t(this.lang, 'credits.attic')] : []),
-        ...(this.midnightNow ? [t(this.lang, 'credits.midnight')] : []),
-      ].join(' · ');
-      this.add
-        .text(VIEW_W / 2, 464, news, {
-          fontFamily: 'monospace',
-          fontSize: '13px',
-          color: '#8fe6ff',
-        })
-        .setOrigin(0.5)
-        .setAlpha(0.95);
-    }
-
-    const prompt = this.add
-      .text(VIEW_W / 2, VIEW_H - 42, t(this.lang, 'credits.back'), {
-        fontFamily: 'monospace',
-        fontSize: '15px',
-        color: '#8fe6ff',
-      })
-      .setOrigin(0.5)
+    // One after another, rising a little, like the lights of the bell.
+    this.lines.forEach((text, i) => {
+      const at = text.y;
+      text.setY(at + 14);
+      this.tweens.add({ targets: text, alpha: 1, y: at, delay: 900 + i * 420, duration: 900, ease: 'Sine.easeOut' });
+    });
+    this.time.delayedCall(900 + this.lines.length * 420 + 900, () => this.reveal());
+    this.prompt = this.add
+      .text(left, VIEW_H - 30, t(this.lang, 'credits.back'), { fontFamily: 'monospace', fontSize: '13px', color: '#8fe6ff' })
+      .setOrigin(0, 0.5)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud)
       .setAlpha(0);
-    this.tweens.add({ targets: prompt, alpha: 1, duration: 420, delay: 900 });
 
     music.play('finale');
     music.setAstral(false);
@@ -225,13 +163,30 @@ export class CreditsScene extends Phaser.Scene {
     kb?.on('keydown-E', () => this.back());
     kb?.on('keydown-ESC', () => this.back());
 
-    this.time.delayedCall(400, () => {
+    this.time.delayedCall(700, () => {
       this.ready = true;
     });
   }
 
+  /** Everything at once, for whoever does not want to wait. */
+  private reveal(): void {
+    if (this.shown) return;
+    this.shown = true;
+    for (const text of this.lines) {
+      const [tween] = this.tweens.getTweensOf(text);
+      tween?.complete();
+      text.setAlpha(1);
+    }
+    this.tweens.add({ targets: this.prompt, alpha: 1, duration: 420 });
+  }
+
   private back(): void {
     if (!this.ready) return;
+    // The first press shows everything; the second one leaves.
+    if (!this.shown) {
+      this.reveal();
+      return;
+    }
     this.ready = false;
     this.scene.start('title', {});
   }
