@@ -24,7 +24,7 @@ export type Action =
   | 'back';
 
 export interface PadEvent {
-  control: 'left' | 'right' | 'jump' | 'astral' | 'light' | 'down' | 'pause';
+  control: 'left' | 'right' | 'up' | 'jump' | 'astral' | 'light' | 'down' | 'pause';
   down: boolean;
 }
 
@@ -42,7 +42,7 @@ export class Input {
   private readonly e: Phaser.Input.Keyboard.Key;
 
   private readonly edges = new Set<Action>();
-  private readonly pad = { left: false, right: false, jump: false, astral: false, light: false, down: false, pause: false };
+  private readonly pad = { left: false, right: false, up: false, jump: false, astral: false, light: false, down: false, pause: false };
   private readonly dispose: Array<() => void> = [];
 
   private gpMove = 0;
@@ -120,7 +120,7 @@ export class Input {
       const detail = (event as CustomEvent<PadEvent>).detail;
       if (!detail) return;
       this.pad[detail.control] = detail.down;
-      if (detail.control === 'jump' && detail.down) this.edges.add('jump');
+      if ((detail.control === 'jump' || detail.control === 'up') && detail.down) this.edges.add('jump');
       if (detail.control === 'light' && detail.down) this.edges.add('interact');
       if (detail.control === 'pause' && detail.down) this.edges.add('pause');
       if (detail.control === 'astral' && detail.down) this.edges.add('astral');
@@ -167,10 +167,10 @@ export class Input {
   }
 
   get jumpHeld(): boolean {
-    return this.space.isDown || this.up.isDown || this.w.isDown || this.pad.jump || this.gpJump;
+    return this.space.isDown || this.up.isDown || this.w.isDown || this.pad.jump || this.pad.up || this.gpJump;
   }
 
-  /** The astral drops through the ledge under it. */
+  /** Crouches, dives, and lets go of the ledge under the feet. */
   get downHeld(): boolean {
     return this.down.isDown || this.s.isDown || this.pad.down || this.gpDown;
   }

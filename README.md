@@ -19,6 +19,7 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 - `←` `→` or `A` `D` — walk · `Space`, `↑` or `W` — jump (hold for height, tap for a short hop)
 - `Shift` — astral projection, **held** while you want it; in the astral, **hold jump to fly, tap it twice for an astral jump**
 - A new game opens with a short intro and, the first time, an **interactive tutorial**; both can be skipped (`T`, the button or the pause menu). The title menu brings the tutorial back and lists every control.
+- `↓` or `S` — crouch, dive in the air, and with jump drop from a ledge. A phone held upright shows the game turned, filling the screen.
 - Scroll through each room to its door: every room, passage included, ends at a door.
 - `E` — light, from chapter 2: puts to sleep whoever walks ahead, for a little energy (X on a pad, LIGHT on a phone)
 - `Esc` — pause and settings (language, mute, restart, title) · `R` — restart the room · `M` — mute
@@ -30,7 +31,7 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
   Enter, a controller, or a click. Completing a room unlocks the next one.
   Map replays return to the map and do not overwrite the active saved run.
 - **Gamepad**: left stick or D-pad to move, A/✕ jump, B/○ or a trigger to project, Start to pause; the same buttons move through the menus.
-- On a phone the on-screen pad appears while a room is played: arrows (the thumb can slide between them), JUMP, ASTRAL (**a switch: tap to leave, tap to come back**), LIGHT, pause and fullscreen.
+- On a phone the on-screen pad appears while a room is played: a cross (the thumb can slide over it), JUMP, SHIFT (**a switch: tap to leave, tap to come back**), LIGHT, pause and fullscreen.
 - Menus answer to `W` `A` `S` `D`, the arrows, `E`, Enter, the mouse, a finger or a controller. **Continue** goes on with whichever body is selected.
 
 ## The two worlds

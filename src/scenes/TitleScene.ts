@@ -80,6 +80,9 @@ export class TitleScene extends Phaser.Scene {
       this.scene.start('players');
       return;
     }
+    // The fullscreen button goes where the title leaves room for it.
+    document.body.classList.add('on-title');
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => document.body.classList.remove('on-title'));
     audio.start();
     audio.applyMute(loadSettings().mute);
     music.play('menu');

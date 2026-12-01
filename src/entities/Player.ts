@@ -16,6 +16,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   private rush = 0;
   private lift = 0;
+  /** Squatting: it does not walk. */
+  crouching = false;
+  /** Seconds left in which ledges let the body through. */
+  private falling = 0;
   private coyote = 0;
   private buffer = 0;
   private jumpHeld = true;
@@ -81,9 +85,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     jumpEdge: boolean,
     jumpHeld: boolean,
     speedScale: number,
-    flying: boolean
+    flying: boolean,
+    down = false
   ): boolean {
     const stats = this.def.stats;
+    this.falling = Math.max(0, this.falling - dt);
+    this.crouching = down && !flying && this.onGround;
+    if (this.crouching) moveX = 0;
     const speed = PHYSICS.runSpeed * stats.speed * speedScale;
     this.rush = gather(this.rush, flying && moveX !== 0 && moveX === this.facing, dt, ASTRAL.rushTime);
     this.lift = gather(this.lift, flying && jumpHeld, dt, ASTRAL.rushTime);
@@ -112,13 +120,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (flying) {
       this.body.setGravityY(-PHYSICS.gravity * (1 - ASTRAL.flyGravity));
       if (jumpHeld) this.body.setVelocityY(-ASTRAL.flySpeed * (1 + 0.5 * this.lift));
+      else if (down && !this.onGround) this.body.setVelocityY(PLAYER.diveFly);
       this.coyote = 0;
       this.buffer = 0;
       this.jumpHeld = jumpHeld;
       this.applyPose(dt, moveX !== 0, jumpHeld);
       return false;
     }
-    this.body.setGravityY(0);
+    this.body.setGravityY(down && !this.onGround ? PLAYER.dive : 0);
 
     if (this.onGround) this.coyote = PHYSICS.coyoteMs / 1000;
     else this.coyote = Math.max(0, this.coyote - dt);
@@ -146,7 +155,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   private applyPose(dt: number, walking: boolean, jumped: boolean): void {
     let next: Pose;
-    if (jumped) {
+    if (this.crouching && !jumped) {
+      this.walkTimer = 0;
+      next = 'crouch';
+    } else if (jumped) {
       next = 'jump';
     } else if (!this.onGround) {
       next = this.body.velocity.y < 0 ? 'jump' : 'fall';
@@ -161,6 +173,16 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.pose = next;
       this.setTexture(characterKey(this.def.id, next));
     }
+  }
+
+  /** Lets go of the ledge under the feet. */
+  letGo(): void {
+    this.falling = PLAYER.letGo;
+    this.coyote = 0;
+  }
+
+  get lettingGo(): boolean {
+    return this.falling > 0;
   }
 
   setProjected(on: boolean): void {

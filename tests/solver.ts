@@ -70,6 +70,8 @@ export function solve(level: LevelDef, { thread, shut = false }: Options): Solve
         }
       }
     }
+    // Down and jump on a ledge: straight through it.
+    if (at.get(`${x},${y + 1}`) === 'platform') land(x, y + 2);
     if (thread === 0) continue;
     const plate = shut ? undefined : plates.find((p) => p.tx === x && p.ty === y)?.gate;
     const flies = (tx: number, ty: number) =>

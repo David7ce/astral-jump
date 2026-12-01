@@ -139,7 +139,8 @@ const ES = {
   'controls.project': 'Salir del cuerpo',
   'controls.fly': 'Volar',
   'controls.blink': 'Salto astral',
-  'controls.drop': 'Atravesar repisa',
+  'controls.down': 'Agacharse · lanzarse',
+  'controls.drop': 'Bajar de una repisa',
   'controls.light': 'Luz · capítulo 2',
   'controls.pause': 'Pausa',
   'controls.restart': 'Reiniciar sala',
@@ -151,7 +152,7 @@ const ES = {
   'tutorial.blink': 'Fuera del cuerpo, dos toques de salto: salto astral a través del muro',
   'tutorial.door': 'Gastar energía tiene precio: las píldoras la devuelven. Ve a la puerta',
   'tutorial.back': 'Al otro lado: suelta SHIFT con los pies en el suelo',
-  'tutorial.backTouch': 'Al otro lado: toca ASTRAL otra vez con los pies en el suelo',
+  'tutorial.backTouch': 'Al otro lado: toca SHIFT otra vez con los pies en el suelo',
   'tutorial.skip': 'Saltar tutorial »',
   'tutorial.skipKey': 'T · Saltar tutorial »',
 
@@ -295,7 +296,8 @@ const EN: Record<keyof typeof ES, string> = {
   'controls.project': 'Leave the body',
   'controls.fly': 'Fly',
   'controls.blink': 'Astral jump',
-  'controls.drop': 'Drop through a ledge',
+  'controls.down': 'Crouch · dive',
+  'controls.drop': 'Drop from a ledge',
   'controls.light': 'Light · chapter 2',
   'controls.pause': 'Pause',
   'controls.restart': 'Restart room',
@@ -307,7 +309,7 @@ const EN: Record<keyof typeof ES, string> = {
   'tutorial.blink': 'Out of the body, tap jump twice: an astral jump through the wall',
   'tutorial.door': 'Leaving the body costs energy: pills give it back. Go to the door',
   'tutorial.back': 'Across: let go of SHIFT with your feet on the ground',
-  'tutorial.backTouch': 'Across: tap ASTRAL again with your feet on the ground',
+  'tutorial.backTouch': 'Across: tap SHIFT again with your feet on the ground',
   'tutorial.skip': 'Skip tutorial »',
   'tutorial.skipKey': 'T · Skip tutorial »',
 
@@ -321,10 +323,10 @@ export type StringKey = keyof typeof ES;
 
 /** What changes when there are fingers instead of keys. */
 const TOUCH: Partial<Record<StringKey, Localized>> = {
-  'hud.hint': { es: 'ASTRAL', en: 'ASTRAL' },
+  'hud.hint': { es: 'SHIFT', en: 'SHIFT' },
   'toast.thread': {
-    es: 'El cordón no deja saltar: vuela hasta un farol y toca ASTRAL',
-    en: 'The cord holds you: fly to a lantern and tap ASTRAL',
+    es: 'El cordón no deja saltar: vuela hasta un farol y toca SHIFT',
+    en: 'The cord holds you: fly to a lantern and tap SHIFT',
   },
   'dialogue.more': { es: 'Toca para seguir', en: 'Tap to continue' },
   'dialogue.close': { es: 'Toca para cerrar', en: 'Tap to close' },
@@ -346,10 +348,10 @@ const TOUCH: Partial<Record<StringKey, Localized>> = {
 export function forDevice(text: string): string {
   if (!isTouch()) return text;
   return text
-    .replace('Mantén SHIFT', 'Toca ASTRAL')
-    .replace('Hold SHIFT', 'Tap ASTRAL')
-    .replace('suelta SHIFT', 'toca ASTRAL')
-    .replace('let go of SHIFT', 'tap ASTRAL')
+    .replace('Mantén SHIFT', 'Toca SHIFT')
+    .replace('Hold SHIFT', 'Tap SHIFT')
+    .replace('suelta SHIFT', 'toca SHIFT')
+    .replace('let go of SHIFT', 'tap SHIFT')
     .replace(/^E: /, 'LIGHT: ');
 }
 

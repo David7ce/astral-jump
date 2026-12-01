@@ -63,6 +63,13 @@ export const ASTRAL = {
 export const PLAYER = {
   width: 20,
   height: 44,
+  /** How tall it is for the enemies while it crouches. */
+  crouched: 28,
+  /** Diving: downward acceleration added to gravity, and its top speed while flying. */
+  dive: 3600,
+  diveFly: 420,
+  /** Seconds without ledges after letting go of one. */
+  letGo: 0.22,
   /** Invulnerability after a hit, in milliseconds. */
   hurtMs: 750,
   knockback: 260,

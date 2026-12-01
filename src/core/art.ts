@@ -26,7 +26,7 @@ export const STONE = {
   edge: '#0f0c1b',
 } as const;
 
-export type Pose = 'idle' | 'walkA' | 'walkB' | 'jump' | 'fall';
+export type Pose = 'idle' | 'walkA' | 'walkB' | 'jump' | 'fall' | 'crouch';
 
 // ---------------------------------------------------------------------------
 // Pen: draws in art units, writes real pixels
@@ -641,13 +641,13 @@ export function characterKey(id: string, pose: Pose): string {
 
 function drawHero(pen: Pen, p: CharPalette, pose: Pose): void {
   const walking = pose === 'walkA' || pose === 'walkB';
-  const bob = pose === 'walkA' ? 1 : 0;
+  const bob = pose === 'crouch' ? 5 : pose === 'walkA' ? 1 : 0;
   const legFront = pose === 'walkA' ? 5 : pose === 'walkB' ? 4 : 5;
   const legBack = pose === 'walkA' ? 4 : pose === 'walkB' ? 5 : 5;
 
   // Cloak, drawn behind everything and flaring towards the floor.
   for (let y = 8 + bob; y < 21; y += 1) {
-    const spread = Math.min(4, Math.floor((y - 8) / 3));
+    const spread = Math.min(4, Math.floor((y - 8 - (pose === 'crouch' ? 3 : 0)) / 3));
     pen.rect(8 - spread, y, 2 * spread, 1, p.clothDark);
   }
   pen.rect(3 + bob, 9, 2, 9, p.clothDark);
@@ -658,6 +658,9 @@ function drawHero(pen: Pen, p: CharPalette, pose: Pose): void {
     pen.rect(9, 19, 2, 3, p.cloth);
     pen.rect(5, 22, 3, 1, INK);
     pen.rect(9, 22, 3, 1, INK);
+  } else if (pose === 'crouch') {
+    pen.rect(3, 22, 4, 1, INK);
+    pen.rect(9, 22, 4, 1, INK);
   } else if (pose === 'fall') {
     pen.rect(5, 18, 2, 4, p.cloth);
     pen.rect(9, 18, 2, 4, p.cloth);
@@ -720,7 +723,7 @@ export function buildCharacterTextures(
   id: string,
   palette: CharPalette
 ): Record<Pose, string> {
-  const poses: Pose[] = ['idle', 'walkA', 'walkB', 'jump', 'fall'];
+  const poses: Pose[] = ['idle', 'walkA', 'walkB', 'jump', 'fall', 'crouch'];
   const out = {} as Record<Pose, string>;
   for (const pose of poses) {
     out[pose] = makeTexture(scene, characterKey(id, pose), HERO_W, HERO_H, (pen) =>

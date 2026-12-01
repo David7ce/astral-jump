@@ -512,7 +512,7 @@ export class GameScene extends Phaser.Scene {
    */
   private addLedge(ledge: Phaser.Types.Physics.Arcade.ArcadeColliderType): void {
     this.physics.add.collider(this.player, ledge, undefined, (_player, other) => {
-      if (!this.astral.active) return true;
+      if (!this.astral.active) return !this.player.lettingGo;
       const { body } = this.player;
       const top = (other as Phaser.Physics.Arcade.Image).body!.top;
       return !this.keys.downHeld && body.velocity.y >= 0 && body.prev.y + body.height <= top + 6;
@@ -773,7 +773,12 @@ export class GameScene extends Phaser.Scene {
     this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
     this.showKey();
 
-    const jump = this.keys.consume('jump');
+    let jump = this.keys.consume('jump');
+    // Down and jump: the body lets go of the ledge instead of jumping.
+    if (jump && !this.astral.active && this.keys.downHeld && this.onLedge()) {
+      this.player.letGo();
+      jump = false;
+    }
     this.blinkWait = Math.max(0, this.blinkWait - dt);
     if (jump && this.astral.active && this.tap.press(this.elapsed)) this.blink();
     const jumped = this.player.move(
@@ -782,7 +787,8 @@ export class GameScene extends Phaser.Scene {
       jump,
       this.keys.jumpHeld,
       this.astral.speedScale,
-      this.astral.active
+      this.astral.active,
+      this.keys.downHeld
     );
     if (jumped) audio.sfx('jump');
     if (!this.wasOnGround && this.player.onGround) audio.sfx('land');
@@ -884,6 +890,16 @@ export class GameScene extends Phaser.Scene {
         pad.supports(this.player.body)
       ) ?? null
     );
+  }
+
+  /** On a ledge, a mover or a wheel, with no firm ground under either foot. */
+  private onLedge(): boolean {
+    if (!this.player.onGround) return false;
+    if (this.padUnder()) return true;
+    const { body } = this.player;
+    const row = Math.floor((body.bottom + 2) / TILE);
+    const under = [body.left + 1, body.right - 1].map((x) => this.cells.get(`${Math.floor(x / TILE)},${row}`));
+    return under.includes('platform') && under.every((kind) => kind === undefined || kind === 'platform');
   }
 
   private standsOnStone(): boolean {

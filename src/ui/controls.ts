@@ -9,10 +9,11 @@ import { pin } from './pin';
 const ROWS: ReadonlyArray<readonly [StringKey, string[], string[], string[]]> = [
   ['controls.move', ['A', 'D', '/', '←', '→'], ['←', '→'], ['◀', '▶']],
   ['controls.jump', ['W', '/', 'SPACE'], ['A'], ['JUMP']],
-  ['controls.project', ['SHIFT'], ['B', '/', 'LB', '/', 'RB'], ['ASTRAL']],
-  ['controls.fly', ['SHIFT', '+', 'W'], ['B', '+', 'A'], ['ASTRAL', '+', 'JUMP']],
-  ['controls.blink', ['SHIFT', '+', 'W', 'W'], ['B', '+', 'A', 'A'], ['ASTRAL', '+', 'JUMP ×2']],
-  ['controls.drop', ['SHIFT', '+', 'S'], ['B', '+', '↓'], ['ASTRAL', '+', '▼']],
+  ['controls.project', ['SHIFT'], ['B', '/', 'LB', '/', 'RB'], ['SHIFT']],
+  ['controls.fly', ['SHIFT', '+', 'W'], ['B', '+', 'A'], ['SHIFT', '+', 'JUMP']],
+  ['controls.blink', ['SHIFT', '+', 'W', 'W'], ['B', '+', 'A', 'A'], ['SHIFT', '+', 'JUMP ×2']],
+  ['controls.down', ['S'], ['↓'], ['▼']],
+  ['controls.drop', ['S', '+', 'W'], ['↓', '+', 'A'], ['▼', '+', 'JUMP']],
   ['controls.light', ['E'], ['X'], ['LIGHT']],
   ['controls.pause', ['ESC'], ['START'], ['II']],
   ['controls.restart', ['R'], [], []],
@@ -39,8 +40,8 @@ export function controlsCard(scene: Phaser.Scene, lang: Lang, onClose: () => voi
     text(COLUMNS[i + 1], 104, t(lang, key), 12, '#8fe6ff')
   );
   ROWS.forEach(([label, ...devices], index) => {
-    const y = 140 + index * 37;
-    if (index % 2 === 0) stripes.fillStyle(0x151029, 1).fillRect(64, y - 18, VIEW_W - 128, 36);
+    const y = 138 + index * 35;
+    if (index % 2 === 0) stripes.fillStyle(0x151029, 1).fillRect(64, y - 17, VIEW_W - 128, 34);
     text(COLUMNS[0], y, t(lang, label), 14, '#f2c46b');
     devices.forEach((tokens, i) => {
       if (tokens.length > 0) card.add(keyRow(scene, tokens, 12).setPosition(COLUMNS[i + 1], y));

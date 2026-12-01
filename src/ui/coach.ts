@@ -13,9 +13,9 @@ type Device = 'keys' | 'pad' | 'touch';
 const KEYS: Record<Lesson, Record<Device, string[]>> = {
   move: { keys: ['A', 'D', '/', '←', '→'], pad: ['←', '→'], touch: ['◀', '▶'] },
   jump: { keys: ['W', '/', 'SPACE'], pad: ['A'], touch: ['JUMP'] },
-  cross: { keys: ['SHIFT', '+', 'D'], pad: ['B', '+', '→'], touch: ['ASTRAL', '+', '▶'] },
-  fly: { keys: ['SHIFT', '+', 'W', '+', 'D'], pad: ['B', '+', 'A', '+', '→'], touch: ['ASTRAL', '+', 'JUMP', '+', '▶'] },
-  blink: { keys: ['SHIFT', '+', 'W', 'W'], pad: ['B', '+', 'A', 'A'], touch: ['ASTRAL', '+', 'JUMP ×2'] },
+  cross: { keys: ['SHIFT', '+', 'D'], pad: ['B', '+', '→'], touch: ['SHIFT', '+', '▶'] },
+  fly: { keys: ['SHIFT', '+', 'W', '+', 'D'], pad: ['B', '+', 'A', '+', '→'], touch: ['SHIFT', '+', 'JUMP', '+', '▶'] },
+  blink: { keys: ['SHIFT', '+', 'W', 'W'], pad: ['B', '+', 'A', 'A'], touch: ['SHIFT', '+', 'JUMP ×2'] },
   door: { keys: ['D'], pad: ['→'], touch: ['▶'] },
 };
 

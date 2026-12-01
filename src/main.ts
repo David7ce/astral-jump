@@ -17,10 +17,14 @@ import { parseLevel } from './content/level';
 import { pillSpots } from './core/devjump';
 import { Run } from './core/run';
 import { showTouchPad, wireTouchPad } from './ui/touch';
+import { prepareTurn, wireTurn } from './ui/turn';
 import { isTouch, markTouch } from './core/device';
 
 const saved = loadSettings();
 audio.setVolumes(saved.musicVolume ?? 1, saved.sfxVolume ?? 1);
+
+const stage = document.getElementById('game');
+if (stage) prepareTurn(stage);
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -63,8 +67,10 @@ if (pad) {
   wireTouchPad(pad);
   showTouchPad(false);
 }
+const turn = wireTurn(game, isTouch);
 const armTouch = () => {
   markTouch();
+  turn();
   document.body.classList.add('touch-device');
 };
 if (isTouch()) armTouch();
@@ -77,10 +83,10 @@ if (full && document.fullscreenEnabled) {
   full.addEventListener('click', () => {
     if (document.fullscreenElement) void document.exitFullscreen();
     else {
-      const turn = screen.orientation as ScreenOrientation & { lock?: (to: string) => Promise<void> };
+      const screenTurn = screen.orientation as ScreenOrientation & { lock?: (to: string) => Promise<void> };
       document.documentElement
         .requestFullscreen()
-        .then(() => turn?.lock?.('landscape'))
+        .then(() => screenTurn?.lock?.('landscape'))
         .catch(() => undefined);
     }
   });
