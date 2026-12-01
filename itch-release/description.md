@@ -2,4 +2,4 @@
 
 **Project URL:** https://david7ce.itch.io/astral-jump
 
-**Short description:** Hold SHIFT. Leave your body. Walk through the wall.
+**Short description:** The bell did not ring. Leave your body and find out why.

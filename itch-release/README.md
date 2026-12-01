@@ -11,11 +11,9 @@ mismo orden que el formulario de itch («Edit game»). Copia y pega cada valor.
 | `astral-jump-1.0.1.zip`       | El mismo build en zip, con `index.html` en la raíz y rutas relativas, probado servido desde una subcarpeta como hace itch. Usa uno de los dos.     |
 | `description.md`              | Título, URL y descripción corta.                                                                                                                   |
 | `description.html`            | Descripción larga, lista para pegar (solo inglés).                                                                                                 |
-| `images/1.1.5/embed-bg-960x540.png` | Imagen del marco antes de «Run game» (Edit theme → Embed BG); fuente en `.cover/embed.html`.                                                       |
-| `images/1.1.5/sphere-and-cord.gif` | La esfera en 1-1 y el farol de 3-1 en movimiento. |
-| `images/1.1.5/cover-630x500.png`    | Portada (tamaño recomendado por itch).                                                                                                             |
-| `images/1.1.5/cover-1260x1000.png`  | La misma portada al doble, por si la quieres más nítida (itch acepta la misma proporción).                                                         |
-| `images/1.1.5/screenshot-0*.png`    | 9 capturas a 1280×720, en inglés, sin repetir el nombre del juego ni el de un capítulo.                                                            |
+| `images/1.0.1/PORTADA-630x500.png` | Portada (Cover image); `PORTADA-grande-1260x1000.png` es la misma al doble. |
+| `images/1.0.1/FONDO-run-game-960x540.png` | Imagen detrás de «Run game» (Edit theme → Embed BG). |
+| `images/1.0.1/1-bell.png` … `5-alone.png` | Las cinco capturas, en orden. |
 | `.cover/`                     | La fuente de la portada (HTML + fondo), por si hay que regenerarla. No se sube.                                                                    |
 
 ## Campos del formulario
@@ -29,7 +27,7 @@ Astral Jump
 
 **Short description or tagline**
 ```
-Hold SHIFT. Leave your body. Walk through the wall.
+The bell did not ring. Leave your body and find out why.
 ```
 
 **Classification** — `Games`
@@ -86,22 +84,18 @@ Download astral-jump-1.0.1.html and open it in any modern browser (double click)
 
 **Visibility & access** — `Public` cuando lo hayas probado en la propia página (ver «Antes de publicar»).
 
-**Theme** (Edit theme) — BG `#080a1c`, BG 2 `#11142b`, Text `#d5dbec`, Link `#8fe6ff`, Headers y Buttons `#f2c46b`, Screenshots `Sidebar`, Embed BG `embed-bg-960x540.png`
+**Theme** (Edit theme) — BG `#080a1c`, BG 2 `#11142b`, Text `#d5dbec`, Link `#8fe6ff`, Headers y Buttons `#f2c46b`, Screenshots `Sidebar`, Embed BG `FONDO-run-game-960x540.png`
 
-**Cover image** — `images/1.1.5/cover-630x500.png`
+**Cover image** — `images/1.0.1/PORTADA-630x500.png`
 
 **Gameplay video or trailer** — opcional; no hay vídeo.
 
 **Screenshots** (en este orden)
-1. `sphere-and-cord.gif` — cruzar el muro de 1-1 y llevar el cuerpo a un farol
-2. `screenshot-01-sphere.png` — la esfera, el cordón de plata y el muro de 1-1
-3. `screenshot-04-cord.png` — cordón de oro y sierra en 3-2
-4. `screenshot-05-climb.png` — subida a un farol en 3-5
-5. `screenshot-03-stalker.png` — el acechador y el cuerpo vacío en 2-3
-6. `screenshot-06-bell.png` — la campana y el amanecer
-7. `screenshot-02-wheels.png` — las ruedas de medianoche
-8. `screenshot-07-attic.png` — el ático, con la esfera sobre el muro
-9. `screenshot-09-tutorial.png` — el tutorial
+1. `1-bell.png` — THE BELL DID NOT RING
+2. `2-wall.gif` — cruzar el muro de 1-1
+3. `3-leave.png` — LEAVE YOUR BODY
+4. `4-explore.png` — EXPLORE THE TOWER
+5. `5-alone.png` — YOU ARE NOT ALONE
 
 ## Antes de publicar
 
