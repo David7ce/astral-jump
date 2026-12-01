@@ -120,7 +120,7 @@ try {
   check('2-3 the stalker hits the empty body and wakes it', hit && hit.tx <= 49 && !hit.astral, JSON.stringify(hit));
 
   // The light puts it to sleep, so the same wait costs nothing.
-  await room('2-3', 48);
+  await room('2-3', 46);
   await key('ArrowLeft', true);
   await wait(60);
   await key('ArrowLeft', false);
@@ -132,6 +132,33 @@ try {
   const woken = await until((n) => n.hp < 3, 2500);
   await key('Shift', false);
   check('2-3 the light costs energy and puts the stalker to sleep', spent.energy < spent.max && !woken, JSON.stringify(spent));
+
+  await room('2-3', 46);
+  await key('e', true);
+  await key('e', false);
+  await wait(170);
+  await shot('light-sphere');
+  check('2-3 the light gives it another body', await run("return s.foes.all.some((o) => o.shines && o.view.texture.key === 'stalker-lit')"));
+
+  // Letting go over a moving floor is as forgiving as over stone.
+  for (const [name, pad, tx] of [['1-2', 's.movers[0].image', 12], ['2-1', 's.spinners[0].pads[0].image', 9]]) {
+    const landed = [];
+    for (const gap of [0, 6, 14, 22]) {
+      await room(name, tx);
+      await run('s.invuln = 99; return 1');
+      await key('Shift', true);
+      await wait(150);
+      await run(`const p = ${pad}; s.placeBody({ x: p.body.center.x, y: p.body.top - ${gap} }); return 1`);
+      await wait(34);
+      if (gap === 14) await shot(`footing-${name}`);
+      await key('Shift', false);
+      await wait(110);
+      if (gap === 0) await shot(`passage-${name}`);
+      await wait(500);
+      landed.push(await run(`const p = ${pad}; return Math.abs(s.player.x - p.body.center.x) < 46 && Math.abs(s.player.y - p.body.top) < 6`));
+    }
+    check(`${name} the body comes to a moving floor`, landed.every(Boolean), landed.join(' '));
+  }
 
   await room('2-2', 41, 4);
   const charged = await until((n) => n.hp < 3, 6000);
@@ -380,7 +407,7 @@ try {
   await wait(1600);
   await shot('bell');
   check('3-5 the bell rings and it dawns', await run('return s.bell !== null && s.finishing'));
-  check('3-5 the bell makes everyone luminous', await run('return s.foes.all.length > 0 && s.foes.all.every((o) => o.view.tintFill)'));
+  check('3-5 the bell makes everyone luminous', await run("return s.foes.all.length > 0 && s.foes.all.every((o) => o.view.texture.key.endsWith('-lit'))"));
   await run("s.cameras.main.pan(s.door.x - 330, s.door.y - 160, 1); return 1");
   await wait(300);
   await shot('bell-luminous');
@@ -566,6 +593,9 @@ try {
   check('in the intro the body stays on its feet', await run("return window.__game.scene.getScene('intro').children.list.every((o) => Math.abs(o.angle ?? 0) < 1)"));
   await shot('intro');
   await tapKey('e');
+  await wait(500);
+  check('no key skips the intro', await scene('intro'));
+  for (let i = 0; i < 60 && (await scene('intro')); i += 1) await wait(200);
   await wait(1200);
   check('a first game starts with the lessons', await run('return s.run.tutorial && s.run.next !== null'));
   const lesson = () => run('return s.coach.index');
@@ -817,7 +847,7 @@ try {
   await wait(120);
   await finger(1, null);
   await wait(120);
-  check('the light makes it luminous', await run("return s.foes.all.some((o) => o.shines && o.halo.visible && o.view.tintFill)"));
+  check('the light makes it luminous', await run("return s.foes.all.some((o) => o.shines && o.halo.visible && o.view.texture.key.endsWith('-lit'))"));
   await shot('phone-luminous');
   await wait(4300);
   check('and after a while it is a shadow again', await run("return s.foes.all.every((o) => !o.shines && !(o.halo && o.halo.visible))"));

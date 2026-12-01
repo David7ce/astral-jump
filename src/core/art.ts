@@ -556,11 +556,27 @@ const SPRITES: Record<string, SpriteSpec> = {
   },
 };
 
+/** A colour taken most of the way to pale gold, keeping its light and shade. */
+function warm(color: string): string {
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
+  const shade = (r + g + b) / 765;
+  return `#${[[226, 255], [184, 248], [112, 214]].map(([low, high]) => Math.round(low + (high - low) * shade).toString(16).padStart(2, '0')).join('')}`;
+}
+
 export function makeProps(scene: Phaser.Scene): void {
   for (const [key, spec] of Object.entries(SPRITES)) {
     const width = Math.max(...spec.rows.map((row) => row.length));
     makeTexture(scene, key, width, spec.rows.length, (pen) => {
       pen.rows(spec.rows, spec.palette);
+    });
+  }
+
+  // What the light leaves of each enemy: the same figure, in a body of pale gold.
+  for (const key of ['walker', 'charger', 'stalker', 'turncoat', 'wisp', 'seeker'] as const) {
+    const { rows, palette } = SPRITES[key];
+    const light = Object.fromEntries(Object.entries(palette).map(([char, color]) => [char, char === '#' ? '#a8793a' : warm(color)]));
+    makeTexture(scene, `${key}-lit`, Math.max(...rows.map((row) => row.length)), rows.length, (pen) => {
+      pen.rows(rows, light);
     });
   }
 

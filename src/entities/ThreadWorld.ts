@@ -11,7 +11,7 @@ export interface ThreadHost {
   player: Player;
   lamps: Lamps;
   /** How far the astral goes, in tiles. */
-  length: number;
+  length: () => number;
   /** The body left behind, or null while the player is in it. */
   ghost: () => Point | null;
   hurt: (fromX: number) => boolean;
@@ -87,7 +87,7 @@ export class ThreadWorld {
   /** Once per frame, after the player has moved. */
   step(dt: number): void {
     this.clock += dt;
-    const { player, length } = this.host;
+    const { player } = this.host;
     const ghost = this.host.ghost();
 
     for (const cutter of this.cutters) {
@@ -102,7 +102,7 @@ export class ThreadWorld {
       for (const echo of this.echoes) this.hush(echo);
       return;
     }
-    this.pull(ghost, length * TILE);
+    this.pull(ghost, this.host.length() * TILE);
     if (this.stepEchoes(ghost)) return;
 
     // A saw is heard before it is met, faster the closer it is.
@@ -120,6 +120,14 @@ export class ThreadWorld {
         return;
       }
     }
+  }
+
+  /** Is there a closed gate in that column? */
+  shut(tx: number): boolean {
+    for (const gate of this.gates.values()) {
+      if (Math.floor(gate.x / TILE) === tx && (gate.body as Phaser.Physics.Arcade.StaticBody).enable) return true;
+    }
+    return false;
   }
 
   private stepPlates(ghost: Point | null): void {

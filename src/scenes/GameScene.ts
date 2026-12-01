@@ -6,10 +6,10 @@ import { decorColumns } from '../content/decor';
 import { nextVolume } from '../core/volume';
 import { blinkTo, DoubleTap } from '../systems/blink';
 import { LINE, shiftState } from '../ui/layout';
-import { MAX_BAR, VOICE_BAR, VOICES_HEARD_MAX } from '../content/rules';
+import { MAX_BAR, reachFor, VOICE_BAR, VOICES_HEARD_MAX } from '../content/rules';
 import { letGo } from '../content/shards';
 import { voiceFor } from '../content/voices';
-import { parseLevel, standable, type ParsedLevel, type SpawnPoint, type TileKind } from '../content/level';
+import { MATERIAL_SOLID, parseLevel, standable, type ParsedLevel, type SpawnPoint, type TileKind } from '../content/level';
 import { Emitter, type Bus, type GameEvents } from '../core/events';
 import { Input } from '../core/input';
 import { gamepad } from '../core/gamepad';
@@ -27,6 +27,7 @@ import { Lamps, type Lamp } from '../entities/Lamps';
 import { Sphere } from '../entities/Sphere';
 import { LANTERN_REACH, ThreadWorld } from '../entities/ThreadWorld';
 import { FOE, isFoe, type FoeKind } from '../systems/bestiary';
+import { sphereEdge } from '../systems/light';
 import type { Point } from '../systems/thread';
 import { MovingPlatform, Spinner, type Carried } from '../entities/Platforms';
 import { Hud } from '../ui/hud';
@@ -110,6 +111,8 @@ export class GameScene extends Phaser.Scene {
   /** The body left behind while projected, and the thread that ties it. */
   private ghost: Phaser.GameObjects.Image | null = null;
   private thread: Phaser.GameObjects.Graphics | null = null;
+  /** Lit under the astral wherever the body could come to it. */
+  private footing: Phaser.GameObjects.Ellipse | null = null;
   private pauseMenu!: PauseMenu;
   private coach: Coach | null = null;
   /** A click or a tap since the last frame: it moves the dialogue on. */
@@ -149,6 +152,7 @@ export class GameScene extends Phaser.Scene {
     this.elapsed = 0;
     this.safe = null;
     this.ghostRide = null;
+    this.footing = null;
     this.bodyInDanger = false;
     this.bell = null;
     this.lightWait = 0;
@@ -196,7 +200,7 @@ export class GameScene extends Phaser.Scene {
     this.buildObjects();
     this.buildSpawns(data.respawn === true, data.at);
     this.buildUi();
-    this.sphere = new Sphere(this, rules.thread * TILE);
+    this.sphere = new Sphere(this, reachFor(rules, this.run.voices) * TILE);
     this.hidden = this.run.tutorial ? null : new Lights(this, this.level);
     this.backdrop.maskAstral(this.sphere.mask);
     this.astralVeil.setMask(this.sphere.mask);
@@ -495,7 +499,7 @@ export class GameScene extends Phaser.Scene {
         scene: this,
         player: this.player,
         lamps: this.lamps,
-        length: this.run.rules.thread,
+        length: () => reachFor(this.run.rules, this.run.voices),
         ghost: () => this.leftBody(),
         hurt: (x) => this.hurt(x),
         refill: () => this.vitals.refillEnergy(this.vitals.maxEnergy),
@@ -691,9 +695,14 @@ export class GameScene extends Phaser.Scene {
       }
     });
     this.bus.on('astral:exit', ({ reason }) => {
+      const left = this.ghost ? { x: this.ghost.x, y: this.ghost.y } : null;
+      const astral = { x: this.player.x, y: this.player.y };
       const back = this.wakeUpAt(reason);
       if (back) this.placeBody(back);
       this.onAstral(false);
+      // The body goes to where the astral stands, or the astral comes back to it.
+      const moved = left !== null && Math.hypot(this.player.x - left.x, this.player.y - left.y) > 24;
+      if (reason !== 'level' && reason !== 'hurt' && left) this.passage(moved ? left : astral, moved);
       if (reason === 'empty') {
         if (!this.run.rules.anchored) this.unstick();
         this.hud.toast(t(this.lang, 'toast.empty'), 'bad');
@@ -736,7 +745,7 @@ export class GameScene extends Phaser.Scene {
         !this.astral.active &&
         this.lightWait === 0 &&
         this.vitals.energy >= FOE.light.cost &&
-        this.foes.inLight(this.player, this.player.facing)
+        this.foes.inLight(this.heart(), this.opaque)
     );
 
     if (this.pauseMenu.isOpen) {
@@ -852,6 +861,7 @@ export class GameScene extends Phaser.Scene {
     this.checkLamps();
     this.lamps.step(dt, this.leftBody() ? this.player : null, LANTERN_REACH);
     this.sphere.step(dt, this.leftBody(), this.player);
+    this.showFooting();
     const lit = this.hidden?.step(dt, this.astral.active ? this.player : null, (x, y) => this.sphere.holds(x, y)) ?? 0;
     if (lit > 0) {
       this.vitals.refillEnergy(ASTRAL.lightEnergy * lit);
@@ -875,7 +885,8 @@ export class GameScene extends Phaser.Scene {
 
   private updatePlatforms(dt: number): void {
     for (const mover of this.movers) mover.update();
-    for (const spinner of this.spinners) spinner.update(dt);
+    // The wheels are moved by hand: the slow world has to slow them too.
+    for (const spinner of this.spinners) spinner.update(this.astral.active ? dt / ASTRAL.worldTimeScale : dt);
 
     const carried: Array<{ dx: number; dy: number; supports: boolean }> = [];
     // Arcade already carries a body standing on a platform that moves by
@@ -916,6 +927,12 @@ export class GameScene extends Phaser.Scene {
     );
   }
 
+  /** A moving floor under the feet or just below them: as forgiving as stone. */
+  private padBelow(): Carried | null {
+    const pads = [...this.movers, ...this.spinners.flatMap((spinner) => spinner.pads)];
+    return this.padUnder() ?? pads.find((pad) => pad.catches(this.player.body)) ?? null;
+  }
+
   /** On a ledge, a mover or a wheel, with no firm ground under either foot. */
   private onLedge(): boolean {
     if (!this.player.onGround) return false;
@@ -942,7 +959,11 @@ export class GameScene extends Phaser.Scene {
     const body = { x: this.ghost.x, y: this.ghost.y };
     if (reason === 'hurt') return this.ghostStood ? body : (this.safe ?? body);
     if (reason === 'recall') return this.ghostStood ? body : (this.safe ?? body);
-    if (!this.run.rules.anchored) return null;
+    if (!this.run.rules.anchored) {
+      // Let go over a moving floor: the body appears standing on it.
+      const pad = reason === 'manual' && !this.standsOnStone() ? this.padBelow() : null;
+      return pad ? { x: this.player.x, y: pad.top } : null;
+    }
     return (reason === 'manual' ? this.threads.comeBack() : null) ?? body;
   }
 
@@ -1018,7 +1039,7 @@ export class GameScene extends Phaser.Scene {
     // With the thread the body never moves with the astral: it can always return.
     if (this.run.rules.anchored) return true;
     if (this.embeddedInWall()) return false;
-    return this.standsOnStone() || this.padUnder() !== null || this.stoneJustBelow();
+    return this.standsOnStone() || this.padBelow() !== null || this.stoneJustBelow();
   }
 
   /** Skimming the ground is standing on it: nobody lets go on the exact pixel. */
@@ -1154,6 +1175,7 @@ export class GameScene extends Phaser.Scene {
       if (!again) {
         this.vitals.grow(VOICE_BAR);
         this.showCapacity();
+        this.sphere.radius = reachFor(this.run.rules, this.run.voices) * TILE;
       }
       if (ally.spec.gift) {
         this.vitals.refillEnergy(ally.spec.gift);
@@ -1181,22 +1203,56 @@ export class GameScene extends Phaser.Scene {
   // Astral
   // -------------------------------------------------------------------------
 
-  /** A burst of light from the body: it puts to sleep whoever walks ahead. */
+  /** A sphere of light around the body: whoever it reaches remembers. Stone cuts it. */
   private light(): void {
     if (!this.run.rules.light || this.astral.active || this.lightWait > 0 || !this.vitals.spend(FOE.light.cost)) {
       audio.sfx('denied');
       return;
     }
     this.lightWait = FOE.light.wait;
-    const dir = this.player.facing;
-    const beam = this.add
-      .rectangle(this.player.x, this.player.y - 22, FOE.light.tiles * TILE, 16, 0xffe2a8, 0.8)
-      .setOrigin(dir > 0 ? 0 : 1, 0.5)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setDepth(DEPTH.fx);
-    this.tweens.add({ targets: beam, alpha: 0, scaleY: 0.1, duration: 260, onComplete: () => beam.destroy() });
-    audio.sfx(this.foes.dazzle({ x: this.player.x, y: this.player.y }, dir) > 0 ? 'shard' : 'blip');
+    const from = this.heart();
+    const radius = FOE.light.tiles * TILE;
+    const edge = sphereEdge(from, radius, 180, this.opaque);
+    // A soft ball of light; the stone around it is the mask that cuts it.
+    const cut = this.make.graphics({}, false);
+    cut.fillStyle(0xffffff).fillPoints(edge.map(({ x, y }) => new Phaser.Math.Vector2(x, y)), true);
+    const ball = (key: string, size: number, tint: number) =>
+      this.add
+        .image(from.x, from.y, key)
+        .setDisplaySize(size, size)
+        .setTint(tint)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setMask(cut.createGeometryMask())
+        .setDepth(DEPTH.fx);
+    const balls = [ball('glow', radius * 2.2, 0xffd890), ball('sphere', radius * 2, 0xffcf80)];
+    for (const image of balls) {
+      const { scale } = image;
+      image.setAlpha(0.85).setScale(scale * 0.25);
+      this.tweens.add({ targets: image, scale, duration: 160, ease: 'Sine.easeOut' });
+    }
+    this.tweens.add({
+      targets: balls,
+      alpha: 0,
+      delay: 240,
+      duration: 480,
+      onComplete: () => {
+        for (const image of balls) image.clearMask(true).destroy();
+        cut.destroy();
+      },
+    });
+    audio.sfx(this.foes.dazzle(from, this.opaque) > 0 ? 'shard' : 'blip');
   }
+
+  private heart(): Point {
+    return { x: this.player.x, y: this.player.y - 24 };
+  }
+
+  /** What stops the light: stone, ledges, walls and closed gates. */
+  private readonly opaque = (x: number, y: number): boolean => {
+    const tx = Math.floor(x / TILE);
+    const kind = this.cells.get(`${tx},${Math.floor(y / TILE)}`);
+    return (kind !== undefined && MATERIAL_SOLID.has(kind)) || this.threads.shut(tx);
+  };
 
   /** Astral jump: two quick taps of jump, through walls but never a veil. */
   private blink(): void {
@@ -1249,7 +1305,7 @@ export class GameScene extends Phaser.Scene {
       this.leaveBody();
     } else {
       this.motes.stop();
-      this.rejoinBody(this.run.rules.anchored);
+      this.rejoinBody();
     }
   }
 
@@ -1273,34 +1329,63 @@ export class GameScene extends Phaser.Scene {
     this.drawThread();
   }
 
-  private rejoinBody(quiet: boolean): void {
-    const ghost = this.ghost;
-    if (ghost) {
-      this.tweens.add({
-        targets: ghost,
-        alpha: 0,
-        duration: 200,
-        onComplete: () => ghost.destroy(),
-      });
-    }
+  private rejoinBody(): void {
+    this.ghost?.destroy();
     this.ghost = null;
     this.thread?.destroy();
     this.thread = null;
+    this.footing?.setVisible(false);
+  }
 
-    if (quiet) return;
-    // A small arrival: the body lands where the astral stopped.
-    const spark = this.add
-      .image(this.player.x, this.player.y - 24, 'glow')
-      .setBlendMode(Phaser.BlendModes.SCREEN)
-      .setTint(0xd9f7ff)
-      .setDepth(DEPTH.player + 1)
-      .setScale(0.5);
+  /** Here the body can come: a ring at the feet says so before letting go. */
+  private showFooting(): void {
+    const ready = this.astral.active && !this.run.rules.anchored && this.canMaterialise();
+    if (!ready) {
+      this.footing?.setVisible(false);
+      return;
+    }
+    this.footing ??= this.add.ellipse(0, 0, 40, 10).setStrokeStyle(2, 0xd9f7ff, 1).setDepth(DEPTH.player + 1);
+    const pad = this.padUnder() ?? this.padBelow();
+    this.footing
+      .setVisible(true)
+      .setPosition(this.player.x, !this.standsOnStone() && pad ? pad.top : this.player.y)
+      .setAlpha(0.55 + 0.3 * Math.sin(this.elapsed * 9));
+  }
+
+  /**
+   * One body is left and the other taken: what was there comes apart into light,
+   * the light crosses, and the body is made of it again.
+   */
+  private passage(from: Point, whole: boolean): void {
+    const { x, y } = this.player;
+    const key = this.player.texture.key;
+    const figure = (at: Point) =>
+      this.add.image(at.x, at.y, key).setOrigin(0.5, 1).setFlipX(this.player.flipX).setTintFill(0xd9f7ff).setDepth(DEPTH.player + 1);
+    if (Math.hypot(x - from.x, y - from.y) > 12) {
+      const old = figure(from).setAlpha(whole ? 0.9 : 0.5);
+      this.tweens.add({ targets: old, scaleX: 0.1, scaleY: 1.35, alpha: 0, duration: 200, ease: 'Sine.easeIn', onComplete: () => old.destroy() });
+      for (let i = 0; i < 12; i += 1) {
+        const high = 4 + (i / 11) * 38;
+        const mote = this.add
+          .image(from.x + Math.sin(i * 2.4) * 9, from.y - high, 'glow')
+          .setTint(this.run.rules.anchored ? 0xffe9b8 : 0xd9f7ff)
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setScale(0.22)
+          .setDepth(DEPTH.fx);
+        this.tweens.add({ targets: mote, x, y: y - high, delay: 40 + i * 8, duration: 220, ease: 'Cubic.easeInOut', onComplete: () => mote.destroy() });
+      }
+    }
+    // Made again out of light, wherever the body goes meanwhile.
+    const fresh = figure({ x, y });
     this.tweens.add({
-      targets: spark,
-      alpha: { from: 0.75, to: 0 },
-      scale: 1.5,
-      duration: 280,
-      onComplete: () => spark.destroy(),
+      targets: fresh,
+      alpha: { from: 1, to: 0 },
+      scaleX: { from: 0.5, to: 1 },
+      scaleY: { from: 1.3, to: 1 },
+      duration: 400,
+      ease: 'Sine.easeInOut',
+      onUpdate: () => fresh.setPosition(this.player.x, this.player.y),
+      onComplete: () => fresh.destroy(),
     });
   }
 

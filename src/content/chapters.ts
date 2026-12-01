@@ -174,7 +174,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
           { type: 'spinner', tx: 15, ty: 13, radius: 2.6, pads: 4, period: 7 },
           { type: 'spinner', tx: 32, ty: 13, radius: 2.6, pads: 4, period: -8 },
           { type: 'mover', tx: 47, ty: 15, axis: 'x', distance: 4, period: 5, length: 2 },
-          { type: 'sign', tx: 5, text: name('E: ilumina a quien camina delante de ti, y no te hará daño', 'E: shine on whoever walks ahead of you, and it will not hurt you') },
+          { type: 'sign', tx: 5, text: name('E: ilumina a quien esté cerca, y no te hará daño', 'E: shine on whoever is near, and they will not hurt you') },
         ],
       },
       {

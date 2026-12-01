@@ -4,7 +4,6 @@ import { music } from '../audio/music';
 import { DEPTH, VIEW_H, VIEW_W } from '../config';
 import { t, type StringKey } from '../content/strings';
 import { astralKey, characterKey } from '../core/art';
-import { gamepad } from '../core/gamepad';
 import { loadSettings } from '../core/save';
 import { Run } from '../core/run';
 import type { Lang } from '../types';
@@ -21,14 +20,13 @@ const CLOCK = { x: 650, y: 150, r: 46 };
 const BODY_X = 250;
 
 /**
- * The night the tower stopped: a clock reaches midnight and nobody wakes up. No
- * dialogue, a dozen seconds, and any key or click goes on to the game.
+ * The night of the climb: a clock reaches midnight and the astral goes up. A dozen
+ * seconds that play whole: no key skips them.
  */
 export class IntroScene extends Phaser.Scene {
   private lang: Lang = 'es';
   private data_!: IntroData;
   private leaving = false;
-  private ready = false;
   private hands!: Phaser.GameObjects.Graphics;
   private cord!: Phaser.GameObjects.Graphics;
   private spirit: Phaser.GameObjects.Image | null = null;
@@ -44,7 +42,6 @@ export class IntroScene extends Phaser.Scene {
     this.data_ = data;
     this.lang = loadSettings().language;
     this.leaving = false;
-    this.ready = false;
     this.spirit = null;
     this.clock = { left: 12 };
   }
@@ -67,10 +64,6 @@ export class IntroScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.hud)
       .setShadow(2, 2, '#05040c', 4);
-    this.add
-      .text(VIEW_W - 20, 18, t(this.lang, 'intro.skip'), { fontFamily: 'monospace', fontSize: '12px', color: '#8fe6ff' })
-      .setOrigin(1, 0)
-      .setDepth(DEPTH.hud);
 
     const body = this.data_.run.character.id;
     const sleeper = this.add
@@ -104,14 +97,6 @@ export class IntroScene extends Phaser.Scene {
     this.say('intro.3', 7800);
     this.time.delayedCall(7600, () => this.rise(body));
     this.time.delayedCall(13200, () => this.leave());
-
-    this.time.delayedCall(300, () => {
-      this.ready = true;
-    });
-    this.input.on('pointerdown', () => this.leave());
-    this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
-      if (!event.repeat) this.leave();
-    });
   }
 
   private drawTower(): void {
@@ -177,7 +162,7 @@ export class IntroScene extends Phaser.Scene {
   }
 
   private leave(): void {
-    if (this.leaving || !this.ready) return;
+    if (this.leaving) return;
     this.leaving = true;
     const { run, lessons } = this.data_;
     this.cameras.main.fadeOut(260, 5, 4, 12);
@@ -188,10 +173,6 @@ export class IntroScene extends Phaser.Scene {
   }
 
   update(): void {
-    gamepad.update();
-    const { jump, back, pause } = gamepad.pressed;
-    if (jump || back || pause) this.leave();
-
     const { x, y, r } = CLOCK;
     const hand = (turn: number, length: number, width: number) => {
       const a = turn * Math.PI * 2;

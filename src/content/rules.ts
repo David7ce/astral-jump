@@ -41,6 +41,14 @@ export const VOICE_BAR = 7;
 /** Voices of the tower, to draw the bar to scale. */
 export const VOICES_HEARD_MAX = 5;
 
+/** How much further the astral goes for each voice, in tiles. */
+const REACH_PER_VOICE = 0.25;
+
+/** The radius of the astral sphere: energy and reach grow together. */
+export function reachFor(rules: ChapterRules, voices: number): number {
+  return rules.thread + REACH_PER_VOICE * Math.min(voices, VOICES_HEARD_MAX);
+}
+
 /** Midnight forgives nothing: the body is in danger from the first room. */
 export function rulesFor(chapterIndex: number, midnight = false): ChapterRules {
   const rules = RULES[chapterIndex] ?? LEARN;

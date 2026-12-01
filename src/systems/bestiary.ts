@@ -28,8 +28,8 @@ export const FOE = {
   /** Seconds asleep after the light, and after landing a hit. */
   asleep: 4,
   spent: 1.6,
-  /** The light: reach in tiles, energy, seconds between two. */
-  light: { tiles: 5, cost: 12, wait: 1.2 },
+  /** The light: radius of its sphere in tiles, energy, seconds between two. */
+  light: { tiles: 4, cost: 12, wait: 1.2 },
 } as const;
 
 /** What Midnight turns each enemy into. */

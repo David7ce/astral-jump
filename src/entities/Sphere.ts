@@ -10,7 +10,8 @@ export class Sphere {
   private readonly ball: Phaser.GameObjects.Image;
   private readonly ether: Phaser.GameObjects.Image[];
   private readonly hole: Phaser.GameObjects.Graphics;
-  private readonly radius: number;
+  /** Wider with every voice heard. */
+  radius: number;
   private grown = 0;
   private last: Point = { x: 0, y: 0 };
   readonly mask: Phaser.Display.Masks.GeometryMask;

@@ -52,6 +52,17 @@ export class Carried {
     this.prevY = this.image.y;
   }
 
+  get top(): number {
+    return (this.image.body as Phaser.Physics.Arcade.Body).top;
+  }
+
+  /** Are those feet over it, close enough to come down on it? The same 26 px stone gives. */
+  catches(body: Phaser.Physics.Arcade.Body): boolean {
+    const platform = this.image.body as Phaser.Physics.Arcade.Body;
+    const overlap = Math.min(body.right, platform.right) - Math.max(body.left, platform.left);
+    return overlap > 8 && body.bottom >= platform.top - 26 && body.bottom <= platform.top + 8;
+  }
+
   /** Is this platform under the given body's feet? */
   supports(body: Phaser.Physics.Arcade.Body): boolean {
     const platform = this.image.body as Phaser.Physics.Arcade.Body;

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { ASTRAL, DEPTH, PLAYER, TILE } from '../config';
 import type { ParsedLevel, SpawnPoint } from '../content/level';
 import { charge, FOE, midnightKind, PLANES, seek, stretch, type Charge, type FoeKind } from '../systems/bestiary';
+import { lights, type Solid } from '../systems/light';
 import type { Point } from '../systems/thread';
 
 /** What the enemies can know about the room, once per frame. Points are feet. */
@@ -33,20 +34,21 @@ interface Foe {
   readonly awake: boolean;
 }
 
-const GOLD = 0xffe6a6;
+/** The same figure in its body of light. */
+const lit = (key: string): string => (key.endsWith('-lit') ? key : `${key}-lit`);
 
 const haloFor = (scene: Phaser.Scene): Phaser.GameObjects.Image =>
   scene.add
     .image(0, 0, 'glow')
     .setTint(0xffd27a)
     .setBlendMode(Phaser.BlendModes.ADD)
-    .setScale(1.7)
+    .setScale(1.2)
     .setDepth(DEPTH.actors - 1)
     .setVisible(false);
 
 const shine = (halo: Phaser.GameObjects.Image): void => {
   halo.setVisible(true).setAlpha(0);
-  halo.scene.tweens.add({ targets: halo, alpha: 0.9, scale: 2.3, duration: 900, ease: 'Sine.easeOut' });
+  halo.scene.tweens.add({ targets: halo, alpha: 0.55, scale: 1.5, duration: 900, ease: 'Sine.easeOut' });
 };
 
 const heart = (at: Point): Point => ({ x: at.x, y: at.y - 22 });
@@ -116,22 +118,22 @@ class GroundFoe implements Foe {
     this.glow();
   }
 
-  /** A golden figure, at peace. It flickers in its last second, before the shadow is back. */
+  /** Its body of light, and a little aura. It flickers in its last second, before the shadow is back. */
   private glow(): void {
     if (!this.luminous) return;
     if (this.asleep === 0 || this.flying) {
       this.luminous = false;
+      if (!this.flying) this.view.setTexture(this.kind);
       this.view.setTint(0xffffff);
       this.halo.setVisible(false);
       return;
     }
     const steady = this.asleep > 1 || Math.floor(this.asleep * 10) % 2 === 0;
-    if (steady) this.view.setTintFill(GOLD);
-    else this.view.setTint(0xffffff);
+    this.view.setTexture(steady ? lit(this.kind) : this.kind).setTint(0xffffff);
     this.halo
       .setVisible(true)
       .setPosition(this.view.x, this.floor - this.view.height / 2)
-      .setAlpha((steady ? 0.85 : 0.3) * Math.min(1, 0.4 + this.asleep / FOE.asleep));
+      .setAlpha((steady ? 0.5 : 0.2) * Math.min(1, 0.4 + this.asleep / FOE.asleep));
   }
 
   get shines(): boolean {
@@ -139,7 +141,7 @@ class GroundFoe implements Foe {
   }
 
   redeem(): void {
-    this.view.setAngle(0).setAlpha(1).setTintFill(GOLD);
+    this.view.setAngle(0).setAlpha(1).setTexture(lit(this.view.texture.key)).setTint(0xffffff);
     shine(this.halo.setPosition(this.view.x, this.view.y - (this.flying ? 0 : this.view.height / 2)));
   }
 
@@ -321,7 +323,7 @@ class AirFoe implements Foe {
   }
 
   redeem(): void {
-    this.view.setAlpha(1).setTintFill(GOLD);
+    this.view.setAlpha(1).setTexture(lit(this.kind)).setTint(0xffffff);
     shine(haloFor(this.view.scene).setPosition(this.view.x, this.view.y));
   }
 
@@ -377,21 +379,20 @@ export class Foes {
     for (const foe of this.all) foe.redeem();
   }
 
-  /** The light of the body: for a moment, whoever walks in front remembers who it was. */
-  dazzle(from: Point, dir: 1 | -1): number {
-    return this.ahead(from, dir).filter((foe) => foe.sleep(FOE.asleep, true)).length;
+  /** The light of the body: for a moment, whoever it reaches remembers who it was. */
+  dazzle(from: Point, solid: Solid): number {
+    return this.near(from, solid).filter((foe) => foe.sleep(FOE.asleep, true)).length;
   }
 
   /** Would the light reach anyone from there? */
-  inLight(from: Point, dir: 1 | -1): boolean {
-    return this.ahead(from, dir).some((foe) => foe.awake);
+  inLight(from: Point, solid: Solid): boolean {
+    return this.near(from, solid).some((foe) => foe.awake);
   }
 
-  private ahead(from: Point, dir: 1 | -1): Foe[] {
-    const reach = FOE.light.tiles * TILE;
-    return this.all.filter((foe) => {
-      const far = (foe.x - from.x) * dir;
-      return far >= -12 && far <= reach && Math.abs(foe.y - from.y) <= 40 && PLANES[foe.kind].includes('material');
-    });
+  private near(from: Point, solid: Solid): Foe[] {
+    const radius = FOE.light.tiles * TILE;
+    return this.all.filter(
+      (foe) => PLANES[foe.kind].includes('material') && lights(from, { x: foe.x, y: foe.y - 14 }, radius, solid)
+    );
   }
 }
