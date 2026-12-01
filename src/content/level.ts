@@ -38,6 +38,8 @@ export interface ParsedLevel {
   altar: { tx: number; ty: number } | null;
   /** Columns closed by a gate. */
   gates: number[];
+  /** Where the body has to wait: nobody walks over it. */
+  plates: Array<{ tx: number; ty: number }>;
 }
 
 /**
@@ -134,5 +136,6 @@ export function parseLevel(level: LevelDef): ParsedLevel {
   if (!door) throw new Error(`level ${level.id} has no door (D)`);
 
   const gates = level.objects.flatMap((object) => (object.type === 'gate' ? [object.tx] : []));
-  return { width, height: level.map.length, tiles, spawns, player, door, altar, gates };
+  const plates = level.objects.flatMap((object) => (object.type === 'plate' ? [{ tx: object.tx, ty: object.ty }] : []));
+  return { width, height: level.map.length, tiles, spawns, player, door, altar, gates, plates };
 }

@@ -60,7 +60,7 @@ try {
     await run(`
       const tape = ${JSON.stringify(tape)};
       const s = window.__game.scene.getScene('game');
-      const state = (window.__replay = { done: false, drifts: 0, worst: 0, hurts: 0, died: false, ms: 0 });
+      const state = (window.__replay = { done: false, drifts: 0, worst: 0, hurts: 0, died: false, ms: 0, where: [] });
       s.placeBody({ x: tape.path[0][1], y: tape.path[0][2] });
       const start = s.run.timeMs;
       let k = 0, p = 0, next = 400, hp = s.vitals.hp;
@@ -70,7 +70,7 @@ try {
         if (s.dialogue.isOpen) { s.dialogue.update(1, true); }
         while (k < tape.keys.length && tape.keys[k][0] <= ms) { press(tape.keys[k][1], tape.keys[k][2]); k += 1; }
         while (p < tape.path.length - 1 && tape.path[p + 1][0] <= ms) p += 1;
-        if (s.vitals.hp < hp) { state.hurts += 1; }
+        if (s.vitals.hp < hp) { state.hurts += 1; state.where.push((ms / 1000).toFixed(1) + 's hurt ' + (s.player.x / 32).toFixed(1)); }
         hp = s.vitals.hp;
         if (s.dead) { state.died = true; state.done = true; }
         if (s.finishing) { state.ms = Math.round(ms); state.done = true; }
@@ -79,7 +79,7 @@ try {
           next = ms + 400;
           const far = Math.hypot(s.player.x - tape.path[p][1], s.player.y - tape.path[p][2]);
           state.worst = Math.max(state.worst, Math.round(far));
-          if (far > 40) { state.drifts += 1; s.placeBody({ x: tape.path[p][1], y: tape.path[p][2] }); }
+          if (far > 40) { state.drifts += 1; state.where.push((ms / 1000).toFixed(1) + 's ' + (s.player.x / 32).toFixed(1) + ',' + (s.player.y / 32).toFixed(1) + (s.astral.active ? 'A' : '') + ' tape ' + (tape.path[p][1] / 32).toFixed(1) + ',' + (tape.path[p][2] / 32).toFixed(1) + (tape.path[p][3] ? 'A' : '')); s.placeBody({ x: tape.path[p][1], y: tape.path[p][2] }); }
         }
         if (state.done) { window.__game.events.off('prestep', step); for (const code of new Set(tape.keys.map(([, c]) => c))) press(code, 0); }
       };
@@ -93,6 +93,7 @@ try {
     }
     const ok = state.ms > 0 && !state.died;
     if (!ok) failed += 1;
+    if (process.argv.includes('--where')) for (const line of state.where) console.log(`       ${line}`);
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${tape.room} ${tape.body}  best ${(tape.ms / 1000).toFixed(2)} s  replay ${(state.ms / 1000).toFixed(2)} s  drifts ${state.drifts} (worst ${state.worst} px)  hurts ${state.hurts}${state.died ? '  DIED' : ''}`);
   }
   ws.close();

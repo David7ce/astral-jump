@@ -70,6 +70,9 @@ interface AllyRuntime {
 /** Columns of 1-1 where the lanterns of the players burn, off the way of anything else. */
 const LANTERN_SPOTS = [8, 10, 12, 14, 18, 42, 44, 46, 48];
 
+/** Seconds a direction held since before waking up is not trusted at an edge. */
+const DROWSY = 1.2;
+
 /** How far whoever talks to you keeps the others away. */
 const FRIEND_RADIUS = 3.2 * TILE;
 
@@ -122,6 +125,8 @@ export class GameScene extends Phaser.Scene {
   private heard = false;
   private seenFoes = new Set<string>();
   private moonOut = false;
+  /** Just woken up in the body, with that direction still held. */
+  private drowsy: { dir: number; left: number } | null = null;
   private bridges!: Bridges;
   private lamps!: Lamps;
   private sphere!: Sphere;
@@ -182,6 +187,7 @@ export class GameScene extends Phaser.Scene {
     this.seenFoes = new Set(loadSettings().seenFoes);
     this.bridges = new Bridges(parseLevel(this.run.level));
     this.endBell = null;
+    this.drowsy = null;
     this.heard = (loadSettings().completedLevels ?? []).includes('3-5');
     this.lightWait = 0;
     this.wallTiles = [];
@@ -792,6 +798,9 @@ export class GameScene extends Phaser.Scene {
       const astral = { x: this.player.x, y: this.player.y };
       const back = this.wakeUpAt(reason);
       if (back) this.placeBody(back);
+      // Waking up somewhere else with a key still down must not walk off an edge.
+      if (back && reason !== 'manual' && reason !== 'level') this.drowsy = { dir: this.keys.moveX, left: DROWSY };
+      else if (back && left && Math.hypot(back.x - astral.x, back.y - astral.y) > 40) this.drowsy = { dir: this.keys.moveX, left: DROWSY };
       this.onAstral(false);
       // The body goes to where the astral stands, or the astral comes back to it.
       const moved = left !== null && Math.hypot(this.player.x - left.x, this.player.y - left.y) > 24;
@@ -908,7 +917,7 @@ export class GameScene extends Phaser.Scene {
     if (jump && this.astral.active && this.tap.press(this.elapsed)) this.blink();
     const jumped = this.player.move(
       dt,
-      this.keys.moveX,
+      this.awakeMove(dt),
       jump,
       this.keys.jumpHeld,
       this.astral.speedScale,
@@ -1076,10 +1085,13 @@ export class GameScene extends Phaser.Scene {
     if (reason === 'recall') return this.ghostStood ? body : (this.safe ?? body);
     if (!this.run.rules.anchored) {
       // Let go over a moving floor: the body appears standing on it.
-      const pad = reason === 'manual' && !this.standsOnStone() ? this.padBelow() : null;
-      return pad ? { x: this.player.x, y: pad.top } : null;
+      if (reason !== 'manual') return null;
+      const pad = this.standsOnStone() ? null : this.padBelow();
+      if (pad) return { x: this.player.x, y: pad.top };
+      return this.settled() ? null : this.landing();
     }
-    return (reason === 'manual' ? this.threads.comeBack() : null) ?? body;
+    // Left in the air, the body is on firm ground when its astral comes back to it.
+    return (reason === 'manual' ? this.threads.comeBack() : null) ?? (this.ghostStood ? body : (this.safe ?? body));
   }
 
   private placeBody({ x, y }: Point): void {
@@ -1156,6 +1168,27 @@ export class GameScene extends Phaser.Scene {
    * in the material world. Letting go in mid-air, inside a wall or on an astral
    * slab returns to where the body was left.
    */
+  /** Just woken up with a direction still held: it walks, but not off an edge nor into spikes. Jumping says one is awake. */
+  private awakeMove(dt: number): number {
+    const asked = this.keys.moveX;
+    if (!this.drowsy) return asked;
+    this.drowsy.left -= dt;
+    if (asked !== this.drowsy.dir || this.drowsy.left <= 0 || asked === 0 || this.astral.active || this.keys.jumpHeld) {
+      this.drowsy = null;
+      return asked;
+    }
+    return this.perilAhead(asked) ? 0 : asked;
+  }
+
+  private perilAhead(dir: number): boolean {
+    if (!this.player.onGround) return false;
+    const tx = Math.floor((this.player.x + dir * 20) / TILE);
+    const ty = Math.floor((this.player.body.bottom - 2) / TILE);
+    const floor = this.cells.get(`${tx},${ty + 1}`);
+    if (this.cells.get(`${tx},${ty}`) === 'hazard') return true;
+    return floor !== 'ground' && floor !== 'platform' && this.padUnder() === null && !this.bridges.holds(tx, ty + 1);
+  }
+
   /** The slab under the feet, if there is one. */
   private slabBelow(gap = 4): { tx: number; ty: number } | null {
     const { body } = this.player;
@@ -1179,11 +1212,41 @@ export class GameScene extends Phaser.Scene {
     return slab !== null && this.bridges.holds(slab.tx, slab.ty);
   }
 
+  /** It stands there, or is about to. */
+  private settled(): boolean {
+    return !this.embeddedInWall() && (this.standsOnStone() || this.stoneJustBelow() || this.overBridge());
+  }
+
+  /**
+   * A shoulder in the wall, or a foot past the edge, is no reason to lose the whole
+   * way: the closest spot within a step where the body fits and has floor.
+   */
+  private landing(): Point | null {
+    const { body } = this.player;
+    const free = (x: number, y: number) => {
+      for (const px of [x - body.halfWidth + 1, x + body.halfWidth - 1]) {
+        for (const py of [y - 2, y - body.halfHeight, y - body.height + 2]) {
+          const kind = this.cells.get(`${Math.floor(px / TILE)},${Math.floor(py / TILE)}`);
+          if (kind === 'wall' || kind === 'ground' || kind === 'hazard') return false;
+        }
+      }
+      return true;
+    };
+    for (const dx of [0, 6, -6, 12, -12, 18, -18, 24, -24]) {
+      for (const gap of [2, 8, 26]) {
+        const x = this.player.x + dx;
+        const row = Math.floor((body.bottom + gap) / TILE);
+        const kind = this.cells.get(`${Math.floor(x / TILE)},${row}`);
+        if ((kind === 'ground' || kind === 'platform') && free(x, row * TILE)) return { x, y: row * TILE };
+      }
+    }
+    return null;
+  }
+
   private canMaterialise(): boolean {
     // With the thread the body never moves with the astral: it can always return.
     if (this.run.rules.anchored) return true;
-    if (this.embeddedInWall()) return false;
-    return this.standsOnStone() || this.padBelow() !== null || this.stoneJustBelow() || this.overBridge();
+    return (!this.embeddedInWall() && (this.settled() || this.padBelow() !== null)) || this.landing() !== null;
   }
 
   /** Skimming the ground is standing on it: nobody lets go on the exact pixel. */

@@ -24,7 +24,7 @@ export interface ThreadHost {
 const feet = (tx: number, ty: number): Point => ({ x: tx * TILE + TILE / 2, y: (ty + 1) * TILE });
 
 /** How close to a lantern the astral has to let go, in pixels. */
-export const LANTERN_REACH = 44;
+export const LANTERN_REACH = 88;
 
 /** The thread, plates and gates, cutters and echoes: what ties body and astral. */
 export class ThreadWorld {

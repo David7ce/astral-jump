@@ -48,6 +48,7 @@ export function stretch(level: ParsedLevel, tx: number, ty: number, reach = 7, t
   const at = new Map(level.tiles.map((tile) => [`${tile.tx},${tile.ty}`, tile.kind]));
   const havens = [
     ...level.spawns.filter((spawn) => spawn.kind === 'lantern' || spawn.kind === 'altar' || spawn.kind === 'ally'),
+    ...level.plates,
     level.player,
     level.door,
   ].filter((haven) => Math.abs(haven.ty - ty) < 3);
