@@ -1,4 +1,4 @@
-# Publicar Astral Jump 1.1.8 en itch.io
+# Publicar Astral Jump 1.2.0 en itch.io
 
 Todo lo necesario para rellenar la página `david7ce.itch.io/astral-jump`, en el
 mismo orden que el formulario de itch («Edit game»). Copia y pega cada valor.
@@ -7,8 +7,8 @@ mismo orden que el formulario de itch («Edit game»). Copia y pega cada valor.
 
 | Archivo                       | Para qué                                                                                                                                           |
 |-------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| `astral-jump-1.1.8.html`      | **El juego entero en un solo archivo** (1,3 MB). Se sube tal cual a itch, se puede incrustar en un `<iframe>` o abrir con doble clic sin servidor. |
-| `astral-jump-1.1.8.zip`       | El mismo build en zip, con `index.html` en la raíz y rutas relativas, probado servido desde una subcarpeta como hace itch. Usa uno de los dos.     |
+| `astral-jump-1.2.0.html`      | **El juego entero en un solo archivo** (1,3 MB). Se sube tal cual a itch, se puede incrustar en un `<iframe>` o abrir con doble clic sin servidor. |
+| `astral-jump-1.2.0.zip`       | El mismo build en zip, con `index.html` en la raíz y rutas relativas, probado servido desde una subcarpeta como hace itch. Usa uno de los dos.     |
 | `description.md`              | Título, URL y descripción corta.                                                                                                                   |
 | `description.html`            | Descripción larga, lista para pegar (solo inglés).                                                                                                 |
 | `images/1.1.5/embed-bg-960x540.png` | Imagen del marco antes de «Run game» (Edit theme → Embed BG); fuente en `.cover/embed.html`.                                                       |
@@ -42,7 +42,7 @@ Hold SHIFT. Leave your body. Walk through the wall.
 (Si no quieres el aviso de donación al descargar, `No payments`.)
 
 **Uploads**
-1. *Upload files* → `astral-jump-1.1.8.html` (recomendado: un solo archivo) o `astral-jump-1.1.8.zip`.
+1. *Upload files* → `astral-jump-1.2.0.html` (recomendado: un solo archivo) o `astral-jump-1.2.0.zip`.
 2. Marca **«This file will be played in the browser»**.
 3. Borra el *External file* antiguo (el enlace al zip `v0.1.0`): es una versión vieja y confunde.
 
@@ -79,7 +79,7 @@ Code, the procedural pixel art (drawn in code, no image files), the synthesised 
 
 **Download & install instructions** — si además ofreces el `.html` como descarga para jugar sin conexión:
 ```
-Download astral-jump-1.1.8.html and open it in any modern browser (double click). No install, no internet needed. Each player name keeps its own save, record and attic in that browser.
+Download astral-jump-1.2.0.html and open it in any modern browser (double click). No install, no internet needed. Each player name keeps its own save, record and attic in that browser.
 ```
 
 **Community** — `Comments` (lo normal en un jam: los jugadores dejan su opinión ahí).
@@ -109,6 +109,17 @@ Download astral-jump-1.1.8.html and open it in any modern browser (double click)
 2. Comprueba que el botón de pantalla completa funciona.
 3. Pásalo a `Public`.
 4. Envía la entrada al jam: <https://itch.io/jam/game-off-2026> → *Submit your project* (cierre **1 dic, 21:37 hora de Canarias**). El push a GitHub no inscribe.
+
+## Qué cambió en 1.2.0 respecto a 1.1.8
+
+- Historia nueva, de la intro al final; Lumen habla con el astral y quien acecha sube detrás de quien juega.
+- La luz es una esfera que la piedra corta; los enemigos cambian a un cuerpo de luz.
+- Falsas luces en la 3-4; si se salta al embestidor mientras corre, tropieza.
+- La campana suena en re, el último muro desaparece y cada jugador deja un farol con su nombre.
+- Bestiario en el menú; el cielo tiene la hora de cada sala; fuera la ciudad del fondo.
+- Las plataformas móviles ya no quedan detrás del escenario y dejan aparecer al cuerpo encima.
+- Récords nuevos: los de antes se guardan y no se comparan.
+- Quien habla contigo es un lugar a salvo.
 
 ## Qué cambió en 1.1.8 respecto a 1.1.7
 

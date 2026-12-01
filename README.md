@@ -23,7 +23,7 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 - Scroll through each room to its door: every room, passage included, ends at a door.
 - `E` — shine, from chapter 2: whoever is near, with no stone between, turns into a luminous, harmless being for four seconds, for a little energy (X on a pad, ☀ on a phone)
 - `Esc` — pause and settings (language, mute, restart, title) · `R` — restart the room · `M` — mute
-- Title menu: `↑` `↓` choose, `←` `→` body, `Enter` activate. Shortcuts: `C` continue, `L` language (the game opens in English), `V` world map, `B` times, `T` the attic once unlocked, `P` players
+- Title menu: `↑` `↓` choose, `←` `→` body, `Enter` activate. Shortcuts: `C` continue, `L` language (the game opens in English), `V` world map, `B` times, `T` the attic once unlocked, `P` players. The **bestiary** fills up as you meet them
 - **Players.** The first time you open the game it asks for a name; that name keeps
   its own run, its own record and its own attic in this browser. `P` on the title
   switches player or adds another one, without touching the others.
@@ -54,9 +54,9 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 
 There are three hearts, for everyone (one in Midnight). The astral bar drains while projected (16/s,
 characters vary, about seven seconds with Iris) and waiting gives back only a quarter of it (3.5/s for Iris, after a two-second delay); every room starts with a full bar. Empty it and projection locks for
-a moment. Potions refill it; shards are memory fragments that also give a little
+a moment. Potions refill it; each shard is something let go of on the way up, and gives a little
 energy. There are no life potions: each room has one altar, and lighting it gives a
-heart back. A lit altar or lantern is a **safe place**: no enemy enters its light.
+heart back. A lit altar or lantern is a **safe place**, and so is whoever talks to you: no enemy enters.
 
 You cannot come back to the body inside a wall, in mid-air, or standing on an
 astral slab: the projection holds until your feet are on something that exists in

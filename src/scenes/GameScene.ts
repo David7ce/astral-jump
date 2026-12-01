@@ -68,6 +68,9 @@ interface AllyRuntime {
 /** Columns of 1-1 where the lanterns of the players burn, off the way of anything else. */
 const LANTERN_SPOTS = [8, 10, 12, 14, 18, 42, 44, 46, 48];
 
+/** How far whoever talks to you keeps the others away. */
+const FRIEND_RADIUS = 3.2 * TILE;
+
 /** How much of a veil shows while it does not block. */
 const VEIL_ALPHA = 0.3;
 
@@ -953,7 +956,7 @@ export class GameScene extends Phaser.Scene {
           astral: this.astral.active,
           player: { x: this.player.x, y: this.player.y },
           body: this.run.rules.bodyVulnerable ? this.leftBody() : null,
-          safe: (at) => this.lamps.safe(at),
+          safe: (at) => this.lamps.safe(at) || this.byAFriend(at),
           cry: (name, at) => {
             if (Math.abs(at.x - this.player.x) < VIEW_W / 2) audio.sfx(name);
           },
@@ -1293,6 +1296,11 @@ export class GameScene extends Phaser.Scene {
     if (near) this.finishLevel();
   }
 
+  /** Whoever talks to you is a safe place too: nobody is hit, and nobody flies in. */
+  private byAFriend(at: Point): boolean {
+    return this.allies.some(({ image }) => Math.hypot(image.x - at.x, image.y - at.y) <= FRIEND_RADIUS);
+  }
+
   private checkAllies(): void {
     for (const ally of this.allies) {
       // With a body, talking needs both feet on the ground; a soul without one hears in flight.
@@ -1335,6 +1343,8 @@ export class GameScene extends Phaser.Scene {
       if (spec.astral) this.backdrop.shineMoon(0.85);
       this.physics.resume();
       this.keys.flush();
+      // Time to look around again before anything can hurt.
+      this.invuln = Math.max(this.invuln, 1.2);
     });
   }
 
@@ -1479,7 +1489,9 @@ export class GameScene extends Phaser.Scene {
 
   /** Here the body can come: a ring at the feet says so before letting go. */
   private showFooting(): void {
-    const ready = this.astral.active && !this.run.rules.anchored && this.canMaterialise();
+    // Up in the tower only a lantern takes the body: there the ring is at its foot.
+    const lantern = this.astral.active && this.run.rules.anchored ? this.lamps.near(this.player, LANTERN_REACH, 'lantern') : null;
+    const ready = this.astral.active && (this.run.rules.anchored ? lantern !== null : this.canMaterialise());
     if (!ready) {
       this.footing?.setVisible(false);
       return;
@@ -1488,7 +1500,7 @@ export class GameScene extends Phaser.Scene {
     const pad = this.padUnder() ?? this.padBelow();
     this.footing
       .setVisible(true)
-      .setPosition(this.player.x, !this.standsOnStone() && pad ? pad.top : this.player.y)
+      .setPosition(lantern?.x ?? this.player.x, lantern?.y ?? (!this.standsOnStone() && pad ? pad.top : this.player.y))
       .setAlpha(0.55 + 0.3 * Math.sin(this.elapsed * 9));
   }
 

@@ -47,7 +47,7 @@ export function midnightKind(kind: FoeKind): FoeKind {
 export function stretch(level: ParsedLevel, tx: number, ty: number, reach = 7, toLanterns = false): { from: number; to: number } {
   const at = new Map(level.tiles.map((tile) => [`${tile.tx},${tile.ty}`, tile.kind]));
   const havens = [
-    ...level.spawns.filter((spawn) => spawn.kind === 'lantern' || spawn.kind === 'altar'),
+    ...level.spawns.filter((spawn) => spawn.kind === 'lantern' || spawn.kind === 'altar' || spawn.kind === 'ally'),
     level.player,
     level.door,
   ].filter((haven) => Math.abs(haven.ty - ty) < 3);
@@ -56,7 +56,7 @@ export function stretch(level: ParsedLevel, tx: number, ty: number, reach = 7, t
     const floor = at.get(`${x},${ty + 1}`);
     if (here === 'wall' || here === 'ground' || here === 'hazard' || level.gates.includes(x)) return false;
     if (floor !== 'ground' && floor !== 'platform') return false;
-    return havens.every((haven) => Math.abs(haven.tx - x) > (toLanterns && 'kind' in haven && haven.kind === 'lantern' ? 0 : 1));
+    return havens.every((haven) => Math.abs(haven.tx - x) > ('kind' in haven && haven.kind === 'ally' ? 2 : toLanterns && 'kind' in haven && haven.kind === 'lantern' ? 0 : 1));
   };
   let from = tx;
   let to = tx;
