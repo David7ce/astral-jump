@@ -31,7 +31,7 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
   Enter, a controller, or a click. Completing a room unlocks the next one.
   Map replays return to the map and do not overwrite the active saved run.
 - **Gamepad**: left stick or D-pad to move, A/✕ jump, B/○ or a trigger to project, Start to pause; the same buttons move through the menus.
-- On a phone the on-screen pad appears while a room is played: a cross (the thumb can slide over it), with up to jump and the corners for two directions at once, SHIFT (**a switch: tap to leave, tap to come back**) and LIGHT from chapter 2.
+- On a phone the on-screen pad appears while a room is played: a thumbstick, with up to jump and the corners for two directions at once, SHIFT (**hold it while you are out of your body, let go to come back**) and LIGHT from chapter 2.
 - Menus answer to `W` `A` `S` `D`, the arrows, `E`, Enter, the mouse, a finger or a controller. **Continue** goes on with whichever body is selected.
 
 ## The two worlds
