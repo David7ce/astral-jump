@@ -6,7 +6,9 @@ play it and read it for noncommercial purposes. You may not publish copies, buil
 translations or modified versions of it without written permission.
 
 Extra permissions (contributions, streams, reviews, the jam) are in CONTRIBUTING.md.
-Versions up to and including 1.0.0 were published under the MIT License.
+The MIT License covers only what was published before commit 84ee6d6 (30 November
+2026), that is, up to the first 1.0.0. Everything since, including the 1.0.0 and the
+1.0.1 of 1 December 2026, is under the license below.
 Third-party software keeps its own license: see THIRD-PARTY.
 
 ----------------------------------------------------------------------

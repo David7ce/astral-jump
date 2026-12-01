@@ -225,7 +225,8 @@ until the first click or key. `M` mutes, and the pause menu toggles it.
 Copyright (c) 2026 David7ce. The game is source-available under the
 [PolyForm Strict License 1.0.0](LICENSE): play it, read it and learn from it, but do not
 publish copies or versions of it. [CONTRIBUTING.md](CONTRIBUTING.md) allows forks made to
-contribute and asks for attribution. Versions up to 1.0.0 were released under MIT.
+contribute and asks for attribution. Only what was
+published before commit `84ee6d6` (30 November 2026, up to the first 1.0.0) was under MIT.
 
 No images, fonts or audio files. [Phaser](THIRD-PARTY.md) is MIT. The
 margin comments in `src/core/art.ts` are the art direction; the palettes are the

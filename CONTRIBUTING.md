@@ -58,6 +58,8 @@ before you start, so nobody does the same language twice.
 
 ## Earlier versions
 
-Versions published under the MIT License, up to and including 1.0.0, stay available
-under that license to whoever received them. Copies of those versions must keep the MIT
+Versions published under the MIT License, those before commit `84ee6d6` (30 November
+2026, up to the first 1.0.0), stay available under that license to whoever received
+them. The 1.0.0 and the 1.0.1 of 1 December 2026 are not among them: the number was
+used again, the license was not. Copies of those versions must keep the MIT
 notice: `Copyright (c) 2026 David7ce`.
