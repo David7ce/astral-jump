@@ -9,7 +9,7 @@ import { LINE, shiftState } from '../ui/layout';
 import { MAX_BAR, reachFor, VOICE_BAR, VOICES_HEARD_MAX } from '../content/rules';
 import { letGo } from '../content/shards';
 import { voiceFor } from '../content/voices';
-import { MATERIAL_SOLID, parseLevel, standable, type ParsedLevel, type SpawnPoint, type TileKind } from '../content/level';
+import { ASTRAL_SOLID, MATERIAL_SOLID, parseLevel, standable, type ParsedLevel, type SpawnPoint, type TileKind } from '../content/level';
 import { Emitter, type Bus, type GameEvents } from '../core/events';
 import { Input } from '../core/input';
 import { gamepad } from '../core/gamepad';
@@ -27,6 +27,7 @@ import { Lamps, type Lamp } from '../entities/Lamps';
 import { Sphere } from '../entities/Sphere';
 import { LANTERN_REACH, ThreadWorld } from '../entities/ThreadWorld';
 import { FOE, isFoe, type FoeKind } from '../systems/bestiary';
+import { lastWall } from '../systems/climb';
 import { sphereEdge } from '../systems/light';
 import type { Point } from '../systems/thread';
 import { MovingPlatform, Spinner, type Carried } from '../entities/Platforms';
@@ -36,7 +37,8 @@ import { PauseMenu, type PauseEntry } from '../ui/pause';
 import { Coach } from '../ui/coach';
 import { drawIcon } from '../ui/icons';
 import { CloseUp } from '../ui/closeup';
-import { Lights } from '../entities/Lights';
+import { Climber } from '../entities/Climber';
+import { FalseLights, Lights } from '../entities/Lights';
 import { showTouchPad } from '../ui/touch';
 import { hudScale, isTouch } from '../core/device';
 import type { AllySpec, Lang, LevelObject, SignSpec } from '../types';
@@ -102,9 +104,14 @@ export class GameScene extends Phaser.Scene {
   private door!: Phaser.GameObjects.Image;
   /** Only the last room of the tower has one. */
   private bell: Phaser.GameObjects.Image | null = null;
+  /** The stalker of the last room, and whether the bell had already rung there. */
+  private climber: Climber | null = null;
+  private rung = false;
+  private seenFoes = new Set<string>();
   private lamps!: Lamps;
   private sphere!: Sphere;
   private hidden: Lights | null = null;
+  private lures!: FalseLights;
 
   private motes!: Phaser.GameObjects.Particles.ParticleEmitter;
   private astralVeil!: Phaser.GameObjects.Rectangle;
@@ -155,6 +162,9 @@ export class GameScene extends Phaser.Scene {
     this.footing = null;
     this.bodyInDanger = false;
     this.bell = null;
+    this.climber = null;
+    this.rung = false;
+    this.seenFoes = new Set(loadSettings().seenFoes);
     this.lightWait = 0;
     this.wallTiles = [];
     this.slabTiles = [];
@@ -187,6 +197,13 @@ export class GameScene extends Phaser.Scene {
     this.astral = new AstralSystem(this.vitals, this.bus);
 
     this.level = parseLevel(this.run.level);
+    const last = this.run.isLastLevelOfChapter && rules.anchored && !this.run.tutorial;
+    // Back from the map to a tower whose bell has rung: the wall is still not there.
+    this.rung = last && this.run.replay && (loadSettings().completedLevels ?? []).includes(this.run.level.id);
+    if (this.rung) {
+      const gone = lastWall(this.level);
+      this.level.tiles = this.level.tiles.filter(({ kind, tx }) => kind !== 'wall' || !gone.includes(tx));
+    }
     this.worldW = this.level.width * TILE;
     this.worldH = this.level.height * TILE;
 
@@ -200,8 +217,15 @@ export class GameScene extends Phaser.Scene {
     this.buildObjects();
     this.buildSpawns(data.respawn === true, data.at);
     this.buildUi();
+    const met = last ? this.foes.find('stalker') : null;
+    this.climber = last ? new Climber(this, met?.x ?? 0) : null;
+    if (this.rung) {
+      this.foes.dismiss('stalker');
+      this.climber?.sit(this.edge());
+    }
     this.sphere = new Sphere(this, reachFor(rules, this.run.voices) * TILE);
     this.hidden = this.run.tutorial ? null : new Lights(this, this.level);
+    this.lures = new FalseLights(this, this.run.level.objects);
     this.backdrop.maskAstral(this.sphere.mask);
     this.astralVeil.setMask(this.sphere.mask);
     this.wireEvents();
@@ -596,14 +620,20 @@ export class GameScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(DEPTH.fog - 1);
-    this.tweens.add({ targets: sun, y: y - 110, scale: 15, alpha: 0.95, duration: 4800, ease: 'Sine.easeOut' });
-    this.tweens.add({ targets: dawn, fillAlpha: 0.22, duration: 4800 });
+    this.tweens.add({ targets: sun, y: y - 110, scale: 15, alpha: 0.95, delay: 2400, duration: 6200, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: dawn, fillAlpha: 0.22, delay: 2400, duration: 6200 });
     this.cameras.main.stopFollow();
     this.cameras.main.pan(x, y - 120, 700, 'Sine.easeInOut');
     const stroke = (index: number) => {
       audio.sfx('bell');
       // Nobody is beaten at the end: they are all woken up.
-      if (index === 0) this.foes.redeem();
+      if (index === 0) {
+        // All but one. It did not want the body: it wanted to get here.
+        this.foes.dismiss('stalker');
+        this.foes.redeem();
+        this.openWall();
+        if (!this.rung) this.climber?.arrive({ x: Math.min(...lastWall(parseLevel(this.run.level))) * TILE - 90, y }, this.edge());
+      }
       this.cameras.main.shake(160, 0.003);
       this.tweens.add({
         targets: bell,
@@ -615,9 +645,23 @@ export class GameScene extends Phaser.Scene {
       const ring = this.add.circle(x, bell.y + 30, 14).setStrokeStyle(2, 0xffd890, 0.8).setDepth(DEPTH.fx);
       this.tweens.add({ targets: ring, scale: 18, alpha: 0, duration: 1300, onComplete: () => ring.destroy() });
     };
-    for (const index of [0, 1, 2]) this.time.delayedCall(450 + index * 1400, () => stroke(index));
-    this.time.delayedCall(2600, () => audio.sfx('dawn'));
-    this.time.delayedCall(5000, done);
+    for (const index of [0, 1, 2]) this.time.delayedCall(450 + index * 2000, () => stroke(index));
+    this.time.delayedCall(5800, () => audio.sfx('dawn'));
+    this.time.delayedCall(9000, done);
+  }
+
+  /** The far end of the room, where the floor stops and the sky begins. */
+  private edge(): Point {
+    return { x: this.worldW - 20, y: this.door.y };
+  }
+
+  /** The last wall turns into light, and is not there. */
+  private openWall(): void {
+    const gone = lastWall(parseLevel(this.run.level));
+    const tiles = this.wallTiles.filter((tile) => gone.includes(Math.floor(tile.x / TILE)));
+    this.wallTiles = this.wallTiles.filter((tile) => !tiles.includes(tile));
+    for (const tile of tiles) tile.setTintFill(0xfff0c8);
+    this.tweens.add({ targets: tiles, alpha: 0, duration: 1100, ease: 'Sine.easeIn' });
   }
 
   /** The SHIFT key is drawn until it has been learned; a phone has it under the thumb. */
@@ -854,6 +898,7 @@ export class GameScene extends Phaser.Scene {
       );
     }
     if (this.dead) return;
+    this.meet();
     this.readSigns();
     this.warnBody();
 
@@ -866,6 +911,22 @@ export class GameScene extends Phaser.Scene {
     if (lit > 0) {
       this.vitals.refillEnergy(ASTRAL.lightEnergy * lit);
       audio.sfx('shard');
+    }
+    const caught = this.lures.step(
+      dt,
+      this.astral.active ? this.player : null,
+      this.leftBody(),
+      (x, y) => this.sphere.holds(x, y),
+      (x, y) => {
+        const kind = this.cells.get(`${Math.floor(x / TILE)},${Math.floor(y / TILE)}`);
+        return kind !== undefined && ASTRAL_SOLID.has(kind);
+      }
+    );
+    const lanterns = this.lamps.all.filter((lamp) => lamp.kind === 'lantern' && lamp.lit);
+    if (this.climber?.step(lanterns, this.foes.find('stalker'), this.player)) this.foes.dismiss('stalker');
+    if (caught > 0) {
+      this.vitals.drainEnergy(ASTRAL.lightEnergy * caught);
+      audio.sfx('denied');
     }
     this.paintWorlds();
     this.checkDoor();
@@ -1101,6 +1162,16 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /** Whoever is met for the first time goes into the bestiary. */
+  private meet(): void {
+    if (this.run.tutorial) return;
+    const fresh = this.foes.around(this.player, this.astral.active).filter((kind) => !this.seenFoes.has(kind));
+    if (fresh.length === 0) return;
+    for (const kind of fresh) this.seenFoes.add(kind);
+    const settings = loadSettings();
+    saveSettings({ ...settings, seenFoes: [...new Set([...(settings.seenFoes ?? []), ...fresh])] });
+  }
+
   private readSigns(): void {
     if (this.signs.length === 0 || this.player.x < this.signs[0].tx * TILE) return;
     const sign = this.signs.shift();
@@ -1240,7 +1311,8 @@ export class GameScene extends Phaser.Scene {
         cut.destroy();
       },
     });
-    audio.sfx(this.foes.dazzle(from, this.opaque) > 0 ? 'shard' : 'blip');
+    const seen = this.climber?.shine(from, radius, this.opaque) === true;
+    audio.sfx(this.foes.dazzle(from, this.opaque) > 0 || seen ? 'shard' : 'blip');
   }
 
   private heart(): Point {

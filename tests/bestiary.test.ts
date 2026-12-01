@@ -9,7 +9,7 @@ import { voiceFor } from '../src/content/voices.ts';
 import { parseLevel } from '../src/content/level.ts';
 import { Run } from '../src/core/run.ts';
 import { titleMenu } from '../src/core/menu.ts';
-import { charge, FOE, isFoe, midnightKind, PLANES, seek, stretch, type FoeKind } from '../src/systems/bestiary.ts';
+import { charge, FOE, isFoe, midnightKind, PLANES, seek, stretch, type FoeKind, trip } from '../src/systems/bestiary.ts';
 
 const foesOf = (chapter: number) =>
   new Set(CHAPTERS[chapter].levels.flatMap((level) => parseLevel(level).spawns.map((s) => s.kind).filter(isFoe)));
@@ -105,6 +105,18 @@ test('a charger warns before it runs, and rests after', () => {
   assert.equal(state.mode, 'patrol');
   assert.equal(charge(state, 60, null, 1).mode, 'patrol', 'with nobody in sight it only walks');
   assert.equal(charge(state, 0, 7 * TILE, 1).mode, 'patrol');
+});
+
+test('a charger jumped over trips, sits twice as long as it rests, and gets up', () => {
+  const patrol = { mode: 'patrol', left: 0, dir: 1 } as const;
+  assert.deepEqual(trip(patrol), patrol, 'only a run can be tripped');
+  let state = trip({ mode: 'run', left: 0.5, dir: 1 });
+  assert.equal(state.mode, 'trip');
+  state = charge(state, 0, 40, FOE.charger.trip);
+  assert.deepEqual([state.mode, state.left], ['sit', FOE.charger.rest * 2]);
+  state = charge(state, 0, 40, FOE.charger.rest);
+  assert.equal(state.mode, 'sit');
+  assert.equal(charge(state, 0, null, FOE.charger.rest).mode, 'patrol');
 });
 
 test('midnight makes every enemy chase and gives one heart', () => {

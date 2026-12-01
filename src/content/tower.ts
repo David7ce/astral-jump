@@ -16,6 +16,7 @@ const lumen = (tx: number, ty: number, es: string[], en: string[]): LevelObject 
   type: 'ally', tx, ty, name: 'Lumen', astral: true, gift: 50, lines: { es, en },
 });
 const cutter = (tx: number, from: number, to: number, period: number): LevelObject => ({ type: 'cutter', tx, from, to, period });
+const falseLight = (tx: number, ty: number): LevelObject => ({ type: 'false-light', tx, ty });
 const plate = (tx: number, ty: number, gate: string): LevelObject => ({ type: 'plate', tx, ty, gate });
 const gate = (tx: number, id: string): LevelObject => ({ type: 'gate', tx, id });
 
@@ -151,6 +152,10 @@ export const TOWER_LEVELS: LevelDef[] = [
       gate(37, 'a'),
       cutter(26, 9, 18, 3.6),
       cutter(56, 9, 18, 3),
+      falseLight(34, 9),
+      falseLight(43, 10),
+      falseLight(52, 10),
+      falseLight(66, 11),
       lumen(69, 15,
         ['No todo lo que brilla te espera.'],
         ['Not everything that shines is waiting for you.']),

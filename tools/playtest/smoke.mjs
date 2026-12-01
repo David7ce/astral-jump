@@ -53,9 +53,14 @@ try {
     else if (msg.method === 'Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text);
     else if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') errors.push(JSON.stringify(msg.params.args[0]?.value));
   });
-  const send = (method, params = {}) => new Promise((done) => {
+  // A command nobody answers must say its name: a silent wait looks like a slow run.
+  const send = (method, params = {}) => new Promise((done, fail) => {
     id += 1;
-    pending.set(id, done);
+    const late = setTimeout(() => fail(new Error(`no answer in 20 s: ${method} ${JSON.stringify(params).slice(0, 160)}`)), 20000);
+    pending.set(id, (msg) => {
+      clearTimeout(late);
+      done(msg);
+    });
     ws.send(JSON.stringify({ id, method, params }));
   });
   const run = async (expression) => {
@@ -138,7 +143,30 @@ try {
   await key('e', false);
   await wait(170);
   await shot('light-sphere');
-  check('2-3 the light gives it another body', await run("return s.foes.all.some((o) => o.shines && o.view.texture.key === 'stalker-lit')"));
+  check('2-3 the light gives it another body', await run("return s.foes.all.some((o) => o.shines && o.view.texture.key.endsWith('-lit'))"));
+
+  check('2-3 lit, it looks up at the moon', await run("return s.foes.all.some((o) => o.view.texture.key === 'stalker-up-lit')"));
+
+  // By a lantern it comes up to the body, and hurts nobody.
+  await room('3-2', 18);
+  await wait(300);
+  await key('Shift', true);
+  await wait(3200);
+  await shot('stalker-lantern');
+  const beside = await run("return { gap: Math.abs(s.foes.find('stalker').x - 18.5 * 32), hp: s.vitals.hp }");
+  await key('Shift', false);
+  check('3-2 it stands by the body in the light of the lantern', beside.gap < 40 && beside.hp === 3, JSON.stringify(beside));
+
+  // In the last room it comes up behind, one lantern at a time.
+  await room('3-5', 13);
+  await run('s.invuln = 99; return 1');
+  for (const tx of [28, 41, 50]) {
+    await run(`s.placeBody({ x: ${tx} * 32 + 16, y: 512 }); return 1`);
+    await wait(500);
+  }
+  await run('s.placeBody({ x: 91 * 32 + 16, y: 512 }); return 1');
+  await wait(1500);
+  check('3-5 it has left the place where it was met', await run("return s.foes.find('stalker') === null && s.climber.view.visible && s.climber.at.x > 18 * 32"));
 
   // Letting go over a moving floor is as forgiving as over stone.
   for (const [name, pad, tx] of [['1-2', 's.movers[0].image', 12], ['2-1', 's.spinners[0].pads[0].image', 9]]) {
@@ -163,6 +191,44 @@ try {
   await room('2-2', 41, 4);
   const charged = await until((n) => n.hp < 3, 6000);
   check('2-2 the charger runs at you', charged !== null, JSON.stringify(charged));
+
+  // Jumped over while it runs, it trips and sits, and touching it costs nothing.
+  await room('2-2', 41, 4);
+  await run("s.invuln = 99; return 1");
+  let ran = false;
+  for (let i = 0; i < 150 && !ran; i += 1) {
+    await wait(20);
+    ran = await run("return s.foes.all.find((o) => o.kind === 'charger').mode.mode === 'run'");
+  }
+  await run("const f = s.foes.all.find((o) => o.kind === 'charger'); s.placeBody({ x: f.x + f.mode.dir * 12, y: f.floor - 60 }); f.wasAhead = true; return 1");
+  await wait(120);
+  await run("const f = s.foes.all.find((o) => o.kind === 'charger'); s.placeBody({ x: f.x - f.mode.dir * 70, y: f.floor }); return 1");
+  let sat = false;
+  for (let i = 0; i < 60 && !sat; i += 1) {
+    await wait(20);
+    sat = await run("return s.foes.all.find((o) => o.kind === 'charger').mode.mode === 'sit'");
+  }
+  await shot('charger-sits');
+  check('2-2 a charger jumped over trips and sits', ran && sat);
+  await run("const f = s.foes.all.find((o) => o.kind === 'charger'); s.vitals.hp = 3; s.placeBody({ x: f.x, y: f.floor }); s.invuln = 0; return 1");
+  await wait(150);
+  check('2-2 a charger on its seat hurts nobody', (await state()).hp === 3);
+
+  // False lights: they run from the astral, take energy, and hurt nobody.
+  await room('3-4', 40);
+  await run('s.invuln = 99; return 1');
+  await key('Shift', true);
+  await wait(400);
+  const lured = await run("const l = s.lures.lights.find((o) => Math.abs(o.home.x - (43 * 32 + 16)) < 2); s.placeBody({ x: l.at.x - 70, y: l.at.y + 24 }); return { x: l.at.x, y: l.at.y }");
+  await wait(250);
+  await shot('false-light');
+  const fled = await run("const l = s.lures.lights.find((o) => Math.abs(o.home.x - (43 * 32 + 16)) < 2); return { x: l.at.x, y: l.at.y }");
+  check('3-4 a false light moves away from the body', Math.hypot(fled.x - 1296, fled.y - 490) > Math.hypot(lured.x - 1296, lured.y - 490) + 8, JSON.stringify([lured, fled]));
+  const took = await run("const l = s.lures.lights.find((o) => Math.abs(o.home.x - (43 * 32 + 16)) < 2); const before = { e: s.vitals.energy, hp: s.vitals.hp, n: s.lures.left }; s.placeBody({ x: l.at.x, y: l.at.y + 24 }); return before");
+  await wait(120);
+  const after = await run('return { e: s.vitals.energy, hp: s.vitals.hp, n: s.lures.left }');
+  await key('Shift', false);
+  check('3-4 caught, it takes energy and no heart', after.n === took.n - 1 && took.e - after.e >= 12 && after.hp === took.hp, JSON.stringify([took, after]));
 
   // Chapter 3: only a lantern takes the body.
   await room('3-1', 7);
@@ -411,7 +477,14 @@ try {
   await run("s.cameras.main.pan(s.door.x - 330, s.door.y - 160, 1); return 1");
   await wait(300);
   await shot('bell-luminous');
-  await wait(6400);
+  await wait(2600);
+  await run("s.cameras.main.pan(s.door.x, s.door.y - 120, 1); return 1");
+  await wait(150);
+  await shot('bell-stalker');
+  await wait(3650);
+  check('3-5 the stalker sits, and it is the only one not lit', await run("return s.climber.view.texture.key === 'stalker-seat'"));
+  await shot('bell-seat');
+  await wait(4000);
   const active = () => run(`return window.__game.scene.getScenes(true).map((x) => x.scene.key).join()`);
   await wait(700);
   await shot('story');

@@ -52,6 +52,11 @@ export class Vitals {
     return true;
   }
 
+  /** Taken, not spent: whatever there is, up to that much. */
+  drainEnergy(amount: number): void {
+    this.energy = Math.max(0, this.energy - amount);
+  }
+
   refillEnergy(amount: number): void {
     this.energy = Math.min(this.maxEnergy, this.energy + amount);
   }

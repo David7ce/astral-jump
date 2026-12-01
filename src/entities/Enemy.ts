@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ASTRAL, DEPTH, PLAYER, TILE } from '../config';
 import type { ParsedLevel, SpawnPoint } from '../content/level';
-import { charge, FOE, midnightKind, PLANES, seek, stretch, type Charge, type FoeKind } from '../systems/bestiary';
+import { charge, FOE, midnightKind, PLANES, seek, stretch, trip, type Charge, type FoeKind } from '../systems/bestiary';
 import { lights, type Solid } from '../systems/light';
 import type { Point } from '../systems/thread';
 
@@ -30,6 +30,7 @@ interface Foe {
   sleep(seconds: number, light?: boolean): boolean;
   /** For good: the bell has rung. */
   redeem(): void;
+  remove(): void;
   readonly y: number;
   readonly awake: boolean;
 }
@@ -76,11 +77,13 @@ class GroundFoe implements Foe {
   private rising = 0;
   private flying = false;
   private hunting = false;
+  /** Charger: was the player in front of it a frame ago? */
+  private wasAhead = false;
   private seat: Point = { x: 0, y: 0 };
 
   constructor(scene: Phaser.Scene, kind: FoeKind, spawn: SpawnPoint, level: ParsedLevel) {
     this.kind = kind;
-    const range = stretch(level, spawn.tx, spawn.ty, kind === 'walker' ? 14 : 7);
+    const range = stretch(level, spawn.tx, spawn.ty, kind === 'walker' ? 14 : 7, kind === 'stalker');
     this.from = range.from * TILE + TILE / 2;
     this.to = range.to * TILE + TILE / 2;
     this.floor = (spawn.ty + 1) * TILE;
@@ -128,8 +131,11 @@ class GroundFoe implements Foe {
       this.halo.setVisible(false);
       return;
     }
-    const steady = this.asleep > 1 || Math.floor(this.asleep * 10) % 2 === 0;
-    this.view.setTexture(steady ? lit(this.kind) : this.kind).setTint(0xffffff);
+    // The others look at you and doubt before they go back. The stalker looks at the
+    // moon, not at you, and does not: it knows what it is looking for.
+    const stalker = this.kind === 'stalker';
+    const steady = stalker || this.asleep > 1 || Math.floor(this.asleep * 10) % 2 === 0;
+    this.view.setTexture(steady ? lit(stalker ? 'stalker-up' : this.kind) : this.kind).setTint(0xffffff);
     this.halo
       .setVisible(true)
       .setPosition(this.view.x, this.floor - this.view.height / 2)
@@ -141,8 +147,13 @@ class GroundFoe implements Foe {
   }
 
   redeem(): void {
-    this.view.setAngle(0).setAlpha(1).setTexture(lit(this.view.texture.key)).setTint(0xffffff);
+    this.view.setAngle(0).setScale(1).setAlpha(1).setTexture(lit(this.view.texture.key)).setTint(0xffffff);
     shine(this.halo.setPosition(this.view.x, this.view.y - (this.flying ? 0 : this.view.height / 2)));
+  }
+
+  remove(): void {
+    this.view.destroy();
+    this.halo.destroy();
   }
 
   get awake(): boolean {
@@ -176,11 +187,29 @@ class GroundFoe implements Foe {
       return;
     }
     this.view.setAngle(0);
+    this.stumble(sight, dt);
     if (this.mode.mode === 'run') {
       if (!this.advance(this.mode.dir * FOE.charger.run * dt)) {
         this.mode = { mode: 'rest', left: FOE.charger.rest, dir: this.mode.dir };
       }
     } else if (this.mode.mode === 'patrol') this.patrol(FOE.charger.patrol, dt);
+  }
+
+  /** Whoever jumps over it while it runs sends it past them, onto its seat. */
+  private stumble(sight: FoeSight, dt: number): void {
+    const { mode, dir, left } = this.mode;
+    const ahead = (sight.player.x - this.view.x) * dir > 0;
+    const over = !sight.astral && sight.player.y < this.floor - 8 && sight.player.y > this.floor - 4 * TILE;
+    if (mode === 'run' && this.wasAhead && !ahead && over) {
+      this.mode = trip(this.mode);
+      sight.cry('charge', this.view);
+    } else if (mode === 'trip') {
+      const spent = 1 - left / FOE.charger.trip;
+      this.advance(dir * FOE.charger.run * (1 - spent) * dt);
+      this.view.setAngle(dir * 28 * Math.sin(spent * Math.PI));
+    }
+    this.view.setScale(1, this.mode.mode === 'sit' ? 0.72 : 1);
+    this.wasAhead = ahead;
   }
 
   /** It only moves when the body is left alone, and the slow world does not slow it. */
@@ -231,7 +260,8 @@ class GroundFoe implements Foe {
   }
 
   hitsBody(at: Point): boolean {
-    if (this.asleep > 0 || this.flying) return false;
+    // On its seat it has forgotten what it ran for.
+    if (this.asleep > 0 || this.flying || this.mode.mode === 'trip' || this.mode.mode === 'sit') return false;
     return (
       Math.abs(at.x - this.view.x) < this.half + PLAYER.width / 2 - 4 &&
       at.y > this.floor - this.height + 4 &&
@@ -249,7 +279,7 @@ class GroundFoe implements Foe {
     this.asleep = Math.max(this.asleep, seconds);
     if (light && !this.flying) this.luminous = true;
     this.mode = { mode: 'patrol', left: 0, dir: this.mode.dir };
-    this.view.setAngle(0);
+    this.view.setAngle(0).setScale(1);
     return !this.flying;
   }
 }
@@ -307,6 +337,10 @@ class AirFoe implements Foe {
     // A veil stops whatever is astral, them included.
     if (sight.astral && (sight.veilAt(next.x, next.y) || barred(sight, this.view, next))) return;
     this.view.setPosition(next.x, next.y);
+  }
+
+  remove(): void {
+    this.view.destroy();
   }
 
   get awake(): boolean {
@@ -372,6 +406,28 @@ export class Foes {
         Math.abs(foe.x - body.x) < 4 * TILE &&
         Math.abs(foe.y - body.y) < 40
     );
+  }
+
+  /** Who is close enough to be met; what is astral, only from the astral. */
+  around(at: Point, astral: boolean): FoeKind[] {
+    return this.all
+      .filter((foe) => Math.abs(foe.x - at.x) < 7 * TILE && Math.abs(foe.y - at.y) < 6 * TILE)
+      .map(({ kind }) => kind)
+      .filter((kind) => PLANES[kind].includes('material') || astral);
+  }
+
+  /** Out of the room: the stalker, once it is somewhere else. */
+  dismiss(kind: FoeKind): void {
+    for (const foe of this.all.filter((one) => one.kind === kind)) {
+      this.all.splice(this.all.indexOf(foe), 1);
+      foe.remove();
+    }
+  }
+
+  /** Where that one stands, if it is in the room. */
+  find(kind: FoeKind): Point | null {
+    const foe = this.all.find((one) => one.kind === kind);
+    return foe ? { x: foe.x, y: foe.y } : null;
   }
 
   /** The bell of the tower: everyone remembers, and stays so. */

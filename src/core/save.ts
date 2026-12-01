@@ -168,6 +168,7 @@ export function loadSettings(): Settings {
     completedLevels: progress.completedLevels,
     unlockedLevels: progress.unlockedLevels,
     collectedShards: progress.collectedShards,
+    seenFoes: progress.seenFoes,
     tutorialDone: progress.tutorialDone,
   };
 }
@@ -190,6 +191,7 @@ export function saveSettings(settings: Settings): void {
     completedLevels: settings.completedLevels,
     unlockedLevels: settings.unlockedLevels,
     collectedShards: settings.collectedShards,
+    seenFoes: settings.seenFoes,
     tutorialDone: settings.tutorialDone,
   });
 }

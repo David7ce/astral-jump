@@ -1,6 +1,30 @@
+import { TILE } from '../config';
 import type { ParsedLevel } from '../content/level';
+import type { Point } from './thread';
 
 export const LIGHTS_PER_ROOM = 5;
+
+/** The false ones: they see the astral come, and go slower than it flies. */
+export const LURE = { sight: 3.5 * TILE, flee: 90, back: 50, away: 4 * TILE } as const;
+
+/**
+ * One step of a false light: away from the body while the astral is close, never
+ * further than its leash from home; alone, it drifts back.
+ */
+export function lure(at: Point, home: Point, astral: Point | null, body: Point | null, dt: number): Point {
+  const chased = astral !== null && body !== null && Math.hypot(astral.x - at.x, astral.y - at.y) < LURE.sight;
+  if (!chased) {
+    const far = Math.hypot(home.x - at.x, home.y - at.y);
+    const step = Math.min(far, LURE.back * dt);
+    return far === 0 ? at : { x: at.x + ((home.x - at.x) / far) * step, y: at.y + ((home.y - at.y) / far) * step };
+  }
+  const far = Math.hypot(at.x - body.x, at.y - body.y) || 1;
+  const x = at.x + ((at.x - body.x) / far) * LURE.flee * dt;
+  const y = at.y + ((at.y - body.y) / far) * LURE.flee * dt;
+  const out = Math.hypot(x - home.x, y - home.y);
+  const keep = out > LURE.away ? LURE.away / out : 1;
+  return { x: home.x + (x - home.x) * keep, y: home.y + (y - home.y) * keep };
+}
 
 /**
  * Where the lights of a room hang: they exist only in the astral world, in free

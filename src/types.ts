@@ -116,6 +116,13 @@ export interface EchoSpec {
   delay: number;
 }
 
+/** A cold light under the sphere: it leads the astral away from its body, and costs energy. */
+export interface FalseLightSpec {
+  type: 'false-light';
+  tx: number;
+  ty: number;
+}
+
 /** Said once, when the player reaches the column. */
 export interface SignSpec {
   type: 'sign';
@@ -131,6 +138,7 @@ export type LevelObject =
   | PlateSpec
   | GateSpec
   | EchoSpec
+  | FalseLightSpec
   | SignSpec;
 
 export interface LevelDef {
@@ -200,6 +208,8 @@ export interface Settings {
   completedLevels?: string[];
   unlockedLevels?: string[];
   collectedShards?: string[];
+  /** Enemies this player has met: the bestiary shows them. */
+  seenFoes?: string[];
   /** This player finished or skipped the lessons. */
   tutorialDone?: boolean;
 }

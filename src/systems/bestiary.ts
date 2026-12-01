@@ -22,7 +22,7 @@ export function isFoe(kind: string): kind is FoeKind {
 
 export const FOE = {
   stalker: { speed: 46 },
-  charger: { patrol: 46, run: 215, sight: 6 * TILE, warn: 0.5, dash: 0.9, rest: 1 },
+  charger: { patrol: 46, run: 215, sight: 6 * TILE, warn: 0.5, dash: 0.9, rest: 1, trip: 0.45 },
   seeker: { speed: 80, back: 95, sight: 7 * TILE },
   turncoat: { walk: 54, fly: 72, back: 170, rise: 0.5 },
   /** Seconds asleep after the light, and after landing a hit. */
@@ -41,9 +41,10 @@ export function midnightKind(kind: FoeKind): FoeKind {
 
 /**
  * Tiles an enemy on foot may use around its spawn: floor below, nothing solid in
- * the way, and never next to a lantern, an altar, the spawn or the door.
+ * the way, and never next to a lantern, an altar, the spawn or the door. The
+ * stalker does come up to a lantern: in its light it stands by a body and hurts nobody.
  */
-export function stretch(level: ParsedLevel, tx: number, ty: number, reach = 7): { from: number; to: number } {
+export function stretch(level: ParsedLevel, tx: number, ty: number, reach = 7, toLanterns = false): { from: number; to: number } {
   const at = new Map(level.tiles.map((tile) => [`${tile.tx},${tile.ty}`, tile.kind]));
   const havens = [
     ...level.spawns.filter((spawn) => spawn.kind === 'lantern' || spawn.kind === 'altar'),
@@ -55,7 +56,7 @@ export function stretch(level: ParsedLevel, tx: number, ty: number, reach = 7): 
     const floor = at.get(`${x},${ty + 1}`);
     if (here === 'wall' || here === 'ground' || here === 'hazard' || level.gates.includes(x)) return false;
     if (floor !== 'ground' && floor !== 'platform') return false;
-    return havens.every((haven) => Math.abs(haven.tx - x) > 1);
+    return havens.every((haven) => Math.abs(haven.tx - x) > (toLanterns && 'kind' in haven && haven.kind === 'lantern' ? 0 : 1));
   };
   let from = tx;
   let to = tx;
@@ -75,9 +76,14 @@ export function seek(at: Point, home: Point, prey: Point | null, dt: number, spe
 }
 
 export interface Charge {
-  mode: 'patrol' | 'warn' | 'run' | 'rest';
+  mode: 'patrol' | 'warn' | 'run' | 'trip' | 'sit' | 'rest';
   left: number;
   dir: 1 | -1;
+}
+
+/** Jumped over while it runs: it goes past, and loses its feet. */
+export function trip(state: Charge): Charge {
+  return state.mode === 'run' ? { ...state, mode: 'trip', left: FOE.charger.trip } : state;
 }
 
 /** The charger walks, stops to warn, runs in a straight line and gets tired. */
@@ -91,5 +97,6 @@ export function charge(state: Charge, x: number, prey: number | null, dt: number
   if (left > 0) return { ...state, left };
   if (state.mode === 'warn') return { ...state, mode: 'run', left: dash };
   if (state.mode === 'run') return { ...state, mode: 'rest', left: rest };
+  if (state.mode === 'trip') return { ...state, mode: 'sit', left: rest * 2 };
   return { ...state, mode: 'patrol', left: 0 };
 }

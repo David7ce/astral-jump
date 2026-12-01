@@ -3,6 +3,7 @@ import './style.css';
 import { PHYSICS, VIEW_H, VIEW_W } from './config';
 import { audio } from './audio/engine';
 import { loadSettings } from './core/save';
+import { BestiaryScene } from './scenes/BestiaryScene';
 import { BootScene } from './scenes/BootScene';
 import { CreditsScene } from './scenes/CreditsScene';
 import { GameScene } from './scenes/GameScene';
@@ -48,7 +49,7 @@ const game = new Phaser.Game({
       debug: false,
     },
   },
-  scene: [BootScene, ProfileScene, TitleScene, IntroScene, StoryScene, GameScene, CreditsScene, WorldMapScene, TimesScene],
+  scene: [BootScene, ProfileScene, TitleScene, IntroScene, StoryScene, GameScene, CreditsScene, WorldMapScene, TimesScene, BestiaryScene],
 });
 
 // Browsers only allow audio after a gesture, so the first one anywhere starts it.
@@ -130,6 +131,7 @@ if (import.meta.env.DEV) {
   };
   (window as unknown as { __lessons: typeof lessons }).__lessons = lessons;
   const query = new URLSearchParams(window.location.search);
+  if (query.has('record')) void import('./core/recorder').then(({ record }) => record(game));
   const room = query.get('room');
   if (room) {
     const wait = window.setInterval(() => {

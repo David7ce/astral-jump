@@ -7,6 +7,7 @@ import { characterKey } from '../core/art';
 import { loadSave, loadSettings, saveSettings, writeSave, activeProfile, hasProfile } from '../core/save';
 import { formatTime } from '../core/time';
 import { Run } from '../core/run';
+import { BESTIARY, met } from '../content/bestiary';
 import { totalShards } from '../content/chapters';
 import { helpFor, nextItem, titleMenu, type MenuId, type MenuItem } from '../core/menu';
 import { gamepad } from '../core/gamepad';
@@ -27,8 +28,8 @@ const CARD_Y = 330;
 const CARD_STEP = CARD_W + 12;
 const CARDS_X = 644;
 const MENU_X = 48;
-const MENU_Y = 182;
-const MENU_STEP = 29;
+const MENU_Y = 176;
+const MENU_STEP = 27;
 
 /** With fingers: big cards, two big buttons to play and a grid with the rest. */
 const TOUCH = {
@@ -273,6 +274,8 @@ export class TitleScene extends Phaser.Scene {
         return t(this.lang, 'title.map');
       case 'times':
         return t(this.lang, 'title.times');
+      case 'bestiary':
+        return t(this.lang, 'title.bestiary', { n: met(loadSettings().seenFoes), total: BESTIARY.length });
       case 'attic':
         return this.bonus
           ? t(this.lang, 'title.atticItem')
@@ -338,6 +341,8 @@ export class TitleScene extends Phaser.Scene {
         return this.openMap();
       case 'times':
         return this.openTimes();
+      case 'bestiary':
+        return this.openBestiary();
       case 'attic':
         return this.beginBonus();
       case 'tutorial':
@@ -367,6 +372,12 @@ export class TitleScene extends Phaser.Scene {
     this.starting = true;
     audio.start();
     this.scene.start('game', { run: Run.lessons(CHARACTERS[this.selected].id, null) });
+  }
+
+  private openBestiary(): void {
+    if (this.starting) return;
+    this.starting = true;
+    this.scene.start('bestiary', { selected: this.selected });
   }
 
   private openTimes(): void {

@@ -325,6 +325,46 @@ const SPRITES: Record<string, SpriteSpec> = {
     ],
     palette: { '#': '#0a0a12', d: '#4a5a6e', E: '#ff5a6a' },
   },
+  // The stalker with its head raised to the moon.
+  'stalker-up': {
+    rows: [
+      '.....####...',
+      '...##dEdE#..',
+      '..#dddddd#..',
+      '..#dddddd#..',
+      '..#d##ddd#..',
+      '...#dddd#...',
+      '.#dddddddd#.',
+      '.#d#dddd#d#.',
+      '.#d#dddd#d#.',
+      '.#d#dddd#d#.',
+      '.#d#dddd#d#.',
+      '..##dddd##..',
+      '...#dddd#...',
+      '...#d##d#...',
+      '...#d##d#...',
+      '..#dd##dd#..',
+      '..###..###..',
+    ],
+    palette: { '#': '#0a0a12', d: '#4a5a6e', E: '#ff5a6a' },
+  },
+  // Seated on the edge, its back to whoever comes: no eyes to fear.
+  'stalker-seat': {
+    rows: [
+      '....####....',
+      '...#dddd#...',
+      '..#dddddd#..',
+      '..#dddddd#..',
+      '..#dddddd#..',
+      '...#dddd#...',
+      '.##dddddd##.',
+      '#dd#dddd#dd#',
+      '#dd#dddd#dd#',
+      '#dddddddddd#',
+      '.##########.',
+    ],
+    palette: { '#': '#0a0a12', d: '#4a5a6e' },
+  },
   turncoat: {
     rows: [
       '.....##.....',
@@ -572,7 +612,7 @@ export function makeProps(scene: Phaser.Scene): void {
   }
 
   // What the light leaves of each enemy: the same figure, in a body of pale gold.
-  for (const key of ['walker', 'charger', 'stalker', 'turncoat', 'wisp', 'seeker'] as const) {
+  for (const key of ['walker', 'charger', 'stalker', 'stalker-up', 'turncoat', 'wisp', 'seeker'] as const) {
     const { rows, palette } = SPRITES[key];
     const light = Object.fromEntries(Object.entries(palette).map(([char, color]) => [char, char === '#' ? '#a8793a' : warm(color)]));
     makeTexture(scene, `${key}-lit`, Math.max(...rows.map((row) => row.length)), rows.length, (pen) => {

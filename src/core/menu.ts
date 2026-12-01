@@ -1,5 +1,5 @@
 /** The title menu as data, so its rules can be tested without a scene. */
-export type MenuId = 'continue' | 'new' | 'map' | 'times' | 'attic' | 'midnight' | 'players' | 'tutorial' | 'controls' | 'lang' | 'sound';
+export type MenuId = 'continue' | 'new' | 'map' | 'times' | 'bestiary' | 'attic' | 'midnight' | 'players' | 'tutorial' | 'controls' | 'lang' | 'sound';
 
 export interface MenuItem {
   id: MenuId;
@@ -11,6 +11,7 @@ export function titleMenu(state: { hasSave: boolean; attic: boolean; midnight?: 
     { id: 'new', enabled: true },
     { id: 'map', enabled: true },
     { id: 'times', enabled: true },
+    { id: 'bestiary', enabled: true },
     { id: 'attic', enabled: state.attic },
     { id: 'midnight', enabled: state.midnight === true },
     { id: 'tutorial', enabled: true },
