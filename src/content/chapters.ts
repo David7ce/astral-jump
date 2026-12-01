@@ -204,7 +204,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
       ],
       en: [
         'At the top, the astral door waits for whoever remembers its name.',
-        'You are not alone: other projectors left lamps burning on the stair.',
+        'You are not alone: other projectors left lanterns burning on the stair.',
         'Here a golden cord ties you to your body: only a lantern can take it further.',
       ],
     },

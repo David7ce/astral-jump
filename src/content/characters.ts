@@ -51,7 +51,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
   {
     id: 'vero',
     name: 'Vero',
-    title: { es: 'La ancla', en: 'The anchor' },
+    title: { es: 'El ancla', en: 'The anchor' },
     blurb: {
       es: 'Lenta y pesada. La proyección le cuesta menos y la barra dura más.',
       en: 'Slow and heavy. Projecting costs less and the bar lasts longer.',

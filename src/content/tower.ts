@@ -18,7 +18,7 @@ const gate = (tx: number, id: string): LevelObject => ({ type: 'gate', tx, id })
 export const TOWER_LEVELS: LevelDef[] = [
   {
     id: '3-1',
-    name: name('Faroles en la escalera', 'Lamps on the stair'),
+    name: name('Faroles en la escalera', 'Lanterns on the stair'),
     map: map(`
       ........WW..............................................
       ........WW..............................................
@@ -84,7 +84,7 @@ export const TOWER_LEVELS: LevelDef[] = [
       cutter(38, 8, 18, 3.4),
       ally(33, 15, 'Sella',
         ['La puerta cuenta las esquirlas que llevas, no las que te faltan.', 'Nada puede romper tu cordón. A ti sí: espera a que la sierra suba.'],
-        ['The door counts the shards you carry, not the ones you miss.', 'Nothing can break your cord. You, it can: wait for the saw to rise.']),
+        ['The door counts the shards you carry, not the ones you miss.', 'Nothing can break your cord. But the saw can break you: wait for it to rise.']),
     ],
   },
   {
@@ -119,7 +119,7 @@ export const TOWER_LEVELS: LevelDef[] = [
       cutter(54, 8, 18, 3.4),
       ally(60, 15, 'Lumen',
         ['Has llegado más lejos que mi farol.', 'Junto a este muro vive tu eco. Hace lo mismo que tú, un instante después. No te quedes quieto.'],
-        ['You got further than my lamp ever did.', 'Your echo lives by this wall. It does what you do, a moment later. Do not stand still.']),
+        ['You got further than my lantern ever did.', 'Your echo lives by this wall. It does what you do, a moment later. Do not stand still.']),
       { type: 'echo', from: 59, to: 67, delay: 1 },
     ],
   },
@@ -155,7 +155,7 @@ export const TOWER_LEVELS: LevelDef[] = [
       cutter(56, 9, 18, 3),
       ally(69, 15, 'Lumen',
         ['Aquí se me apagó el farol. A ti no.', 'Queda una sala: la campana. Te pedirá todo lo que sabes.'],
-        ['This is where my lamp went out. Yours did not.', 'One room is left: the bell. It will ask for everything you know.']),
+        ['This is where my lantern went out. Yours did not.', 'One room is left: the bell. It will ask for everything you know.']),
     ],
   },
   {
