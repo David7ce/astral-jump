@@ -34,6 +34,7 @@ import { PauseMenu, type PauseEntry } from '../ui/pause';
 import { Coach } from '../ui/coach';
 import { drawIcon } from '../ui/icons';
 import { CloseUp } from '../ui/closeup';
+import { Lights } from '../entities/Lights';
 import { showTouchPad } from '../ui/touch';
 import { hudScale, isTouch } from '../core/device';
 import type { AllySpec, Lang, LevelObject, SignSpec } from '../types';
@@ -100,6 +101,7 @@ export class GameScene extends Phaser.Scene {
   private bell: Phaser.GameObjects.Image | null = null;
   private lamps!: Lamps;
   private sphere!: Sphere;
+  private hidden: Lights | null = null;
 
   private motes!: Phaser.GameObjects.Particles.ParticleEmitter;
   private astralVeil!: Phaser.GameObjects.Rectangle;
@@ -193,6 +195,7 @@ export class GameScene extends Phaser.Scene {
     this.buildSpawns(data.respawn === true, data.at);
     this.buildUi();
     this.sphere = new Sphere(this, rules.thread * TILE);
+    this.hidden = this.run.tutorial ? null : new Lights(this, this.level);
     this.backdrop.maskAstral(this.sphere.mask);
     this.astralVeil.setMask(this.sphere.mask);
     this.wireEvents();
@@ -843,6 +846,11 @@ export class GameScene extends Phaser.Scene {
     this.checkLamps();
     this.lamps.step(dt, this.leftBody() ? this.player : null, LANTERN_REACH);
     this.sphere.step(dt, this.leftBody(), this.player);
+    const lit = this.hidden?.step(dt, this.astral.active ? this.player : null, (x, y) => this.sphere.holds(x, y)) ?? 0;
+    if (lit > 0) {
+      this.vitals.refillEnergy(ASTRAL.lightEnergy * lit);
+      audio.sfx('shard');
+    }
     this.paintWorlds();
     this.checkDoor();
     this.checkAllies();

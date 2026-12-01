@@ -48,6 +48,8 @@ export const ASTRAL = {
   burnoutMs: 1600,
   /** Shards restore a little energy the moment they are touched. */
   shardEnergy: 8,
+  /** A light found under the sphere. */
+  lightEnergy: 12,
   /** Potion sizes. */
   potionEnergy: 45,
   /** Astral jump: tiles ahead, energy it costs, and seconds between two. */

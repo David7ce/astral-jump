@@ -470,6 +470,22 @@ try {
   const hard = await fallFrom(true);
   check('down dives', hard > soft * 1.3, `${Math.round(soft)} ${Math.round(hard)}`);
 
+  // The lights: seen and taken only under the sphere.
+  await room('1-1');
+  const lightAt = await run('const l = s.hidden.lights[0]; return { x: l.x, y: l.y, alpha: l.core.alpha, n: s.hidden.left }');
+  check('no light is seen from the body', lightAt.alpha < 0.05, JSON.stringify(lightAt));
+  await run(`s.placeBody({ x: ${lightAt.x} - 70, y: 512 }); return 1`);
+  await wait(250);
+  await key('Shift', true);
+  await wait(450);
+  check('under the sphere it appears', (await run('return s.hidden.lights[0].core.alpha')) > 0.7);
+  await shot('lights');
+  await run(`s.vitals.energy = 30; s.player.body.reset(${lightAt.x}, ${lightAt.y} + 24); return 1`);
+  await wait(120);
+  check('the astral takes it and recovers energy', (await run('return s.hidden.left')) === lightAt.n - 1 && (await state()).energy > 34, JSON.stringify(await state()));
+  await key('Shift', false);
+  await wait(200);
+
   // Letting go always leaves the astral: in mid-air, back where the body was.
   await room('1-1', 8);
   const homeAt = await state();
@@ -748,6 +764,8 @@ try {
   await room('2-3', 48);
   await wait(1600);
   await shot('phone-2-3');
+  const offLevel = await run("const m = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.top + r.height / 2; }; return Math.abs(m('.stick') - m('[data-touch=astral]'))");
+  check('phone: SHIFT is level with the stick', offLevel < 2, offLevel);
   check('phone: no SHIFT key in the status', await run('return !s.hud.showsKey'));
   await room('3-1', 5);
   await wait(1200);

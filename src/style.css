@@ -57,6 +57,8 @@ body {
 /* Sizes follow the short side: the same pad fits a small phone and a tablet. */
 .touch {
   --pad: clamp(44px, 14vmin, 76px);
+  --base: calc(var(--pad) * 1.85);
+  --shift: calc(var(--pad) * 1.4);
   position: absolute;
   inset: 0;
   z-index: 5;
@@ -91,7 +93,6 @@ body {
 }
 
 .stick {
-  --base: calc(var(--pad) * 1.85);
   display: grid;
   place-items: center;
   width: var(--base);
@@ -118,8 +119,10 @@ body {
   border-color: var(--cyan);
 }
 
+/* Off the edge, where a thumb rests, and level with the centre of the stick. */
 .touch__act {
-  right: calc(14px + var(--right));
+  right: calc(clamp(34px, 11vmin, 80px) + var(--right));
+  bottom: calc(18px + (var(--base) - var(--shift)) / 2 + var(--bottom));
 }
 
 .touch button {
@@ -144,9 +147,9 @@ body {
 .touch__act button {
   border-color: rgba(242, 196, 107, 0.55);
   color: #f2c46b;
-  width: calc(var(--pad) * 1.1);
-  height: calc(var(--pad) * 1.1);
-  font-size: calc(var(--pad) * 0.26);
+  width: var(--shift);
+  height: var(--shift);
+  font-size: calc(var(--pad) * 0.32);
 }
 
 .touch__act [data-touch='light'] {
@@ -173,8 +176,8 @@ body {
 /* The light goes over the others: two thumbs, two buttons in reach. */
 .touch [data-touch='light'] {
   position: absolute;
-  right: 0;
-  bottom: calc(100% + 10px);
+  right: calc((var(--shift) - var(--pad)) / 2);
+  bottom: calc(100% + 12px);
 }
 
 .full {
