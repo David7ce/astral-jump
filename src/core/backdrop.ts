@@ -438,7 +438,7 @@ export class Backdrop {
       .setScrollFactor(0)
       .setDepth(DEPTH.fog)
       .setAlpha(0)
-      .setScale(4.4)
+      .setScale(5.4)
       .setBlendMode(Phaser.BlendModes.SCREEN);
     // The hour of the day, laid over the whole room under the HUD.
     this.light = scene.add
