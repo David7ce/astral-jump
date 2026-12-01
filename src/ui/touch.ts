@@ -1,14 +1,14 @@
 import type { PadEvent } from '../core/input';
-import { crossDirections } from './cross';
+import { knobAt, stickDirections } from './stick';
 import { isTurned } from './turn';
 
 type Control = PadEvent['control'];
 
 let root: HTMLElement | null = null;
-/** ASTRAL is a switch: one thumb cannot hold it and fly at the same time. */
-let projected = false;
-/** What each finger holds: on the cross it can be two directions at once. */
+/** What each finger holds: on the stick it can be two directions at once. */
 const held = new Map<number, readonly Control[]>();
+/** The finger on the stick: it keeps it until it lifts, wherever it goes. */
+let thumb: number | null = null;
 
 function send(control: Control, down: boolean): void {
   root?.querySelector(`[data-touch="${control}"]`)?.classList.toggle('is-down', down);
@@ -25,60 +25,59 @@ function hold(id: number, next: readonly Control[]): void {
   for (const control of after) if (!before.has(control)) send(control, true);
 }
 
+function moveKnob(x: number, y: number): void {
+  const knob = root?.querySelector<HTMLElement>('.stick i');
+  if (knob) knob.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+}
+
 function release(id: number): void {
-  if (held.has(id) || crossed.has(id)) {
-    crossed.delete(id);
-    hold(id, []);
+  if (id === thumb) {
+    thumb = null;
+    moveKnob(0, 0);
+    root?.querySelector('.stick')?.classList.remove('is-down');
   }
+  if (held.has(id)) hold(id, []);
 }
 
-/** Fingers that went down on the cross: they slide over it until they lift. */
-const crossed = new Set<number>();
-
-function elementAt(event: PointerEvent): Element | null {
-  return document.elementFromPoint(event.clientX, event.clientY);
-}
-
-/** Eight directions, measured on the cross as it is seen, turned or not. */
-function onCross(event: PointerEvent): readonly Control[] {
-  const cross = root?.querySelector('.touch__move')?.getBoundingClientRect();
-  if (!cross) return [];
-  const dx = event.clientX - (cross.left + cross.width / 2);
-  const dy = event.clientY - (cross.top + cross.height / 2);
+/** Where the thumb is from the centre of the stick, as the stick is seen, turned or not. */
+function push(event: PointerEvent): void {
+  const base = root?.querySelector('.stick')?.getBoundingClientRect();
+  if (!base) return;
+  const dx = event.clientX - (base.left + base.width / 2);
+  const dy = event.clientY - (base.top + base.height / 2);
   const [x, y] = isTurned() ? [dy, -dx] : [dx, dy];
-  return crossDirections(x, y, cross.width * 0.1);
+  const radius = base.width / 2;
+  const knob = knobAt(x, y, radius * 0.62);
+  moveKnob(knob.x, knob.y);
+  hold(event.pointerId, stickDirections(x, y, radius * 0.28));
 }
 
 /**
- * The on-screen pad. It only reports presses; the game keeps the state, so a
- * phone and a keyboard go through exactly the same path.
+ * The on-screen pad: a stick and buttons, all held. It only reports presses; the
+ * game keeps the state, so a phone and a keyboard go through the same path.
  */
 export function wireTouchPad(element: HTMLElement): void {
   root = element;
 
   element.addEventListener('pointerdown', (event) => {
-    const hit = elementAt(event);
+    const hit = document.elementFromPoint(event.clientX, event.clientY);
     if (hit?.closest('.touch__move')) {
       event.preventDefault();
+      if (thumb !== null) return;
+      thumb = event.pointerId;
       element.setPointerCapture(event.pointerId);
-      crossed.add(event.pointerId);
-      hold(event.pointerId, onCross(event));
+      element.querySelector('.stick')?.classList.add('is-down');
+      push(event);
       return;
     }
     const control = hit?.closest<HTMLElement>('[data-touch]')?.dataset.touch as Control | undefined;
     if (!control) return;
     event.preventDefault();
-    if (control === 'astral') {
-      projected = !projected;
-      send('astral', projected);
-      return;
-    }
     element.setPointerCapture(event.pointerId);
     hold(event.pointerId, [control]);
   });
-  // The thumb slides over the cross without lifting.
   element.addEventListener('pointermove', (event) => {
-    if (crossed.has(event.pointerId)) hold(event.pointerId, onCross(event));
+    if (event.pointerId === thumb) push(event);
   });
   for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
     element.addEventListener(end, (event) => release(event.pointerId));
@@ -86,22 +85,13 @@ export function wireTouchPad(element: HTMLElement): void {
   element.addEventListener('contextmenu', (event) => event.preventDefault());
 }
 
-/** The astral came back on its own: the switch goes off with it. */
-export function dropTouchAstral(): void {
-  if (!projected) return;
-  projected = false;
-  send('astral', false);
-}
-
 /** The pad only exists while a room is being played: menus take the whole screen. */
 export function showTouchPad(on: boolean, light = true): void {
   if (!root) return;
-  if (!on) for (const id of [...held.keys(), ...crossed]) release(id);
+  if (!on) {
+    for (const id of [...held.keys()]) release(id);
+    if (thumb !== null) release(thumb);
+  }
   root.classList.toggle('is-off', !on);
   root.classList.toggle('no-light', !light);
-}
-
-export function resetTouchPad(): void {
-  dropTouchAstral();
-  showTouchPad(false);
 }

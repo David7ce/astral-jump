@@ -30,6 +30,13 @@ const MENU_X = 48;
 const MENU_Y = 182;
 const MENU_STEP = 29;
 
+/** With fingers: big cards, two big buttons to play and a grid with the rest. */
+const TOUCH = {
+  card: { w: 206, h: 246, x: 133, y: 196, step: 216 },
+  play: { x: 678, y: 79, w: 246, h: 76, step: 86 },
+  grid: { x: 30, y: 346, w: 172, h: 74, columns: 5, stepX: 182, stepY: 84 },
+};
+
 export class TitleScene extends Phaser.Scene {
   private lang: Lang = 'es';
   private selected = 0;
@@ -39,6 +46,9 @@ export class TitleScene extends Phaser.Scene {
   private bonus = false;
   private midnight = false;
   private starting = false;
+  /** The body tapped last: tapping it again plays with it. */
+  private tapped = -1;
+  private touch = false;
   private menu: MenuItem[] = [];
   private menuIndex = 0;
   private rows: Phaser.GameObjects.Text[] = [];
@@ -67,6 +77,8 @@ export class TitleScene extends Phaser.Scene {
     this.midnight = settings.midnightUnlocked === true || this.bestMs > 0;
     this.cards = [];
     this.starting = false;
+    this.tapped = -1;
+    this.touch = isTouch();
     this.menu = titleMenu({ hasSave: this.save !== null, attic: this.bonus, midnight: this.midnight });
     this.menuIndex = Math.max(0, this.menu.findIndex((item) => item.id === data.focus));
     this.rows = [];
@@ -95,9 +107,9 @@ export class TitleScene extends Phaser.Scene {
     veil.fillRect(0, 0, VIEW_W, VIEW_H);
 
     this.add
-      .text(VIEW_W / 2, 76, 'ASTRAL JUMP', {
+      .text(VIEW_W / 2, this.touch ? 34 : 76, 'ASTRAL JUMP', {
         fontFamily: 'monospace',
-        fontSize: '54px',
+        fontSize: this.touch ? '40px' : '54px',
         color: '#f2e8d5',
       })
       .setOrigin(0.5)
@@ -110,7 +122,8 @@ export class TitleScene extends Phaser.Scene {
         fontSize: '14px',
         color: '#b9c4d8',
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setVisible(!this.touch);
 
     this.add
       .text(CARDS_X, 176, t(this.lang, 'title.choose'), {
@@ -119,18 +132,13 @@ export class TitleScene extends Phaser.Scene {
         color: '#7f93b8',
       })
       .setOrigin(0.5)
-      .setLetterSpacing(4);
+      .setLetterSpacing(4)
+      .setVisible(!this.touch);
 
     CHARACTERS.forEach((character, index) => this.buildCard(character, index));
 
     this.menu.forEach((_, index) => {
-      const row = this.add
-        .text(MENU_X, MENU_Y + index * MENU_STEP, '', {
-          fontFamily: 'monospace',
-          fontSize: '15px',
-          fixedWidth: 270,
-          padding: { x: 12, y: 5 },
-        })
+      const row = this.buildRow(index)
         .setInteractive({ useHandCursor: true });
       row.on('pointerover', () => this.focusItem(index));
       row.on('pointerdown', () => {
@@ -141,7 +149,7 @@ export class TitleScene extends Phaser.Scene {
     });
 
     this.hint = this.add
-      .text(24, VIEW_H - 16, '', { fontFamily: 'monospace', fontSize: '12px', color: '#98a6c4' })
+      .text(24, VIEW_H - (this.touch ? 10 : 16), '', { fontFamily: 'monospace', fontSize: '12px', color: '#98a6c4' })
       .setOrigin(0, 1);
 
     this.add
@@ -227,6 +235,23 @@ export class TitleScene extends Phaser.Scene {
     kb?.on('keydown-P', () => this.closeControls() || this.openPlayers());
   }
 
+  private buildRow(index: number): Phaser.GameObjects.Text {
+    const text = (x: number, y: number, style: Phaser.Types.GameObjects.Text.TextStyle) =>
+      this.add.text(x, y, '', { fontFamily: 'monospace', ...style });
+    if (!this.touch) return text(MENU_X, MENU_Y + index * MENU_STEP, { fontSize: '15px', fixedWidth: 270, padding: { x: 12, y: 5 } });
+    const button = (x: number, y: number, w: number, h: number, size: number) =>
+      text(x, y, { fontSize: `${size}px`, fixedWidth: w, fixedHeight: h, align: 'center', padding: { x: 0, y: Math.round((h - size) / 2) - 2 } });
+    const { play, grid } = TOUCH;
+    const first = this.menu.findIndex((item) => item.id === 'map');
+    if (index < first) {
+      // One button alone takes the room of the two.
+      const tall = first === 1 ? play.h + play.step : play.h;
+      return button(play.x, play.y + index * play.step, play.w, tall, 21);
+    }
+    const n = index - first;
+    return button(grid.x + (n % grid.columns) * grid.stepX, grid.y + Math.floor(n / grid.columns) * grid.stepY, grid.w, grid.h, 15);
+  }
+
   private moveMenu(delta: number): void {
     if (this.closeControls()) return;
     this.focusItem(nextItem(this.menuIndex, delta, this.menu.length));
@@ -274,7 +299,7 @@ export class TitleScene extends Phaser.Scene {
       const item = this.menu[index];
       const focused = index === this.menuIndex;
       row
-        .setText(`${focused ? '>' : ' '} ${this.label(item.id)}`)
+        .setText(this.touch ? this.label(item.id) : `${focused ? '>' : ' '} ${this.label(item.id)}`)
         .setColor(!item.enabled ? '#7f8798' : focused ? '#ffffff' : '#f2c46b')
         .setBackgroundColor(focused ? '#354363' : '#151029');
     });
@@ -289,6 +314,8 @@ export class TitleScene extends Phaser.Scene {
         ? t(this.lang, 'title.atticHint', { total: totalShards() })
         : item.id === 'midnight'
           ? t(this.lang, item.enabled ? 'title.midnightHint' : 'title.midnightNeeds')
+          : this.tapped >= 0 && this.tapped === this.selected && !gamepad.connected
+          ? `${CHARACTERS[this.selected].name.toUpperCase()} · ${t(this.lang, 'title.helpTwice')}`
           : t(this.lang, helpFor({ pad: gamepad.connected, touch: isTouch() }));
     if (this.hint.text !== help) this.hint.setText(help);
   }
@@ -350,48 +377,57 @@ export class TitleScene extends Phaser.Scene {
 
   private buildCard(character: CharacterDef, index: number): void {
     const total = CHARACTERS.length;
-    const x = CARDS_X + (index - (total - 1) / 2) * CARD_STEP;
+    const { card } = TOUCH;
+    const x = this.touch ? card.x + index * card.step : CARDS_X + (index - (total - 1) / 2) * CARD_STEP;
+    const [w, h] = this.touch ? [card.w, card.h] : [CARD_W, CARD_H];
+    const big = this.touch;
 
     const panel = this.add.graphics();
     const portrait = this.add
-      .image(0, -100, characterKey(character.id, 'idle'))
-      .setScale(1.55)
+      .image(0, big ? -110 : -100, characterKey(character.id, 'idle'))
+      .setScale(big ? 2.6 : 1.55)
       .setOrigin(0.5, 0);
     const name = this.add
-      .text(0, 6, character.name.toUpperCase(), {
+      .text(0, big ? 32 : 6, character.name.toUpperCase(), {
         fontFamily: 'monospace',
-        fontSize: '17px',
+        fontSize: big ? '22px' : '17px',
         color: '#f2e8d5',
       })
       .setOrigin(0.5);
     const role = this.add
-      .text(0, 26, character.title[this.lang], {
+      .text(0, big ? 54 : 26, character.title[this.lang], {
         fontFamily: 'monospace',
-        fontSize: '12px',
+        fontSize: big ? '14px' : '12px',
         color: '#8fe6ff',
       })
       .setOrigin(0.5);
     const blurb = this.add
-      .text(0, 44, character.blurb[this.lang], {
+      .text(0, big ? 68 : 44, character.blurb[this.lang], {
         fontFamily: 'monospace',
-        fontSize: '11px',
+        fontSize: big ? '12px' : '11px',
         color: '#9aa8c6',
         align: 'center',
-        wordWrap: { width: CARD_W - 24 },
-        lineSpacing: 3,
+        wordWrap: { width: w - 18 },
+        lineSpacing: big ? 0 : 3,
       })
       .setOrigin(0.5, 0);
 
-    const container = this.add.container(x, CARD_Y, [panel, portrait, name, role, blurb]);
-    container.setSize(CARD_W, CARD_H);
+    const container = this.add.container(x, big ? card.y : CARD_Y, [panel, portrait, name, role, blurb]);
+    container.setSize(w, h);
     // Phaser normalises the pointer by the display origin (half the container
     // size) before testing the shape, so the rectangle is given from the
     // container's top-left corner, not from its centre.
     container.setInteractive(
-      new Phaser.Geom.Rectangle(0, 6, CARD_W, CARD_H),
+      new Phaser.Geom.Rectangle(0, 6, w, h),
       Phaser.Geom.Rectangle.Contains
     );
     container.on('pointerdown', () => {
+      if (this.closeControls()) return;
+      if (this.tapped === index && this.selected === index) {
+        this.begin(this.save !== null);
+        return;
+      }
+      this.tapped = index;
       this.selected = index;
       this.refresh();
       this.refreshMenu();
@@ -412,12 +448,13 @@ export class TitleScene extends Phaser.Scene {
       const selected = index === this.selected;
       panel.clear();
       panel.fillStyle(selected ? 0x1b1636 : 0x0d0b1a, selected ? 0.92 : 0.72);
-      panel.fillRect(-CARD_W / 2, -CARD_H / 2 + 6, CARD_W, CARD_H);
+      const [w, h] = this.touch ? [TOUCH.card.w, TOUCH.card.h] : [CARD_W, CARD_H];
+      panel.fillRect(-w / 2, -h / 2 + 6, w, h);
       panel.lineStyle(2, selected ? 0x8fe6ff : 0x3a3358, selected ? 1 : 0.8);
-      panel.strokeRect(-CARD_W / 2, -CARD_H / 2 + 6, CARD_W, CARD_H);
+      panel.strokeRect(-w / 2, -h / 2 + 6, w, h);
       if (selected) {
         panel.lineStyle(1, 0xf2c46b, 0.5);
-        panel.strokeRect(-CARD_W / 2 + 5, -CARD_H / 2 + 11, CARD_W - 10, CARD_H - 10);
+        panel.strokeRect(-w / 2 + 5, -h / 2 + 11, w - 10, h - 10);
       }
       // No scaling here: nearest-neighbour text loses whole rows of pixels.
       card.setAlpha(selected ? 1 : 0.8);

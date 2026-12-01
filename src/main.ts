@@ -68,13 +68,40 @@ if (pad) {
   showTouchPad(false);
 }
 const turn = wireTurn(game, isTouch);
-const armTouch = () => {
-  markTouch();
+// The words, the pad and the camera follow the device, also if it changes.
+const device = () => {
+  document.body.classList.toggle('touch-device', isTouch());
   turn();
-  document.body.classList.add('touch-device');
 };
-if (isTouch()) armTouch();
-window.addEventListener('touchstart', armTouch, { once: true, passive: true });
+const used = (fingers: boolean) => {
+  if (isTouch() === fingers) return;
+  markTouch(fingers);
+  device();
+};
+device();
+window.addEventListener('touchstart', () => used(true), { passive: true });
+window.addEventListener('keydown', (event) => {
+  // The keyboard of a phone is not a sign of a computer.
+  if (event.isTrusted && event.key !== 'Unidentified') used(false);
+});
+window.matchMedia('(pointer: coarse)').addEventListener('change', device);
+
+// iPhones have no fullscreen for pages: there the button does not appear.
+const full = document.getElementById('full');
+if (full && document.fullscreenEnabled) {
+  full.hidden = false;
+  full.addEventListener('click', () => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen();
+      return;
+    }
+    const screenTurn = screen.orientation as ScreenOrientation & { lock?: (to: string) => Promise<void> };
+    document.documentElement
+      .requestFullscreen({ navigationUI: 'hide' })
+      .then(() => screenTurn?.lock?.('landscape'))
+      .catch(() => undefined);
+  });
+}
 
 // Dev hook: a browser session (or a Playwright run) can read the live scene
 // without guessing from pixels. Stripped from the production bundle.

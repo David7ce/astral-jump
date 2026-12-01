@@ -21,18 +21,15 @@
     <div id="game"></div>
 
     <div class="touch is-off" id="touch">
-      <div class="touch__move">
-        <i></i><i></i><i></i><i></i>
-        <span data-touch="up" aria-hidden="true">▲</span>
-        <span data-touch="left" aria-hidden="true">◀</span>
-        <span data-touch="right" aria-hidden="true">▶</span>
-        <span data-touch="down" aria-hidden="true">▼</span>
+      <div class="touch__move" aria-hidden="true">
+        <div class="stick"><i></i></div>
       </div>
       <div class="touch__act">
         <button type="button" data-touch="light" aria-label="Light">LIGHT</button>
-        <button type="button" data-touch="astral" aria-label="Astral projection, on and off">SHIFT</button>
+        <button type="button" data-touch="astral" aria-label="Astral projection, held">SHIFT</button>
       </div>
     </div>
+    <button type="button" class="full" id="full" aria-label="Fullscreen" hidden>⛶</button>
     </div>
 
     <script type="module" src="/src/main.ts"></script>

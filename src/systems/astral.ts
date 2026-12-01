@@ -31,8 +31,8 @@ export class AstralSystem {
   }
 
   /**
-   * `canMaterialise` is false while the body is inside a wall; the projection
-   * then holds until the player is somewhere a body fits.
+   * Letting go always comes back. `canMaterialise` is false where a body cannot
+   * be, in mid-air or inside a wall: then the astral is recalled to its body.
    */
   update(dt: number, want: boolean, canMaterialise: boolean): void {
     if (!want) this.struck = false;
@@ -52,9 +52,9 @@ export class AstralSystem {
       }
     }
 
-    if (!want && this.active && canMaterialise) {
+    if (!want && this.active) {
       this.active = false;
-      this.bus.emit('astral:exit', { reason: 'manual' });
+      this.bus.emit('astral:exit', { reason: canMaterialise ? 'manual' : 'recall' });
     }
 
     this.vitals.update(dt, this.active);

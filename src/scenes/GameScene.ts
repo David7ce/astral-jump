@@ -33,7 +33,8 @@ import { Dialogue } from '../ui/dialogue';
 import { PauseMenu, type PauseEntry } from '../ui/pause';
 import { Coach } from '../ui/coach';
 import { drawIcon } from '../ui/icons';
-import { dropTouchAstral, resetTouchPad, showTouchPad } from '../ui/touch';
+import { CloseUp } from '../ui/closeup';
+import { showTouchPad } from '../ui/touch';
 import { isTouch } from '../core/device';
 import type { AllySpec, Lang, LevelObject, SignSpec } from '../types';
 
@@ -210,7 +211,7 @@ export class GameScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.game.events.off(Phaser.Core.Events.BLUR, onBlur);
       this.keys.destroy();
-      resetTouchPad();
+      showTouchPad(false);
       this.calmWorld();
     });
 
@@ -218,6 +219,7 @@ export class GameScene extends Phaser.Scene {
     music.setAstral(false);
     music.setVolume(0.9);
 
+    if (isTouch()) new CloseUp(this);
     this.showCapacity();
     if (!data.at) this.cameras.main.fadeIn(420, 5, 4, 12);
   }
@@ -658,11 +660,14 @@ export class GameScene extends Phaser.Scene {
 
   private buildPauseButton(): void {
     // A finger needs more room than a pointer.
-    const [w, h] = isTouch() ? [64, 58] : [36, 30];
+    const [w, h] = isTouch() ? [64, 50] : [36, 30];
+    const at: [number, number] = isTouch() ? [VIEW_W - 34, 112] : [VIEW_W - 32, 98];
     const icon = this.add.graphics().setPosition(VIEW_W - 32, 98).setScrollFactor(0).setDepth(DEPTH.hud);
     drawIcon(icon, 'pause', 0x98a6c4);
+    if (isTouch()) icon.setScale(1.7);
+    icon.setPosition(...at);
     this.add
-      .zone(VIEW_W - 32, 98, w, h)
+      .zone(...at, w, h)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud)
       .setInteractive({ useHandCursor: true })
@@ -771,8 +776,6 @@ export class GameScene extends Phaser.Scene {
     this.lightWait = Math.max(0, this.lightWait - dt);
     if (this.keys.consume('interact')) this.light();
     this.astral.update(dt, held, this.canMaterialise());
-    // Back in the body without asking (a blow, an empty bar): the switch goes off too.
-    if (!this.astral.active) dropTouchAstral();
     this.coach?.update(this.player.x, this.astral.active);
     this.hud.setEnergy(this.vitals.ratio, this.astral.active, this.astral.locked);
     this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
@@ -921,10 +924,11 @@ export class GameScene extends Phaser.Scene {
    * Where the player wakes up. A blow always returns them to the body (to firm
    * ground, if it was left in the air); with the thread, only a lantern moves it.
    */
-  private wakeUpAt(reason: 'manual' | 'empty' | 'hurt' | 'level'): Point | null {
+  private wakeUpAt(reason: 'manual' | 'recall' | 'empty' | 'hurt' | 'level'): Point | null {
     if (!this.ghost || reason === 'level') return null;
     const body = { x: this.ghost.x, y: this.ghost.y };
     if (reason === 'hurt') return this.ghostStood ? body : (this.safe ?? body);
+    if (reason === 'recall') return this.ghostStood ? body : (this.safe ?? body);
     if (!this.run.rules.anchored) return null;
     return (reason === 'manual' ? this.threads.comeBack() : null) ?? body;
   }
@@ -988,13 +992,24 @@ export class GameScene extends Phaser.Scene {
 
   /**
    * You can only come back to the body with your feet on something that exists
-   * in the material world. Materialising in mid-air, inside a wall or on an
-   * astral slab would drop the player into the void, so it waits.
+   * in the material world. Letting go in mid-air, inside a wall or on an astral
+   * slab returns to where the body was left.
    */
   private canMaterialise(): boolean {
     // With the thread the body never moves with the astral: it can always return.
     if (this.run.rules.anchored) return true;
-    return (this.standsOnStone() || this.padUnder() !== null) && !this.embeddedInWall();
+    if (this.embeddedInWall()) return false;
+    return this.standsOnStone() || this.padUnder() !== null || this.stoneJustBelow();
+  }
+
+  /** Skimming the ground is standing on it: nobody lets go on the exact pixel. */
+  private stoneJustBelow(): boolean {
+    const { body } = this.player;
+    const tx = Math.floor(this.player.x / TILE);
+    return [8, 26].some((gap) => {
+      const kind = this.cells.get(`${tx},${Math.floor((body.bottom + gap) / TILE)}`);
+      return kind === 'ground' || kind === 'platform';
+    });
   }
 
   /** Is any part of the body inside a wall cell? */

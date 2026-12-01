@@ -469,6 +469,27 @@ try {
   const hard = await fallFrom(true);
   check('down dives', hard > soft * 1.3, `${Math.round(soft)} ${Math.round(hard)}`);
 
+  // Letting go always leaves the astral: in mid-air, back where the body was.
+  await room('1-1', 8);
+  const homeAt = await state();
+  await key('Shift', true);
+  await key('w', true);
+  await until((n) => n.ty <= 10, 3000);
+  await key('w', false);
+  await key('Shift', false);
+  await wait(150);
+  const recalled = await state();
+  check('letting go in mid-air returns to the body', !recalled.astral && Math.abs(recalled.x - homeAt.x) < 6 && Math.abs(recalled.y - homeAt.y) < 6, JSON.stringify(recalled));
+  await room('1-1', 19);
+  await key('Shift', true);
+  await key('d', true);
+  await until((n) => n.tx === 21, 3000);
+  await key('Shift', false);
+  await key('d', false);
+  await wait(200);
+  const unwalled = await state();
+  check('letting go inside a wall returns to the body', !unwalled.astral && unwalled.tx <= 20, JSON.stringify(unwalled));
+
   // The lessons, played with the keys they teach.
   const titleOn = async () => {
     await run(`window.__game.scene.getScenes(true).forEach((x) => window.__game.scene.stop(x.scene.key)); window.__game.scene.start('title', {}); return 1`);
@@ -517,6 +538,8 @@ try {
     }
     await wait(80);
   }
+  // Letting go before landing would be a way back, not across.
+  await until((n) => n.tx >= 40 && n.y >= 505, 2500);
   await key('Shift', false);
   await until((n) => !n.astral, 4000);
   await wait(100);
@@ -536,6 +559,9 @@ try {
   await key('d', true);
   await until((n) => n.tx >= 53, 3000);
   await key('d', false);
+  await key('s', true);
+  await until((n) => n.y >= 505, 2000);
+  await key('s', false);
   await key('Shift', false);
   await until((n) => !n.astral, 3000);
   await wait(100);
@@ -580,7 +606,10 @@ try {
   await run(`window.__lessons(); return 1`);
   await wait(1000);
   await shot('phone-tutorial');
-  const spot = (name) => name === 'corner' ? run(`const r = document.querySelector('.touch__move').getBoundingClientRect(); return { x: r.left + r.width * 5 / 6, y: r.top + r.height / 6 }`) : run(`const r = document.querySelector('[data-touch="${name}"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }`);
+  const arrows = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1], corner: [0.75, -0.75] };
+  const spot = (name) => arrows[name]
+    ? run(`const r = document.querySelector('.stick').getBoundingClientRect(); const [x, y] = ${JSON.stringify(arrows[name])}; const [dx, dy] = document.body.classList.contains('is-turned') ? [-y, x] : [x, y]; return { x: r.left + r.width / 2 + dx * r.width * 0.4, y: r.top + r.height / 2 + dy * r.width * 0.4 }`)
+    : run(`const r = document.querySelector('[data-touch="${name}"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }`);
   // The protocol cannot lift one finger and keep another: a lifted one stays in
   // the list as a still point, and the page is told that its pointer went up.
   await run(`window.addEventListener('pointerdown', (e) => { window.__pointer = e.pointerId; }, true); return 1`);
@@ -618,15 +647,11 @@ try {
   check('phone: one thumb on the corner walks and jumps', (await state()).tx >= 13, JSON.stringify(await state()));
   await until((n) => n.tx >= 18, 3000);
   await finger(2, 'astral');
-  await wait(60);
-  await finger(2, null);
   const through = await until((n) => n.tx >= 24, 6000);
-  check('phone: ASTRAL stays on without holding it', through?.astral === true, JSON.stringify(through));
+  check('phone: SHIFT held leaves the body', through?.astral === true, JSON.stringify(through));
   await shot('phone-astral');
-  await finger(2, 'astral');
-  await wait(60);
   await finger(2, null);
-  check('phone: ASTRAL again comes back', (await until((n) => !n.astral, 3000)) !== null);
+  check('phone: letting go of SHIFT comes back', (await until((n) => !n.astral, 3000)) !== null);
   await finger(1, null);
   await wait(100);
   const before = await state();
@@ -660,13 +685,15 @@ try {
   await finger(1, null);
   await wait(900);
   await finger(1, 'astral');
-  await wait(60);
-  await finger(1, null);
-  await wait(100);
+  await wait(160);
   await run('s.hurt(0); return 1');
   await wait(400);
-  check('phone: a blow switches ASTRAL off', await run(`return !s.astral.active && !document.querySelector('[data-touch="astral"]').classList.contains('is-down')`));
-  const pauseAt = await toPage(928, 98);
+  check('phone: a blow wakes up, with SHIFT still held', await run('return !s.astral.active'));
+  await finger(1, null);
+  await wait(100);
+  check('phone: the room is closer and the interface is not', await run("return s.cameras.main.zoom === 1.25 && s.cameras.getCamera('ui').zoom === 1"));
+  check('phone: fullscreen is offered', await run("return getComputedStyle(document.getElementById('full')).display !== 'none'"));
+  const pauseAt = await toPage(926, 112);
   await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pauseAt] });
   await wait(60);
   await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -692,9 +719,9 @@ try {
     await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await wait(300);
   };
-  await tap(928, 98);
+  await tap(926, 112);
   await shot('phone-upright-pause');
-  const music = await run('return s.pauseMenu.rows[3].y + 18');
+  const music = await run('return s.pauseMenu.rows[3].y + 20');
   await tap(530, music);
   check('phone upright: the slider follows the finger', Math.abs((await run('return s.pauseMenu.rows[3].entry.level.get()')) - 0.5) < 0.11);
   await tap(300, await rowAt('play'));
@@ -706,8 +733,13 @@ try {
   check('phone upright: the arrow walks', moved !== null);
   await titleOn();
   await shot('phone-upright-title');
-  await tap(800, 330);
+  await tap(565, 200);
   check('phone upright: a tap chooses a body', (await run(`return window.__game.scene.getScene('title').selected`)) === 2);
+  await shot('phone-upright-chosen');
+  await tap(565, 200);
+  await wait(600);
+  check('phone upright: a second tap plays', await run("return window.__game.scene.isActive('game') || window.__game.scene.isActive('intro')"));
+  await titleOn();
   await send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true });
   await wait(700);
   check('phone lying down: nothing turned', await run(`return !document.body.classList.contains('is-turned') && window.__game.canvas.getBoundingClientRect().width > 650`));

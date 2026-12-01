@@ -1,11 +1,14 @@
-/** Is this played with the fingers? The screen says it, or the first touch does. */
+/**
+ * Fingers or keys? A phone or a tablet is always fingers; on a computer with a
+ * touch screen it is whatever was used last.
+ */
 let touched = false;
 
 export function isTouch(): boolean {
-  if (touched) return true;
-  return typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true;
+  if (typeof window === 'undefined') return touched;
+  return touched || window.matchMedia?.('(pointer: coarse)').matches === true;
 }
 
-export function markTouch(): void {
-  touched = true;
+export function markTouch(on = true): void {
+  touched = on;
 }

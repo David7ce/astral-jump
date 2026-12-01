@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, VIEW_H, VIEW_W } from '../config';
 import { t } from '../content/strings';
+import { isTouch } from '../core/device';
 import type { Input } from '../core/input';
 import type { Lang } from '../types';
 import { controlsCard } from './controls';
@@ -30,7 +31,8 @@ interface Row {
 
 const W = 440;
 const X = (VIEW_W - W) / 2;
-const ROW_H = 36;
+/** Fingers need taller rows. */
+let ROW_H = 36;
 const GAP = 12;
 const SLIDER_X = X + 190;
 const SLIDER_W = 160;
@@ -88,6 +90,7 @@ export class PauseMenu {
   private build(): void {
     this.panel?.destroy(true);
     this.rows = [];
+    ROW_H = isTouch() ? 43 : 36;
     const { scene } = this;
     const entries = this.entries();
     const tall = entries.reduce((sum, entry) => sum + ROW_H + (entry.gap ? GAP : 0), 0);
@@ -122,7 +125,7 @@ export class PauseMenu {
         y += GAP;
       }
       const text = (x: number, origin: number) =>
-        scene.add.text(x, y + ROW_H / 2, '', { fontFamily: 'monospace', fontSize: '16px' }).setOrigin(origin, 0.5);
+        scene.add.text(x, y + ROW_H / 2, '', { fontFamily: 'monospace', fontSize: isTouch() ? '19px' : '16px' }).setOrigin(origin, 0.5);
       const back = scene.add.graphics();
       const icon = scene.add.graphics().setPosition(X + 24, y + ROW_H / 2);
       const label = text(X + 52, 0);

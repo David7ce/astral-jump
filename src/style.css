@@ -56,7 +56,7 @@ body {
 
 /* Sizes follow the short side: the same pad fits a small phone and a tablet. */
 .touch {
-  --pad: clamp(40px, 12.5vmin, 68px);
+  --pad: clamp(52px, 18vmin, 96px);
   position: absolute;
   inset: 0;
   z-index: 5;
@@ -81,16 +81,41 @@ body {
   gap: 10px;
 }
 
-/* One piece: the whole square answers, and the thumb slides over it. */
+/* A thumbstick: the square around it answers too. */
 .touch__move {
-  --arm: calc(var(--pad) * 0.82);
-  display: grid;
-  align-items: stretch;
-  grid-template: repeat(3, var(--arm)) / repeat(3, var(--arm));
-  gap: 0;
+  left: var(--left);
+  bottom: var(--bottom);
+  padding: 22px 34px 18px 22px;
   pointer-events: auto;
   touch-action: none;
-  left: calc(14px + var(--left));
+}
+
+.stick {
+  --base: calc(var(--pad) * 1.9);
+  display: grid;
+  place-items: center;
+  width: var(--base);
+  height: var(--base);
+  border-radius: 50%;
+  border: 2px solid rgba(143, 230, 255, 0.4);
+  background: radial-gradient(circle, rgba(12, 14, 32, 0.15) 30%, rgba(12, 14, 32, 0.55) 100%);
+}
+
+.stick i {
+  width: 48%;
+  height: 48%;
+  border-radius: 50%;
+  border: 2px solid rgba(143, 230, 255, 0.65);
+  background: radial-gradient(circle at 50% 35%, rgba(96, 116, 170, 0.85), rgba(24, 28, 58, 0.85) 75%);
+  box-shadow: inset 0 0 0 5px rgba(8, 10, 28, 0.35);
+}
+
+.stick.is-down {
+  border-color: rgba(143, 230, 255, 0.75);
+}
+
+.stick.is-down i {
+  border-color: var(--cyan);
 }
 
 .touch__act {
@@ -116,83 +141,18 @@ body {
   border-color: var(--cyan);
 }
 
-.touch__move span {
-  display: grid;
-  place-items: center;
-  border: 2px solid rgba(143, 230, 255, 0.5);
-  background: rgba(12, 14, 32, 0.5);
-  color: var(--cyan);
-  font: 600 calc(var(--pad) * 0.26) / 1 ui-monospace, monospace;
-}
-
-.touch__move span.is-down {
-  background: rgba(143, 230, 255, 0.28);
-}
-
-.touch__move::after {
-  content: '';
-  grid-area: 2 / 2;
-  background: rgba(12, 14, 32, 0.5);
-}
-
-/* The corners are the diagonals: up and right at once is a single spot. */
-.touch__move i {
-  place-self: center;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: rgba(143, 230, 255, 0.45);
-}
-
-.touch__move i:nth-of-type(1) {
-  grid-area: 1 / 1;
-}
-
-.touch__move i:nth-of-type(2) {
-  grid-area: 1 / 3;
-}
-
-.touch__move i:nth-of-type(3) {
-  grid-area: 3 / 1;
-}
-
-.touch__move i:nth-of-type(4) {
-  grid-area: 3 / 3;
-}
-
-.touch [data-touch='up'] {
-  grid-area: 1 / 2;
-  border-bottom: 0;
-  border-radius: 10px 10px 0 0;
-}
-
-.touch [data-touch='left'] {
-  grid-area: 2 / 1;
-  border-right: 0;
-  border-radius: 10px 0 0 10px;
-}
-
-.touch [data-touch='right'] {
-  grid-area: 2 / 3;
-  border-left: 0;
-  border-radius: 0 10px 10px 0;
-}
-
-.touch [data-touch='down'] {
-  grid-area: 3 / 2;
-  border-top: 0;
-  border-radius: 0 0 10px 10px;
-}
-
 .touch__act button {
   border-color: rgba(242, 196, 107, 0.55);
   color: #f2c46b;
-  font-size: calc(var(--pad) * 0.22);
+  width: calc(var(--pad) * 1.2);
+  height: calc(var(--pad) * 1.2);
+  font-size: calc(var(--pad) * 0.26);
 }
 
-.touch [data-touch='light'] {
+.touch__act [data-touch='light'] {
   width: var(--pad);
   height: var(--pad);
+  font-size: calc(var(--pad) * 0.22);
 }
 
 .touch.no-light [data-touch='light'] {
@@ -215,6 +175,27 @@ body {
   position: absolute;
   right: 0;
   bottom: calc(100% + 10px);
+}
+
+.full {
+  position: absolute;
+  z-index: 6;
+  top: calc(6px + var(--top));
+  right: calc(6px + var(--right));
+  display: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid rgba(143, 230, 255, 0.4);
+  border-radius: 8px;
+  background: rgba(12, 14, 32, 0.55);
+  color: var(--cyan);
+  font: 18px/1 ui-monospace, monospace;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touch-device .full:not([hidden]) {
+  display: block;
 }
 
 /* The player-name field is a real input, scaled with the canvas by Phaser. */

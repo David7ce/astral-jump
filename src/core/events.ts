@@ -27,7 +27,7 @@ export class Emitter<Events extends object> {
 
 export interface GameEvents {
   'astral:enter': { free: boolean };
-  'astral:exit': { reason: 'manual' | 'empty' | 'hurt' | 'level' };
+  'astral:exit': { reason: 'manual' | 'recall' | 'empty' | 'hurt' | 'level' };
   'astral:denied': { reason: 'empty' | 'burnout' };
   'potion:taken': Record<string, never>;
   'shard:taken': { id: string; total: number };

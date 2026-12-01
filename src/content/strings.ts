@@ -31,7 +31,7 @@ const ES = {
   'title.sound': 'SONIDO: {state}',
   'title.help.keys': 'W S menú · A D cuerpo · E / ENTER elegir · todos los controles en CONTROLES',
   'title.help.pad': '↑ ↓ menú · ← → cuerpo · A elegir · en juego: A saltar, B proyección, X luz',
-  'title.help.touch': 'Toca un cuerpo y una opción del menú',
+  'title.help.touch': 'Toca un cuerpo para elegirlo y otra vez para jugar',
 
   'times.title': 'TIEMPOS',
   'times.scope': 'Mejor partida de cada jugador y cuerpo en este navegador',
@@ -146,13 +146,14 @@ const ES = {
   'controls.restart': 'Reiniciar sala',
   'controls.back': 'Cualquier tecla o clic para volver',
   'tutorial.move': 'Muévete hacia la derecha',
+  'title.helpTwice': 'Otra vez para jugar',
   'tutorial.jump': 'Salta por encima del escalón',
   'tutorial.cross': 'Tu cuerpo no cruza muros. Sal de él y atraviésalo',
   'tutorial.fly': 'Fuera del cuerpo, mantén el salto para volar sobre el foso',
   'tutorial.blink': 'Fuera del cuerpo, dos toques de salto: salto astral a través del muro',
   'tutorial.door': 'Gastar energía tiene precio: las píldoras la devuelven. Ve a la puerta',
   'tutorial.back': 'Al otro lado: suelta SHIFT con los pies en el suelo',
-  'tutorial.backTouch': 'Al otro lado: toca SHIFT otra vez con los pies en el suelo',
+  'tutorial.backTouch': 'Al otro lado: suelta SHIFT con los pies en el suelo',
   'tutorial.skip': 'Saltar tutorial »',
   'tutorial.skipKey': 'T · Saltar tutorial »',
 
@@ -188,7 +189,7 @@ const EN: Record<keyof typeof ES, string> = {
   'title.sound': 'SOUND: {state}',
   'title.help.keys': 'W S menu · A D body · E / ENTER choose · every key under CONTROLS',
   'title.help.pad': '↑ ↓ menu · ← → body · A choose · in game: A jump, B project, X light',
-  'title.help.touch': 'Tap a body and a menu option',
+  'title.help.touch': 'Tap a body to choose it and again to play',
 
   'times.title': 'TIMES',
   'times.scope': 'Best run of each player and body in this browser',
@@ -303,13 +304,14 @@ const EN: Record<keyof typeof ES, string> = {
   'controls.restart': 'Restart room',
   'controls.back': 'Any key or click to return',
   'tutorial.move': 'Move to the right',
+  'title.helpTwice': 'Again to play',
   'tutorial.jump': 'Jump over the step',
   'tutorial.cross': 'Your body cannot cross walls. Leave it and go through',
   'tutorial.fly': 'Out of the body, hold jump to fly over the pit',
   'tutorial.blink': 'Out of the body, tap jump twice: an astral jump through the wall',
   'tutorial.door': 'Leaving the body costs energy: pills give it back. Go to the door',
   'tutorial.back': 'Across: let go of SHIFT with your feet on the ground',
-  'tutorial.backTouch': 'Across: tap SHIFT again with your feet on the ground',
+  'tutorial.backTouch': 'Across: let go of SHIFT with your feet on the ground',
   'tutorial.skip': 'Skip tutorial »',
   'tutorial.skipKey': 'T · Skip tutorial »',
 
@@ -323,11 +325,11 @@ export type StringKey = keyof typeof ES;
 
 /** What changes when there are fingers instead of keys. */
 const TOUCH: Partial<Record<StringKey, Localized>> = {
-  'hud.hint': { es: 'SHIFT', en: 'SHIFT' },
-  'toast.thread': {
-    es: 'El cordón no deja saltar: vuela hasta un farol y toca SHIFT',
-    en: 'The cord holds you: fly to a lantern and tap SHIFT',
-  },
+  'tutorial.move': { es: 'Mueve el stick hacia la derecha', en: 'Move the stick to the right' },
+  'tutorial.jump': { es: 'Stick arriba y a la derecha: salta el escalón', en: 'Stick up and right: jump over the step' },
+  'tutorial.cross': { es: 'Mantén SHIFT y mueve el stick: sal del cuerpo y cruza el muro', en: 'Hold SHIFT and push the stick: leave the body and cross the wall' },
+  'tutorial.fly': { es: 'Con SHIFT mantenido, stick arriba y a la derecha: vuela sobre el foso', en: 'SHIFT held, stick up and right: fly over the pit' },
+  'tutorial.blink': { es: 'Con SHIFT mantenido, dos golpes de stick arriba: salto astral', en: 'SHIFT held, flick the stick up twice: an astral jump' },
   'dialogue.more': { es: 'Toca para seguir', en: 'Tap to continue' },
   'dialogue.close': { es: 'Toca para cerrar', en: 'Tap to close' },
   'intro.skip': { es: 'Toca para saltar »', en: 'Tap to skip »' },
@@ -348,10 +350,6 @@ const TOUCH: Partial<Record<StringKey, Localized>> = {
 export function forDevice(text: string): string {
   if (!isTouch()) return text;
   return text
-    .replace('Mantén SHIFT', 'Toca SHIFT')
-    .replace('Hold SHIFT', 'Tap SHIFT')
-    .replace('suelta SHIFT', 'toca SHIFT')
-    .replace('let go of SHIFT', 'tap SHIFT')
     .replace(/^E: /, 'LIGHT: ');
 }
 
