@@ -118,6 +118,9 @@ export class GameScene extends Phaser.Scene {
   private lightWait = 0;
   private bodyInDanger = false;
   private tap = new DoubleTap(0.28);
+  /** Two taps down: with one thumb on the cross, down and up cannot go together. */
+  private downTap = new DoubleTap(0.32);
+  private wasDown = false;
   private blinkWait = 0;
   private invuln = 0;
   private wasOnGround = true;
@@ -160,6 +163,8 @@ export class GameScene extends Phaser.Scene {
 
     this.calmWorld();
     this.tap = new DoubleTap(0.28);
+    this.downTap = new DoubleTap(0.32);
+    this.wasDown = false;
     this.blinkWait = 0;
     this.bus = new Emitter<GameEvents>();
     const rules = this.run.rules;
@@ -651,13 +656,13 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  /** For the mouse; with fingers there is a bigger one over the canvas. */
   private buildPauseButton(): void {
-    if (isTouch()) return;
+    // A finger needs more room than a pointer.
+    const [w, h] = isTouch() ? [64, 58] : [36, 30];
     const icon = this.add.graphics().setPosition(VIEW_W - 32, 98).setScrollFactor(0).setDepth(DEPTH.hud);
     drawIcon(icon, 'pause', 0x98a6c4);
     this.add
-      .zone(VIEW_W - 32, 98, 36, 30)
+      .zone(VIEW_W - 32, 98, w, h)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud)
       .setInteractive({ useHandCursor: true })
@@ -774,8 +779,11 @@ export class GameScene extends Phaser.Scene {
     this.showKey();
 
     let jump = this.keys.consume('jump');
-    // Down and jump: the body lets go of the ledge instead of jumping.
-    if (jump && !this.astral.active && this.keys.downHeld && this.onLedge()) {
+    const down = this.keys.downHeld;
+    const twice = down && !this.wasDown && this.downTap.press(this.elapsed);
+    this.wasDown = down;
+    // Down twice, or down and jump: the body lets go of the ledge instead of jumping.
+    if ((twice || (jump && down)) && !this.astral.active && this.onLedge()) {
       this.player.letGo();
       jump = false;
     }

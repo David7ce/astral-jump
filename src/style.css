@@ -56,7 +56,7 @@ body {
 
 /* Sizes follow the short side: the same pad fits a small phone and a tablet. */
 .touch {
-  --pad: clamp(54px, 17vmin, 92px);
+  --pad: clamp(40px, 12.5vmin, 68px);
   position: absolute;
   inset: 0;
   z-index: 5;
@@ -97,16 +97,7 @@ body {
   right: calc(14px + var(--right));
 }
 
-.touch__top {
-  position: absolute;
-  top: calc(8px + var(--top));
-  left: 50%;
-  transform: translateX(-100%);
-  padding-right: 6px;
-}
-
-.touch button,
-.full {
+.touch button {
   width: var(--pad);
   height: var(--pad);
   padding: 0;
@@ -144,6 +135,31 @@ body {
   background: rgba(12, 14, 32, 0.5);
 }
 
+/* The corners are the diagonals: up and right at once is a single spot. */
+.touch__move i {
+  place-self: center;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(143, 230, 255, 0.45);
+}
+
+.touch__move i:nth-of-type(1) {
+  grid-area: 1 / 1;
+}
+
+.touch__move i:nth-of-type(2) {
+  grid-area: 1 / 3;
+}
+
+.touch__move i:nth-of-type(3) {
+  grid-area: 3 / 1;
+}
+
+.touch__move i:nth-of-type(4) {
+  grid-area: 3 / 3;
+}
+
 .touch [data-touch='up'] {
   grid-area: 1 / 2;
   border-bottom: 0;
@@ -171,12 +187,12 @@ body {
 .touch__act button {
   border-color: rgba(242, 196, 107, 0.55);
   color: #f2c46b;
-  font-size: calc(var(--pad) * 0.19);
+  font-size: calc(var(--pad) * 0.22);
 }
 
 .touch [data-touch='light'] {
-  width: calc(var(--pad) * 0.8);
-  height: calc(var(--pad) * 0.8);
+  width: var(--pad);
+  height: var(--pad);
 }
 
 .touch.no-light [data-touch='light'] {
@@ -192,32 +208,6 @@ body {
   background: rgba(143, 230, 255, 0.4);
   border-color: var(--cyan);
   color: #fff;
-}
-
-.touch__top button,
-.full {
-  --pad: 44px;
-  font-size: 16px;
-}
-
-.full {
-  position: absolute;
-  z-index: 6;
-  top: calc(8px + var(--top));
-  left: calc(50% + 6px);
-  display: none;
-}
-
-/* Only where nothing is under it: beside the pause of a room, and below the title. */
-.touch-device .touch:not(.is-off) ~ .full:not([hidden]),
-.touch-device.on-title .full:not([hidden]) {
-  display: block;
-}
-
-.on-title .full {
-  top: auto;
-  left: 50%;
-  bottom: calc(6px + var(--bottom));
 }
 
 /* The light goes over the others: two thumbs, two buttons in reach. */

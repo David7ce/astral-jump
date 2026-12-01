@@ -580,7 +580,7 @@ try {
   await run(`window.__lessons(); return 1`);
   await wait(1000);
   await shot('phone-tutorial');
-  const spot = (name) => run(`const r = document.querySelector('[data-touch="${name}"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }`);
+  const spot = (name) => name === 'corner' ? run(`const r = document.querySelector('.touch__move').getBoundingClientRect(); return { x: r.left + r.width * 5 / 6, y: r.top + r.height / 6 }`) : run(`const r = document.querySelector('[data-touch="${name}"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }`);
   // The protocol cannot lift one finger and keep another: a lifted one stays in
   // the list as a still point, and the page is told that its pointer went up.
   await run(`window.addEventListener('pointerdown', (e) => { window.__pointer = e.pointerId; }, true); return 1`);
@@ -612,10 +612,10 @@ try {
   const slid = await until((n) => n.x > start.x + 60, 3000);
   check('phone: the thumb slides from left to right', slid !== null);
   await until((n) => n.tx >= 9, 3000);
-  await finger(2, 'jump');
+  await finger(1, 'corner');
   await until((n) => n.tx >= 13, 3000);
-  await finger(2, null);
-  check('phone: walk and jump with two fingers', (await state()).tx >= 13, JSON.stringify(await state()));
+  await finger(1, 'right');
+  check('phone: one thumb on the corner walks and jumps', (await state()).tx >= 13, JSON.stringify(await state()));
   await until((n) => n.tx >= 18, 3000);
   await finger(2, 'astral');
   await wait(60);
@@ -639,6 +639,21 @@ try {
   await finger(1, null);
   await wait(150);
   check('phone: lifting stands up', await run('return !s.player.crouching'));
+  await run("window.__jump('1-1'); return 1");
+  await wait(900);
+  const shelf = await run("const e = [...s.cells].find(([k, v]) => v === 'platform'); return e[0].split(',').map(Number)");
+  await run(`s.placeBody({ x: ${shelf[0]} * 32 + 40, y: ${shelf[1]} * 32 }); return 1`);
+  await wait(250);
+  const high = await state();
+  for (let i = 0; i < 2; i += 1) {
+    await finger(1, 'down');
+    await wait(50);
+    await finger(1, null);
+    await wait(30);
+  }
+  check('phone: two taps down let go of the ledge', (await until((n) => n.y > high.y + 60, 2000)) !== null);
+  await run(`window.__lessons(); return 1`);
+  await wait(1000);
   await finger(1, 'up');
   await wait(120);
   check('phone: up jumps', await run('return s.player.body.velocity.y < 0'));
@@ -651,9 +666,10 @@ try {
   await run('s.hurt(0); return 1');
   await wait(400);
   check('phone: a blow switches ASTRAL off', await run(`return !s.astral.active && !document.querySelector('[data-touch="astral"]').classList.contains('is-down')`));
-  await finger(1, 'pause');
+  const pauseAt = await toPage(928, 98);
+  await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pauseAt] });
   await wait(60);
-  await finger(1, null);
+  await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await wait(300);
   check('phone: the pause button', (await state()).paused);
   await shot('phone-pause');
@@ -676,10 +692,7 @@ try {
     await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await wait(300);
   };
-  await finger(1, 'pause');
-  await wait(60);
-  await finger(1, null);
-  await wait(300);
+  await tap(928, 98);
   await shot('phone-upright-pause');
   const music = await run('return s.pauseMenu.rows[3].y + 18');
   await tap(530, music);

@@ -76,22 +76,6 @@ const armTouch = () => {
 if (isTouch()) armTouch();
 window.addEventListener('touchstart', armTouch, { once: true, passive: true });
 
-// iPhones have no fullscreen for pages: there the button does not appear.
-const full = document.getElementById('full');
-if (full && document.fullscreenEnabled) {
-  full.hidden = false;
-  full.addEventListener('click', () => {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else {
-      const screenTurn = screen.orientation as ScreenOrientation & { lock?: (to: string) => Promise<void> };
-      document.documentElement
-        .requestFullscreen()
-        .then(() => screenTurn?.lock?.('landscape'))
-        .catch(() => undefined);
-    }
-  });
-}
-
 // Dev hook: a browser session (or a Playwright run) can read the live scene
 // without guessing from pixels. Stripped from the production bundle.
 if (import.meta.env.DEV) {

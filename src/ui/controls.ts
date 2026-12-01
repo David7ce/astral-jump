@@ -8,12 +8,12 @@ import { pin } from './pin';
 /** What it does, and how: keyboard, controller, touch. */
 const ROWS: ReadonlyArray<readonly [StringKey, string[], string[], string[]]> = [
   ['controls.move', ['A', 'D', '/', '←', '→'], ['←', '→'], ['◀', '▶']],
-  ['controls.jump', ['W', '/', 'SPACE'], ['A'], ['JUMP']],
+  ['controls.jump', ['W', '/', 'SPACE'], ['A'], ['▲']],
   ['controls.project', ['SHIFT'], ['B', '/', 'LB', '/', 'RB'], ['SHIFT']],
-  ['controls.fly', ['SHIFT', '+', 'W'], ['B', '+', 'A'], ['SHIFT', '+', 'JUMP']],
-  ['controls.blink', ['SHIFT', '+', 'W', 'W'], ['B', '+', 'A', 'A'], ['SHIFT', '+', 'JUMP ×2']],
+  ['controls.fly', ['SHIFT', '+', 'W'], ['B', '+', 'A'], ['SHIFT', '+', '▲']],
+  ['controls.blink', ['SHIFT', '+', 'W', 'W'], ['B', '+', 'A', 'A'], ['SHIFT', '+', '▲', '▲']],
   ['controls.down', ['S'], ['↓'], ['▼']],
-  ['controls.drop', ['S', '+', 'W'], ['↓', '+', 'A'], ['▼', '+', 'JUMP']],
+  ['controls.drop', ['S', 'S'], ['↓', '↓'], ['▼', '▼']],
   ['controls.light', ['E'], ['X'], ['LIGHT']],
   ['controls.pause', ['ESC'], ['START'], ['II']],
   ['controls.restart', ['R'], [], []],
