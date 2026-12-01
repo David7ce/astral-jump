@@ -164,7 +164,7 @@ test('the wake-up rules: a blow goes back to the body, the pause waits for the f
 
 test('every sound the game asks for exists', () => {
   const engine = readFileSync(new URL('../src/audio/engine.ts', import.meta.url), 'utf8');
-  for (const name of ['lamp', 'charge', 'stalk', 'saw', 'echo', 'bell', 'type']) assert.match(engine, new RegExp(`case '${name}':`), name);
+  for (const name of ['lamp', 'charge', 'stalk', 'saw', 'echo', 'type']) assert.match(engine, new RegExp(`case '${name}':`), name);
 });
 
 test('what ties you to the body has one name', () => {

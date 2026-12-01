@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { RECITAL } from '../audio/engine';
 import { ASTRAL, DEPTH, PLAYER, TILE } from '../config';
 import type { ParsedLevel, SpawnPoint } from '../content/level';
 import { charge, FOE, midnightKind, PLANES, seek, stretch, trip, type Charge, type FoeKind } from '../systems/bestiary';
@@ -370,10 +371,8 @@ class AirFoe implements Foe {
 /** Every enemy of the room, in both planes. The scene only asks who hit what. */
 export class Foes {
   private readonly all: Foe[];
-  private readonly scene: Phaser.Scene;
 
   constructor(scene: Phaser.Scene, level: ParsedLevel, spawns: Array<SpawnPoint & { kind: FoeKind }>, midnight: boolean) {
-    this.scene = scene;
     this.all = spawns.map((spawn) => {
       const kind = midnight ? midnightKind(spawn.kind) : spawn.kind;
       return PLANES[kind].includes('material')
@@ -433,13 +432,10 @@ export class Foes {
   }
 
   /** The bell of the tower: one by one they remember, each with its small bell, and stay so. */
-  redeem(heard: (nth: number) => void): void {
-    this.all.forEach((foe, nth) =>
-      this.scene.time.delayedCall(350 + nth * 420, () => {
-        foe.redeem();
-        heard(nth);
-      })
-    );
+  redeem(nth: number): void {
+    this.all[nth]?.redeem();
+    // Those with no small bell left for them go with the last one.
+    if (nth === RECITAL.chimes - 1) for (const foe of this.all.slice(RECITAL.chimes)) foe.redeem();
   }
 
   /** The light of the body: for a moment, whoever it reaches remembers who it was. */

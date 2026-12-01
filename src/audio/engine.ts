@@ -24,8 +24,6 @@ export type SfxName =
   | 'stalk'
   | 'saw'
   | 'echo'
-  | 'bell'
-  | 'dawn'
   | 'tick'
   | 'win';
 
@@ -34,6 +32,17 @@ const MASTER = 0.72;
 /** The D of the bell, and the semitones over it at which the shades join: no third among them. */
 const BELL_D = 73.42;
 const CHIMES = [24, 31, 26, 36, 33, 38, 31, 43];
+
+/** When everything happens in the recital, in seconds: what is seen follows what is heard. */
+export const RECITAL = {
+  strokes: [0, 2.6, 5.2],
+  chimes: CHIMES.length,
+  chime: (nth: number): number => 1 + nth * 0.875,
+  /** The open fifth, and the third that decides everything. */
+  rest: 8.6,
+  last: 11,
+  end: 16.4,
+} as const;
 
 export class AudioEngine {
   private ctx: AudioContext | null = null;
@@ -238,15 +247,30 @@ export class AudioEngine {
     source.start(start);
   }
 
-  /** The small bell of the nth shade that lights up. */
-  chime(nth: number): void {
+  /**
+   * The recital of the last bell, variant A of the owner's score, with its own times:
+   * three strokes, the small bells of the shades, an open fifth, and at the end,
+   * alone and very low, the note that makes it D major. Seconds from now.
+   */
+  recital(): void {
     if (!this.ctx) return;
     this.playingSfx = true;
-    const freq = BELL_D * 2 ** ((CHIMES[nth % CHIMES.length] + (nth >= CHIMES.length ? 12 : 0)) / 12);
-    const level = 0.9 / Math.sqrt(1 + nth * 0.25);
-    for (const [ratio, dur, gain] of [[1, 2.6, 0.06], [2.76, 1.2, 0.022], [5.4, 0.5, 0.01]]) {
-      this.tone({ freq: freq * ratio, type: 'sine', dur, gain: gain * level, attack: 0.003, wet: 0.5 });
+    const note = (delay: number, semitones: number, dur: number, gain: number, attack: number, ratio = 1) =>
+      this.tone({ freq: BELL_D * 2 ** (semitones / 12) * ratio, type: 'sine', dur, gain: gain / MASTER, attack, delay, wet: 0.6 });
+    for (const at of RECITAL.strokes) {
+      for (const [ratio, dur, gain] of [[1, 7, 0.16], [2, 5.4, 0.16], [2.38, 4.2, 0.09], [3, 3.2, 0.05], [4.01, 2.8, 0.08], [6.02, 1.8, 0.04], [8.02, 1.2, 0.03], [10.7, 0.7, 0.02]]) {
+        note(at, 0, dur, gain, 0.004, ratio);
+        note(at, 0, dur * 0.9, gain * 0.5, 0.012, ratio * 1.0035);
+      }
     }
+    CHIMES.forEach((semitones, nth) => {
+      const level = 0.9 / Math.sqrt(1 + nth * 0.25);
+      for (const [ratio, dur, gain] of [[1, 2.6, 0.06], [2.76, 1.2, 0.022], [5.4, 0.5, 0.01]]) {
+        note(RECITAL.chime(nth), semitones, dur, gain * level, 0.003, ratio);
+      }
+    });
+    for (const [semitones, gain] of [[0, 0.07], [12, 0.06], [19, 0.05], [24, 0.035]]) note(RECITAL.rest, semitones, 8, gain, 1.6);
+    note(RECITAL.last, 28, 5.5, 0.05, 1.8);
     this.playingSfx = false;
   }
 
@@ -327,29 +351,6 @@ export class AudioEngine {
       case 'echo':
         this.tone({ freq: 660, to: 220, type: 'sine', dur: 0.8, gain: 0.07, wet: 0.8 });
         this.tone({ freq: 663, to: 208, type: 'sine', dur: 0.8, gain: 0.05, delay: 0.16, wet: 0.8 });
-        break;
-      case 'bell':
-        // A big bronze bell on D: hum, prime, minor tierce, quint and nominal, each
-        // one doubled a hair apart so it beats, the high ones dying first.
-        [
-          [73.4, 6.5, 0.12], [146.8, 5.2, 0.13], [174.7, 4, 0.085], [220.2, 3.2, 0.05],
-          [294.4, 2.8, 0.07], [442, 1.8, 0.04], [588.8, 1.3, 0.035], [785.6, 0.8, 0.022], [1177, 0.45, 0.014],
-        ].forEach(([freq, dur, gain]) => {
-          this.tone({ freq, type: 'sine', dur, gain, attack: 0.004, wet: 0.5 });
-          this.tone({ freq: freq * 1.0035, type: 'sine', dur: dur * 0.9, gain: gain * 0.55, attack: 0.012, wet: 0.5 });
-        });
-        // The clapper: a dull thud and a short metal edge.
-        this.noise(0.09, 0.1, 900);
-        this.noise(0.03, 0.05, 5200);
-        this.tone({ freq: 98, to: 52, type: 'triangle', dur: 0.22, gain: 0.12 });
-        break;
-      case 'dawn':
-        // An open D, neither major nor minor; the note that decides it comes last and
-        // very low. It is the voice of the one who stayed dark.
-        [[0, 0.07], [12, 0.06], [19, 0.05], [24, 0.035]].forEach(([semitones, gain]) =>
-          this.tone({ freq: BELL_D * 2 ** (semitones / 12), type: 'sine', dur: 7, gain, attack: 1.6, wet: 0.7 })
-        );
-        this.tone({ freq: BELL_D * 2 ** (28 / 12), type: 'sine', dur: 4.5, gain: 0.03, attack: 1.8, delay: 2.4, wet: 0.8 });
         break;
       case 'tick':
         this.noise(0.03, 0.09, 1600);

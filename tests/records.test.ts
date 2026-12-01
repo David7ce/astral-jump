@@ -37,9 +37,11 @@ test('a run saved before 1.2 can go on, but sets no record', () => {
   assert.equal(new Run('iris', old.toSave()).counts, false);
 });
 
-test('the chimes hold back the third: the last voice brings it', () => {
+test('the chimes hold back the third: the last voice brings it', async () => {
   const engine = readFileSync(new URL('../src/audio/engine.ts', import.meta.url), 'utf8');
   const chimes = engine.match(/const CHIMES = \[([^\]]+)\]/)![1].split(',').map(Number);
   assert.ok(chimes.every((semitones) => ![3, 4].includes(semitones % 12)));
-  assert.match(engine, /28 \/ 12/);
+  assert.match(engine, /note\(RECITAL\.last, 28,/);
+  const { RECITAL } = await import('../src/audio/engine.ts');
+  assert.ok(RECITAL.last > RECITAL.rest && RECITAL.rest - RECITAL.strokes[2] > 3, 'it sounds alone, when the strokes have died');
 });

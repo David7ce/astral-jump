@@ -16,7 +16,7 @@ import { gamepad } from '../core/gamepad';
 import { activeProfile, lanternNames, loadSettings, saveSettings, writeSave } from '../core/save';
 import { completeLevel } from '../core/progress';
 import type { Run } from '../core/run';
-import { audio } from '../audio/engine';
+import { audio, RECITAL } from '../audio/engine';
 import { music } from '../audio/music';
 import { Backdrop } from '../core/backdrop';
 import { Vitals } from '../systems/vitals';
@@ -38,6 +38,7 @@ import { PauseMenu, type PauseEntry } from '../ui/pause';
 import { Coach } from '../ui/coach';
 import { drawIcon } from '../ui/icons';
 import { CloseUp } from '../ui/closeup';
+import { Belfry } from '../entities/Belfry';
 import { Climber } from '../entities/Climber';
 import { buildScenery } from '../entities/Scenery';
 import { FalseLights, Lights } from '../entities/Lights';
@@ -111,7 +112,7 @@ export class GameScene extends Phaser.Scene {
   private allies: AllyRuntime[] = [];
   private door!: Phaser.GameObjects.Image;
   /** Only the last room of the tower has one. */
-  private bell: Phaser.GameObjects.Image | null = null;
+  private belfry: Belfry | null = null;
   /** The stalker of the last room, and whether the bell had already rung there. */
   private climber: Climber | null = null;
   private rung = false;
@@ -173,7 +174,7 @@ export class GameScene extends Phaser.Scene {
     this.ghostRide = null;
     this.footing = null;
     this.bodyInDanger = false;
-    this.bell = null;
+    this.belfry = null;
     this.climber = null;
     this.rung = false;
     this.seenFoes = new Set(loadSettings().seenFoes);
@@ -375,6 +376,8 @@ export class GameScene extends Phaser.Scene {
   /** Columns behind everything that moves. Depth only: they collide with nothing. */
   private buildDecor(): void {
     for (const tx of decorColumns(this.level)) {
+      // The belfry has pillars of its own.
+      if (this.run.level.id === '3-5' && Math.abs(tx - this.level.door.tx) < 8) continue;
       const x = tx * TILE + TILE / 2;
       const top = (this.run.chapterIndex === 2 ? 12 : 9) * TILE;
       const tall = 16 * TILE - top;
@@ -611,87 +614,52 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5, 1)
       .setScale(1.7)
       .setDepth(DEPTH.platforms);
-    if (this.run.isLastLevelOfChapter && this.run.rules.anchored) this.hangBell(x, y);
-  }
-
-  /** The bell of the stopped tower, hanging still over its last door. */
-  private hangBell(x: number, y: number): void {
-    const top = y - 250;
-    this.add.rectangle(x, 0, 4, top + 8, 0x2e2650).setOrigin(0.5, 0).setDepth(DEPTH.tiles - 1);
-    this.add
-      .image(x, top + 48, 'glow')
-      .setTint(0xffb45c)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setAlpha(0.25)
-      .setScale(3)
-      .setDepth(DEPTH.astralGlow);
-    this.bell = this.add.image(x, top, 'bell').setOrigin(0.5, 0).setScale(3).setDepth(DEPTH.platforms);
+    if (this.run.isLastLevelOfChapter && this.run.rules.anchored) this.belfry = new Belfry(this, x, y, this.edge().x + 22);
   }
 
   /** Three strokes: the tower gives the hour again, and the sun comes up with them. */
   private ringBell(done: () => void): void {
-    const bell = this.bell;
-    if (!bell) {
+    const { belfry } = this;
+    if (!belfry) {
       done();
       return;
     }
     this.hud.hush();
-    // The music steps aside: the strokes and the dawn are all that is heard.
+    // The music steps aside: the recital is all that is heard.
     music.stop();
     const { x, y } = this.door;
-    const sun = this.add
-      .image(x, y + 120, 'glow')
-      .setTint(0xffc878)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setScale(5)
-      .setAlpha(0)
-      .setDepth(DEPTH.far + 2);
-    const dawn = this.add
-      .rectangle(0, 0, VIEW_W, VIEW_H, 0xffa860, 0)
-      .setOrigin(0)
-      .setScrollFactor(0)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setDepth(DEPTH.fog - 1);
-    this.tweens.add({ targets: sun, y: y - 110, scale: 15, alpha: 0.95, delay: 2400, duration: 6200, ease: 'Sine.easeOut' });
-    this.tweens.add({ targets: dawn, fillAlpha: 0.22, delay: 2400, duration: 6200 });
-    this.cameras.main.stopFollow();
-    this.cameras.main.pan(x, y - 120, 700, 'Sine.easeInOut');
-    const stroke = (index: number) => {
-      audio.sfx('bell');
-      // Nobody is beaten at the end: they are all woken up.
-      if (index === 0) {
-        // All but one. It did not want the body: it wanted to get here.
-        this.foes.dismiss('stalker');
-        this.foes.redeem((nth) => audio.chime(nth));
-        this.openWall();
-        if (!this.rung) this.climber?.arrive({ x: Math.min(...lastWall(parseLevel(this.run.level))) * TILE - 90, y }, this.edge());
+    const { main } = this.cameras;
+    main.stopFollow();
+    main.pan(x + 40, y - 150, 1800, 'Sine.easeInOut');
+    this.player.setFlipX(false);
+    this.time.delayedCall(450, () => {
+      audio.recital();
+      // All but one. It did not want the body: it wanted to get here.
+      this.foes.dismiss('stalker');
+      belfry.play((nth) => this.foes.redeem(nth));
+      this.openWall();
+      this.backdropDawn();
+      if (!this.rung) {
+        this.time.delayedCall(500, () => this.climber?.arrive({ x: (Math.max(...lastWall(parseLevel(this.run.level))) + 1) * TILE - 40, y }, this.edge()));
       }
-      this.cameras.main.shake(160, 0.003);
-      this.tweens.add({
-        targets: bell,
-        angle: { from: 0, to: index % 2 === 0 ? 16 : -16 },
-        duration: 300,
-        yoyo: true,
-        ease: 'Sine.easeInOut',
-      });
-      const ring = this.add.circle(x, bell.y + 30, 14).setStrokeStyle(2, 0xffd890, 0.8).setDepth(DEPTH.fx);
-      this.tweens.add({ targets: ring, scale: 18, alpha: 0, duration: 1300, onComplete: () => ring.destroy() });
-    };
-    for (const index of [0, 1, 2]) this.time.delayedCall(450 + index * 2000, () => stroke(index));
-    this.time.delayedCall(5800, () => audio.sfx('dawn'));
-    this.time.delayedCall(2400, () => this.backdrop.dawn(6200));
-    this.time.delayedCall(8200, () => {
+    });
+    const after = (seconds: number, what: () => void) => this.time.delayedCall(450 + seconds * 1000, what);
+    after(9.4, () => {
       const words = voiceFor(this.run.character.id, 'bell');
       if (words) this.hud.toast(words[this.lang], 'plain');
     });
     // Not lit by you, like the others: left, as someone left them for you.
-    this.time.delayedCall(10800, () => this.hangLantern(x - 34, y));
+    after(13.2, () => this.hangLantern(x - 46, y));
     this.endBell = () => {
       this.endBell = null;
       this.hud.hush();
       done();
     };
-    this.time.delayedCall(13000, () => this.endBell?.());
+    after(RECITAL.end, () => this.endBell?.());
+  }
+
+  private backdropDawn(): void {
+    this.time.delayedCall(5200, () => this.backdrop.dawn(8000));
   }
 
   /** In 1-4 the moon waits behind the last veil, for whoever crosses it with the body. */
@@ -717,7 +685,8 @@ export class GameScene extends Phaser.Scene {
 
   /** The far end of the room, where the floor stops and the sky begins. */
   private edge(): Point {
-    return { x: this.worldW - 20, y: this.door.y };
+    const floor = this.level.tiles.filter(({ kind, ty }) => kind === 'ground' && ty === 16).map(({ tx }) => tx);
+    return { x: (Math.max(...floor) + 1) * TILE - 22, y: (this.level.door.ty + 1) * TILE };
   }
 
   /** The last wall turns into light, and is not there. */
@@ -1640,7 +1609,8 @@ export class GameScene extends Phaser.Scene {
       }
     }
     audio.sfx('door');
-    if (last) audio.sfx('win');
+    // After the bell, nothing else has to sound: its last note is still there.
+    if (last && !this.belfry) audio.sfx('win');
     this.time.delayedCall(260 * slow, () => this.cameras.main.fadeOut(420 * slow, 255, 240, 200));
     this.time.delayedCall(720 * slow, done);
   }

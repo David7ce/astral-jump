@@ -3,6 +3,7 @@
  * one who plays to be the one who tests. `tools/playtest/play.mjs` receives it.
  */
 import type Phaser from 'phaser';
+import { race } from './ghost';
 
 /** What the recorder reads of the room, if the scene is there. */
 interface Room {
@@ -32,6 +33,8 @@ export function record(game: Phaser.Game): void {
   };
   recorder.onstart = () => log('video');
   recorder.start(SEND_MS);
+
+  race(game, log);
 
   let bus: Room['bus'] | null = null;
   let before: { room: string; hp: number; dead: boolean; shards: number; finishing: boolean } | null = null;

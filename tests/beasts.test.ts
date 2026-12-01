@@ -25,5 +25,5 @@ test('it is in the menu, and belongs to the player', () => {
 test('the recorder never reaches a build: only the development hook loads it', () => {
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
   assert.ok(main.indexOf("import('./core/recorder')") > main.indexOf('if (import.meta.env.DEV)'));
-  assert.doesNotMatch(main, /from '\.\/core\/recorder'/);
+  assert.doesNotMatch(main, /from '\.\/core\/(recorder|ghost)'/);
 });
