@@ -1,46 +1,80 @@
 import Phaser from 'phaser';
 import { RECITAL } from '../audio/engine';
-import { DEPTH, TILE, VIEW_H, VIEW_W } from '../config';
+import { DEPTH, VIEW_H, VIEW_W } from '../config';
 import { makeRawTexture } from '../core/art';
+import { mulberry32 } from '../core/rng';
 
-/** The top of the tower: an open terrace, two pillars, and the bell between them. */
+/** The top of the tower: an open terrace, a stone arch, and the great bell under it. */
 export class Belfry {
   readonly bell: Phaser.GameObjects.Image;
   private readonly scene: Phaser.Scene;
   private readonly at: { x: number; y: number };
-  private readonly clapper: Phaser.GameObjects.Arc;
+  private readonly clapper: Phaser.GameObjects.Image;
+  private readonly yoke: Phaser.GameObjects.Image;
+  private readonly seat: number;
   private swing = 0;
+  private bloomed = 0;
+
+  /** What each stroke gives back to whoever rings it. */
+  heal: (() => void) | null = null;
 
   /** `edge` is where the floor ends, in pixels. */
   constructor(scene: Phaser.Scene, x: number, y: number, edge: number) {
     this.scene = scene;
     this.at = { x, y };
     const back = scene.add.graphics().setDepth(DEPTH.tiles - 1);
-    const beam = y - 262;
+    const beam = y - 388;
+    const rng = mulberry32(31);
+    // Two old piers of rubble and a round arch: a bell gable, like those of the villages.
+    const reach = 178;
+    const pier = 58;
+    const spring = beam + 128;
+    const block = (bx: number, by: number, w: number, h: number) => {
+      const shade = rng();
+      back.fillStyle(shade > 0.75 ? 0x3a3056 : shade < 0.2 ? 0x1a1530 : 0x272042, 1).fillRect(bx + 1, by + 1, w - 2, h - 2);
+      if (shade > 0.6) back.fillStyle(0x4c406c, 1).fillRect(bx + 1, by + 1, w - 2, 1);
+    };
+    back.fillStyle(0x100c1e, 1);
+    for (const side of [-1, 1]) back.fillRect(side < 0 ? x - reach - pier : x + reach, spring, pier, y - spring);
+    for (let dx = -reach - pier; dx < reach + pier; dx += 2) {
+      const inner = Math.abs(dx) < reach ? spring - Math.sqrt(reach * reach - dx * dx) * 0.74 : spring;
+      const outer = beam - 34 + Math.abs(dx) * 0.1;
+      back.fillStyle(0x1b1631, 1).fillRect(x + dx, outer, 2, inner - outer);
+    }
     for (const side of [-1, 1]) {
-      const px = x + side * 112;
-      back.fillStyle(0x17132b, 1).fillRect(px - 15, beam + 18, 30, y - beam - 18);
-      back.fillStyle(0x2e2650, 1).fillRect(px - 15, beam + 18, 4, y - beam - 18);
-      for (let h = beam + 40; h < y - 16; h += 26) back.fillStyle(0x0e0b1c, 1).fillRect(px - 15, h, 30, 2);
-      back.fillStyle(0x231c3a, 1).fillRect(px - 22, y - 14, 44, 14).fillRect(px - 21, beam + 10, 42, 12);
+      const px = side < 0 ? x - reach - pier : x + reach;
+      for (let by = spring; by < y - 8; by += 16) {
+        const shift = (by / 16) % 2 ? 0 : 14;
+        for (let bx = px - shift; bx < px + pier; bx += 28) block(Math.max(px, bx), by, Math.min(28, px + pier - Math.max(px, bx), bx + 28 - px), 16);
+      }
+      back.fillStyle(0x3a3056, 1).fillRect(px - 8, spring - 8, pier + 16, 11);
+      back.fillStyle(0x5a4c7c, 1).fillRect(px - 8, spring - 8, pier + 16, 2);
+      back.fillStyle(0x231c3a, 1).fillRect(px - 9, y - 22, pier + 18, 22);
+      back.fillStyle(0x3a3056, 1).fillRect(px - 9, y - 22, pier + 18, 2);
     }
-    back.fillStyle(0x1b1533, 1).fillRect(x - 146, beam - 8, 292, 20);
-    back.fillStyle(0x3a3060, 1).fillRect(x - 146, beam - 8, 292, 3);
-    back.fillStyle(0x15112a, 1).fillTriangle(x - 158, beam - 8, x + 158, beam - 8, x, beam - 74);
-    back.fillStyle(0x2e2650, 1).fillTriangle(x - 120, beam - 12, x + 120, beam - 12, x, beam - 60);
-    back.fillStyle(0x15112a, 1).fillTriangle(x - 104, beam - 12, x + 104, beam - 12, x, beam - 52);
-    // A balustrade, broken near the edge: there is where one can sit.
-    for (let px = x + 150; px < edge - 70; px += 24) {
-      const tall = px > edge - 130 ? 14 : 30;
-      back.fillStyle(0x231c3a, 1).fillRect(px, y - tall, 9, tall);
-      back.fillStyle(0x3a3060, 1).fillRect(px, y - tall, 2, tall);
+    // The stones of the arch, one by one.
+    for (let i = 0; i <= 18; i += 1) {
+      const a = Math.PI + (i / 18) * Math.PI;
+      const ax = x + Math.cos(a) * (reach + 13);
+      const ay = spring + Math.sin(a) * (reach + 13) * 0.75;
+      back.fillStyle(i === 9 ? 0x6a5a8c : i % 2 ? 0x463a68 : 0x342b52, 1).fillRect(ax - 13, ay - 12, 26, 24);
+      back.fillStyle(0x120e20, 1).fillRect(ax + 12, ay - 12, 1, 24);
     }
-    if (edge - 130 > x + 150) back.fillStyle(0x2e2650, 1).fillRect(x + 146, y - 34, edge - 130 - x - 146, 6);
-    back.fillStyle(0x0e0b1c, 1).fillRect(x - 3, beam + 12, 6, 14);
+    // Ivy hanging from it, and two swallows' nests.
+    for (let i = 0; i < 22; i += 1) {
+      const ix = x - reach - pier + 6 + rng() * (reach + pier) * 2 * (i / 21);
+      const top = beam - 28 + Math.abs(ix - x) * 0.1;
+      const long = 14 + rng() * (Math.abs(ix - x) > reach ? 150 : 34);
+      for (let h = 0; h < long; h += 5) back.fillStyle(rng() > 0.5 ? 0x33503a : 0x263c30, 1).fillRect(ix + Math.sin(h / 12 + i) * 4, top + h, 4, 4);
+    }
+    back.fillStyle(0x5a4230, 1).fillEllipse(x - reach + 4, spring - 12, 20, 11).fillEllipse(x + reach - 8, spring - 12, 18, 10);
 
-    scene.add.image(x, beam + 70, 'glow').setTint(0xffb45c).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.25).setScale(3).setDepth(DEPTH.astralGlow);
-    this.bell = scene.add.image(x, beam + 22, 'bell').setOrigin(0.5, 0).setScale(3.4).setDepth(DEPTH.platforms);
-    this.clapper = scene.add.circle(x, beam + 22 + this.bell.displayHeight - 4, 7, 0x6a3f1c).setDepth(DEPTH.platforms - 1);
+    scene.add.image(x, beam + 130, 'glow').setTint(0xffb45c).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.3).setScale(7).setDepth(DEPTH.astralGlow);
+    this.yoke = scene.add.image(x, beam + 14, 'yoke').setScale(2).setDepth(DEPTH.platforms - 1);
+    this.clapper = scene.add.image(x, beam + 146, 'clapper').setOrigin(0.5, 0).setScale(2.3).setDepth(DEPTH.platforms - 1);
+    this.bell = scene.add.image(x, beam + 18, 'great-bell').setOrigin(0.5, 0).setScale(2).setDepth(DEPTH.platforms);
+    // Where the floor ends there is room to sit: nothing is built there.
+    this.seat = edge - 22;
   }
 
   /** The whole recital to the eye. `heard` says which small bell sounds, for the shade it belongs to. */
@@ -56,7 +90,7 @@ export class Belfry {
     }
     // The note that was missing: one light, low, where the one who stayed dark sits.
     scene.time.delayedCall(RECITAL.last * 1000, () => {
-      const note = scene.add.image(at.x + 7 * TILE - 16, at.y - 20, 'glow').setTint(0xfff0c8).setBlendMode(Phaser.BlendModes.ADD).setScale(0.3).setAlpha(0).setDepth(DEPTH.fx);
+      const note = scene.add.image(this.seat, at.y - 20, 'glow').setTint(0xfff0c8).setBlendMode(Phaser.BlendModes.ADD).setScale(0.3).setAlpha(0).setDepth(DEPTH.fx);
       scene.tweens.add({ targets: note, alpha: 0.55, scale: 2.4, duration: 1800, yoyo: true, ease: 'Sine.easeInOut', onComplete: () => note.destroy() });
     });
     const still = this.bell.angle;
@@ -70,21 +104,41 @@ export class Belfry {
         const last = [...RECITAL.strokes].reverse().find((when) => when <= now) ?? 0;
         const since = now - last;
         this.bell.setAngle(still + this.swing * Math.sin(since * 3.6) * Math.exp(-since * 0.55));
-        const a = Phaser.Math.DegToRad(this.bell.angle * 1.5);
-        const long = this.bell.displayHeight - 4;
-        this.clapper.setPosition(this.bell.x - Math.sin(a) * long, this.bell.y + Math.cos(a) * long);
+        this.yoke.setAngle(this.bell.angle * 0.5);
+        // The clapper goes late, and the other way.
+        const a = Phaser.Math.DegToRad(this.bell.angle);
+        this.clapper.setPosition(this.bell.x - Math.sin(a) * 128, this.bell.y + Math.cos(a) * 128).setAngle(-this.swing * 0.9 * Math.sin(since * 3.6 - 0.7) * Math.exp(-since * 0.55));
       },
     });
   }
 
   private stroke(): void {
     const { scene } = this;
-    this.swing = this.swing > 0 ? -19 : 19;
+    this.bloom();
+    this.heal?.();
+    this.swing = this.swing > 0 ? -15 : 15;
     scene.cameras.main.shake(140, 0.0022);
     for (let i = 0; i < 3; i += 1) {
-      const ring = scene.add.circle(this.bell.x, this.bell.y + 60, 20).setStrokeStyle(2 - i * 0.5, 0xffd890, 0.7 - i * 0.2).setDepth(DEPTH.fx);
+      const ring = scene.add.circle(this.bell.x, this.bell.y + 130, 40).setStrokeStyle(2 - i * 0.5, 0xffd890, 0.7 - i * 0.2).setDepth(DEPTH.fx);
       scene.tweens.add({ targets: ring, radius: 620, alpha: 0, delay: i * 180, duration: 2400, ease: 'Sine.easeOut', onComplete: () => ring.destroy() });
     }
+  }
+
+  /** The old bells healed: by where the sound goes, the stone flowers. */
+  private bloom(): void {
+    const { scene, at } = this;
+    for (let i = 0; i < 26; i += 1) {
+      const far = 24 + ((this.bloomed * 17 + i * 23) % 330);
+      const x = at.x + (i % 2 ? far : -far) * (i % 2 && far > 210 ? 0.6 : 1);
+      const high = 7 + ((i * 5 + this.bloomed * 3) % 11);
+      const flower = scene.add.graphics({ x, y: at.y + 1 }).setDepth(DEPTH.actors - 1).setScale(1, 0);
+      flower.lineStyle(2, 0x5f8a56, 1).lineBetween(0, 0, (i % 3) - 1, -high);
+      const colour = [0xfff0c8, 0xf2a0b8, 0xc9b6ff, 0xffd27a][(i + this.bloomed) % 4];
+      flower.fillStyle(colour, 1).fillRect(-4, -high - 3, 8, 3).fillRect(-2, -high - 5, 4, 7);
+      flower.fillStyle(0xf2a94a, 1).fillRect(-1, -high - 3, 2, 3);
+      scene.tweens.add({ targets: flower, scaleY: 1, delay: far * 3.4, duration: 700, ease: 'Back.easeOut' });
+    }
+    this.bloomed += 1;
   }
 
   /** From all the tower below, a light goes up and stays in the sky. */

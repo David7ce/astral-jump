@@ -41,7 +41,7 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 | Ground (`#`) | solid | solid |
 | Ledges, movers and wheels (`=`) | solid | pass through, rest on top, `↓` drops |
 | Walls (`W`) | solid | **pass through** |
-| Astral slabs (`~`) | you see a faint outline | solid, walk on them, drawn over the body |
+| Astral bridges (`~`) | a faint outline; where the astral has stood they **hold you for four seconds** | solid, walk on them, `↓` drops; never up through them |
 | Veils (`V`) | **walk through** | solid, floor to ceiling |
 | Spikes (`^`) | hurt | hurt |
 | Shades (`e`), chargers (`c`), stalkers (`h`) | hurt on touch | harmless to the astral; from chapter 2 they hit **the body left behind** |
@@ -58,8 +58,7 @@ a moment. Potions refill it; each shard is something let go of on the way up, an
 energy. There are no life potions: each room has one altar, and lighting it gives a
 heart back. A lit altar or lantern is a **safe place**, and so is whoever talks to you: no enemy enters.
 
-You cannot come back to the body inside a wall, in mid-air, or standing on an
-astral slab: the projection holds until your feet are on something that exists in
+You cannot come back to the body inside a wall or in mid-air: the projection holds until your feet are on something that exists in
 both worlds. If the bar runs out while you are somewhere impossible, the game
 nudges you to the nearest free tile.
 

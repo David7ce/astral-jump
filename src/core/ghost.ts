@@ -64,7 +64,7 @@ export function race(game: Phaser.Game, log: (kind: string, data: object) => voi
       best = null;
       tape = { room: last, body: room.run.character.id, ms: 0, path: [], keys: [...held].map((code) => [0, code, 1] as [number, number, 1]) };
       shadow = room.add.image(0, 0, `hero-${tape.body}-idle`).setOrigin(0.5, 1).setTintFill(0xffd890).setAlpha(0.34).setDepth(24).setVisible(false);
-      label = room.add.text(480, 44, '', { fontFamily: 'monospace', fontSize: '13px', color: '#ffd890' }).setOrigin(0.5).setScrollFactor(0).setDepth(101);
+      label = room.add.text(480, 116, '', { fontFamily: 'monospace', fontSize: '13px', color: '#ffd890' }).setOrigin(0.5).setScrollFactor(0).setDepth(101);
       const asked = tape;
       void fetch(`/__play/ghost?room=${asked.room}&body=${asked.body}`)
         .then((r) => (r.ok ? r.json() : null))

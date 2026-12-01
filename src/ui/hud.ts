@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
-import { ASTRAL, VIEW_H, VIEW_W, DEPTH } from '../config';
+import { ASTRAL, VIEW_W, DEPTH } from '../config';
 import { audio } from '../audio/engine';
 import { Typewriter } from './typewriter';
-import { hudLayout, LINE, PAUSE_ROOM, type ShiftState } from './layout';
+import { hudLayout, LINE, PAUSE_ROOM, type ShiftState, NOTICE } from './layout';
 import type { Lang } from '../types';
 import { t } from '../content/strings';
 import { totalShards } from '../content/chapters';
@@ -94,12 +94,12 @@ export class Hud {
     this.setKey('up');
 
     this.toastBack = scene.add
-      .rectangle(VIEW_W / 2, VIEW_H - 96, 10, 10, 0x05040c)
+      .rectangle(VIEW_W / 2, NOTICE * K, 10, 10, 0x05040c)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud - 1)
       .setAlpha(0);
     this.toastText = scene.add
-      .text(VIEW_W / 2, VIEW_H - 96, '', {
+      .text(VIEW_W / 2, NOTICE * K, '', {
         fontFamily: 'monospace',
         fontSize: isTouch() ? '17px' : '15px',
         color: CREAM,
@@ -204,7 +204,10 @@ export class Hud {
 
   setCapacity(capacity: number, reserve: number = ASTRAL.reserve): void {
     this.reserve = reserve;
-    // The key goes right after the bar, however long it is.
+    // Centred, however long it is, with its bolt before it and the key after it.
+    const long = Math.round(BAR_W * Math.max(0.2, Math.min(1, capacity)));
+    BAR_X = Math.round((VIEW_W - long) / 2);
+    BOLT = { ...BOLT, x: Math.round(BAR_X - 22 * K) };
     this.keyX = BAR_X + Math.round(BAR_W * Math.max(0.2, Math.min(1, capacity))) + 10;
     const state = this.keyState ?? 'up';
     this.keyState = null;
@@ -298,7 +301,7 @@ export class Hud {
   toast(text: string, tone: 'good' | 'bad' | 'plain' = 'plain'): void {
     this.toastText
       .setOrigin(0.5)
-      .setPosition(VIEW_W / 2, VIEW_H - 84)
+      .setPosition(VIEW_W / 2, NOTICE * K)
       .setText(text)
       .setColor(tone === 'bad' ? BAD : tone === 'good' ? CYAN : CREAM);
     this.toastBack.setSize(this.toastText.width + 20, this.toastText.height + 6);

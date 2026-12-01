@@ -481,7 +481,7 @@ try {
   await run("s.cameras.main.pan(s.door.x + 40, s.door.y - 150, 1); return 1");
   await wait(150);
   await shot('bell-stalker');
-  await wait(1200);
+  await wait(2600);
   check('3-5 the stalker sits, and it is the only one not lit', await run("return s.climber.view.texture.key === 'stalker-seat'"));
   await shot('bell-seat');
   await wait(3200);

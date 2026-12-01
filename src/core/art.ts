@@ -603,6 +603,78 @@ const SPRITES: Record<string, SpriteSpec> = {
   },
 };
 
+/** Size of the great bell, in units, and the row its crown hangs from. */
+export const BELL_W = 56;
+export const BELL_H = 60;
+
+/**
+ * The bell of the tower: cast bronze, old, with its crown, its bands, a frieze that
+ * nobody can read any more, and a lip worn by the clapper. One row at a time.
+ */
+function greatBell(scene: Phaser.Scene): void {
+  makeTexture(scene, 'great-bell', BELL_W, BELL_H, (pen) => {
+    const mid = BELL_W / 2;
+    // Crown: the loops it hangs by.
+    for (const [x, w, y, h] of [[mid - 9, 4, 2, 9], [mid - 2, 4, 0, 11], [mid + 5, 4, 2, 9], [mid - 9, 18, 2, 3]]) {
+      pen.rect(x - 1, y, w + 2, h, '#1a0d0a');
+      pen.rect(x, y + 1, w, h - 1, '#a8682e');
+      pen.rect(x, y + 1, 1, h - 1, '#f0bd6a');
+    }
+    const RAMP = ['#3a1c12', '#5c2f18', '#834823', '#a8682e', '#c98a3c', '#e6ae56', '#fbd88c', '#fff0c4'];
+    const top = 11;
+    const rows = BELL_H - top - 1;
+    for (let row = 0; row < rows; row += 1) {
+      const t = row / (rows - 1);
+      // Shoulder, a straight waist, and the flare of the lip.
+      const shoulder = Math.min(1, Math.sqrt(t / 0.13));
+      const half = Math.round((11 + 4.5 * Math.min(1, t / 0.5)) * shoulder + 11 * Math.max(0, (t - 0.5) / 0.5) ** 2.1);
+      const y = top + row;
+      pen.rect(mid - half - 1, y, half * 2 + 2, 1, '#1a0d0a');
+      for (let x = -half; x < half; x += 1) {
+        const u = (x + 0.5) / half;
+        // Light from the left, a soft second one from the right, and the round between.
+        let light = 0.36 + 0.62 * Math.exp(-(((u + 0.42) / 0.24) ** 2)) + 0.2 * Math.exp(-(((u - 0.74) / 0.14) ** 2)) - 0.3 * Math.max(0, u) - 0.24 * Math.max(0, -u - 0.72) * 3;
+        const band = [0.13, 0.17, 0.46, 0.5, 0.76, 0.8, 0.95].some((at) => Math.abs(t - at) < 0.011);
+        if (band) light += 0.22;
+        if ([0.15, 0.48, 0.78].some((at) => Math.abs(t - at) < 0.013)) light -= 0.22;
+        // The frieze: letters worn by the hands and the rain.
+        if (t > 0.24 && t < 0.38 && (x + 40) % 5 < 3 && ((x * 7 + row * 3) % 5 !== 0) && ((Math.floor((x + 40) / 5) * 3 + row) % 4 !== 0)) light -= 0.16;
+        // A ring of small moons over the lip.
+        if (t > 0.6 && t < 0.69) {
+          const c = ((x + 60) % 10) - 5;
+          const r = (t - 0.645) * 48;
+          if (c * c + r * r < 7) light += 0.26;
+        }
+        const step = Math.max(0, Math.min(RAMP.length - 1, Math.floor(light * RAMP.length + ((x + row) % 2 ? 0.22 : -0.22))));
+        pen.px(mid + x, y, RAMP[step]);
+        // Patina, where the rain runs.
+        if ((x * 13 + row * 7) % 61 === 0 && t > 0.2) pen.px(mid + x, y, '#5f9a86');
+        if (t > 0.5 && (x * 5 + row) % 47 === 0) pen.px(mid + x, y, '#3f6f66');
+      }
+    }
+    pen.rect(mid - 27, BELL_H - 1, 54, 1, '#1a0d0a');
+  });
+  makeTexture(scene, 'clapper', 10, 30, (pen) => {
+    pen.rect(4, 0, 2, 20, '#2a1a16');
+    pen.rect(4, 0, 1, 20, '#5a3a2a');
+    pen.rect(2, 18, 6, 9, '#1a0d0a');
+    pen.rect(3, 18, 4, 8, '#6a4226');
+    pen.rect(3, 19, 1, 5, '#b07a44');
+    pen.rect(4, 27, 2, 3, '#3a2418');
+  });
+  // The yoke: an old beam with its irons.
+  makeTexture(scene, 'yoke', 72, 14, (pen) => {
+    pen.rect(0, 3, 72, 9, '#150c10');
+    pen.rect(1, 4, 70, 7, '#4a2e22');
+    pen.rect(1, 4, 70, 1, '#7a5238');
+    for (let x = 4; x < 70; x += 7) pen.rect(x, 6 + (x % 3), 5, 1, '#36201a');
+    for (const x of [14, 33, 53]) {
+      pen.rect(x, 1, 6, 13, '#120e18');
+      pen.rect(x + 1, 2, 1, 11, '#4a4660');
+    }
+  });
+}
+
 /** A colour taken most of the way to pale gold, keeping its light and shade. */
 function warm(color: string): string {
   const [r, g, b] = [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
@@ -626,6 +698,8 @@ export function makeProps(scene: Phaser.Scene): void {
       pen.rows(rows, light);
     });
   }
+
+  greatBell(scene);
 
   // The gear is drawn by hand because a string would be unreadable at this size.
   makeTexture(scene, 'gear', 16, 16, (pen) => {
@@ -818,7 +892,7 @@ export function buildCharacterTextures(
       drawHero(pen, palette, pose)
     );
   }
-  makeAstralTexture(scene, id, out.idle);
+  makeAstralTextures(scene, id);
   return out;
 }
 
@@ -826,25 +900,51 @@ export function astralKey(id: string): string {
   return `astral-${id}`;
 }
 
+/** The poses of the astral: standing, its two steps, and its legs trailing in flight. */
+const ASTRAL_POSES = ['idle', 'walkA', 'walkB', 'jump'] as const;
+export type AstralPose = (typeof ASTRAL_POSES)[number];
+
+export function astralPose(id: string, pose: AstralPose): string {
+  return pose === 'idle' ? astralKey(id) : `${astralKey(id)}-${pose}`;
+}
+
 /**
- * The astral body: the same person from the waist up, dissolving into a tail of
- * light. No legs, so there is nothing to walk with and nothing to flap.
+ * The astral body: the same person, whole, with legs that turn into light on the way
+ * down, inside an aura that hangs under them like a tail.
  */
-function makeAstralTexture(scene: Phaser.Scene, id: string, idle: string): void {
+function makeAstralTextures(scene: Phaser.Scene, id: string): void {
   const w = HERO_W * UNIT;
   const h = HERO_H * UNIT;
-  makeRawTexture(scene, astralKey(id), w, h + 16, (ctx) => {
-    const source = scene.textures.get(idle).getSourceImage() as HTMLCanvasElement;
-    ctx.drawImage(source, 0, 0, w, 34, 0, 0, w, 34);
-    const tail = ctx.createLinearGradient(0, 26, 0, h + 16);
-    tail.addColorStop(0, 'rgba(168,236,255,0.75)');
-    tail.addColorStop(1, 'rgba(120,190,255,0)');
-    ctx.fillStyle = tail;
-    ctx.beginPath();
-    ctx.moveTo(8, 28);
-    ctx.quadraticCurveTo(8, 48, w / 2 - 2, h + 16);
-    ctx.quadraticCurveTo(w - 8, 48, w - 8, 28);
-    ctx.closePath();
-    ctx.fill();
-  });
+  for (const pose of ASTRAL_POSES) {
+    const source = scene.textures.get(characterKey(id, pose)).getSourceImage() as HTMLCanvasElement;
+    makeRawTexture(scene, astralPose(id, pose), w, h + 16, (ctx) => {
+      // The legs, as light: their own shape in cyan, fading towards the feet.
+      ctx.drawImage(source, 0, 30, w, h - 30, 0, 30, w, h - 30);
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = 'rgba(96,190,255,0.42)';
+      ctx.fillRect(0, 30, w, h - 30);
+      ctx.globalCompositeOperation = 'destination-in';
+      const fade = ctx.createLinearGradient(0, 30, 0, h + 4);
+      fade.addColorStop(0, 'rgba(0,0,0,1)');
+      fade.addColorStop(0.65, 'rgba(0,0,0,0.95)');
+      fade.addColorStop(1, 'rgba(0,0,0,0.6)');
+      ctx.fillStyle = fade;
+      ctx.fillRect(0, 0, w, h + 16);
+      // The aura behind everything.
+      ctx.globalCompositeOperation = 'destination-over';
+      const tail = ctx.createLinearGradient(0, 24, 0, h + 16);
+      tail.addColorStop(0, 'rgba(168,236,255,0.34)');
+      tail.addColorStop(0.6, 'rgba(140,210,255,0.2)');
+      tail.addColorStop(1, 'rgba(120,190,255,0)');
+      ctx.fillStyle = tail;
+      ctx.beginPath();
+      ctx.moveTo(6, 26);
+      ctx.quadraticCurveTo(3, 50, w / 2 - 2, h + 16);
+      ctx.quadraticCurveTo(w - 3, 50, w - 6, 26);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(source, 0, 0, w, 31, 0, 0, w, 31);
+    });
+  }
 }

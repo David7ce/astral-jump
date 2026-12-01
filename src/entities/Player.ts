@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ASTRAL, DEPTH, PHYSICS, PLAYER } from '../config';
 import type { CharacterDef } from '../types';
-import { astralKey, characterKey, type Pose } from '../core/art';
+import { astralKey, characterKey, type Pose, astralPose } from '../core/art';
 import { gather, leanFor } from '../systems/glide';
 
 /**
@@ -222,6 +222,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       .setPosition(this.x, this.y - 30 + Math.sin(this.drift / 520) * 3)
       .setFlipX(this.facing === -1)
       .setScale(1 + 0.16 * this.rush, 1 - 0.08 * this.rush);
+
+    // It walks where it stands, and lets its legs trail when it flies.
+    const walks = this.onGround && Math.abs(this.body.velocity.x) > 20;
+    const pose = !this.onGround ? 'jump' : walks ? (Math.floor(this.drift / 130) % 2 === 0 ? 'walkA' : 'walkB') : 'idle';
+    this.spirit.setTexture(astralPose(this.def.id, pose));
 
     this.trailTimer += delta;
     if (this.trailTimer >= 45) {

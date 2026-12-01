@@ -11,7 +11,10 @@ export const LINE = 24;
 /** What the pause button takes from the right end. */
 export const PAUSE_ROOM = 54;
 
-/** One line: life, the energy next to it and, while it is taught, its key. */
+/** Where the notices go: under the status, on the sky, off the ground and the feet. */
+export const NOTICE = 72;
+
+/** One line: life on the left; the energy, which everything is paid with, in the middle, and while it is taught, its key. */
 export function hudLayout(k = 1): { hearts: Box; bolt: Box; bar: Box; key: Box } {
   const box = (x: number, w: number, h: number): Box => ({
     x: Math.round(x),
@@ -19,10 +22,8 @@ export function hudLayout(k = 1): { hearts: Box; bolt: Box; bar: Box; key: Box }
     w: Math.round(w * k),
     h: Math.round(h * k),
   });
-  const hearts = box(20, 68, 17);
-  const bolt = box(hearts.x + hearts.w + 12 * k, 10, 16);
-  const bar = box(bolt.x + bolt.w + 7 * k, 140, 9);
-  return { hearts, bolt, bar, key: box(bar.x + bar.w + 10, 36, 13) };
+  const bar = box(480 - 95 * k, 190, 12);
+  return { hearts: box(20, 68, 17), bolt: box(bar.x - 22 * k, 13, 20), bar, key: box(bar.x + bar.w + 10, 36, 13) };
 }
 
 /**

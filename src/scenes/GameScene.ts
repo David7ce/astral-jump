@@ -27,6 +27,7 @@ import { Lamps, type Lamp } from '../entities/Lamps';
 import { Sphere } from '../entities/Sphere';
 import { LANTERN_REACH, ThreadWorld } from '../entities/ThreadWorld';
 import { FOE, isFoe, type FoeKind } from '../systems/bestiary';
+import { BRIDGE, Bridges } from '../systems/bridges';
 import { lastWall } from '../systems/climb';
 import { hourOf } from '../systems/hours';
 import { sphereEdge } from '../systems/light';
@@ -121,6 +122,7 @@ export class GameScene extends Phaser.Scene {
   private heard = false;
   private seenFoes = new Set<string>();
   private moonOut = false;
+  private bridges!: Bridges;
   private lamps!: Lamps;
   private sphere!: Sphere;
   private hidden: Lights | null = null;
@@ -178,6 +180,7 @@ export class GameScene extends Phaser.Scene {
     this.climber = null;
     this.rung = false;
     this.seenFoes = new Set(loadSettings().seenFoes);
+    this.bridges = new Bridges(parseLevel(this.run.level));
     this.endBell = null;
     this.heard = (loadSettings().completedLevels ?? []).includes('3-5');
     this.lightWait = 0;
@@ -377,7 +380,7 @@ export class GameScene extends Phaser.Scene {
   private buildDecor(): void {
     for (const tx of decorColumns(this.level)) {
       // The belfry has pillars of its own.
-      if (this.run.level.id === '3-5' && Math.abs(tx - this.level.door.tx) < 8) continue;
+      if (this.run.level.id === '3-5' && Math.abs(tx - this.level.door.tx) < 11) continue;
       const x = tx * TILE + TILE / 2;
       const top = (this.run.chapterIndex === 2 ? 12 : 9) * TILE;
       const tall = 16 * TILE - top;
@@ -541,9 +544,16 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.wallGroup, undefined, () =>
       this.astral.active ? false : true
     );
-    this.physics.add.collider(this.player, this.slabGroup, undefined, () =>
-      this.astral.active
-    );
+    // Bridges: down through them with the down key, never up. The body only while they hold.
+    this.physics.add.collider(this.player, this.slabGroup, undefined, (_player, other) => {
+      const slab = other as Phaser.Physics.Arcade.Image;
+      if (!this.astral.active && !this.bridges.holds(Math.floor(slab.x / TILE), Math.floor(slab.y / TILE))) return false;
+      const { body } = this.player;
+      const solid = slab.body as Phaser.Physics.Arcade.StaticBody;
+      const above = body.prev.y + body.height <= solid.top + 6;
+      const under = body.prev.y >= solid.bottom - 6;
+      return above ? !this.keys.downHeld && !this.player.lettingGo : under;
+    });
     this.physics.add.collider(this.player, this.veilGroup, undefined, () => this.astral.active);
     this.physics.add.overlap(this.player, this.hazardGroup, () => this.hurt(this.player.x));
 
@@ -630,12 +640,17 @@ export class GameScene extends Phaser.Scene {
     const { x, y } = this.door;
     const { main } = this.cameras;
     main.stopFollow();
-    main.pan(x + 40, y - 150, 1800, 'Sine.easeInOut');
+    main.pan(x + 40, y - 196, 1800, 'Sine.easeInOut');
     this.player.setFlipX(false);
     this.time.delayedCall(450, () => {
       audio.recital();
       // All but one. It did not want the body: it wanted to get here.
       this.foes.dismiss('stalker');
+      belfry.heal = () => {
+        this.vitals.heal(1);
+        this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
+        this.run.hp = this.vitals.hp;
+      };
       belfry.play((nth) => this.foes.redeem(nth));
       this.openWall();
       this.backdropDawn();
@@ -873,6 +888,7 @@ export class GameScene extends Phaser.Scene {
     const held = this.keys.astralHeld && (this.astral.active || !this.embeddedIn('veil'));
     this.lightWait = Math.max(0, this.lightWait - dt);
     if (this.keys.consume('interact')) this.light();
+    this.treadBridges(dt);
     this.astral.update(dt, held, this.canMaterialise());
     this.coach?.update(this.player.x, this.astral.active);
     this.hud.setEnergy(this.vitals.ratio, this.astral.active, this.astral.locked);
@@ -1119,7 +1135,13 @@ export class GameScene extends Phaser.Scene {
       return inside;
     };
     for (const tile of this.wallTiles) tile.setTint(paint(tile, 0.5, 1) ? 0xa8ecff : stone);
-    for (const tile of this.slabTiles) paint(tile, 1, 0.16);
+    for (const tile of this.slabTiles) {
+      // A bridge that holds the body shows it, and flickers before it stops.
+      const left = this.bridges.remaining(Math.floor(tile.x / TILE), Math.floor(tile.y / TILE));
+      const firm = left > BRIDGE.warn || (left > 0 && Math.floor(left * 9) % 2 === 0);
+      paint(tile, 1, firm ? 0.92 : 0.16);
+      tile.setTint(left > 0 ? 0xfff0c8 : 0xffffff);
+    }
     for (const tile of this.veilTiles) paint(tile, 1, VEIL_ALPHA);
     for (const { spec, image, glow } of this.allies) {
       if (!spec.astral) continue;
@@ -1134,11 +1156,34 @@ export class GameScene extends Phaser.Scene {
    * in the material world. Letting go in mid-air, inside a wall or on an astral
    * slab returns to where the body was left.
    */
+  /** The slab under the feet, if there is one. */
+  private slabBelow(gap = 4): { tx: number; ty: number } | null {
+    const { body } = this.player;
+    const ty = Math.floor((body.bottom + gap) / TILE);
+    for (const x of [this.player.x, body.left + 2, body.right - 2]) {
+      const tx = Math.floor(x / TILE);
+      if (this.cells.get(`${tx},${ty}`) === 'astral') return { tx, ty };
+    }
+    return null;
+  }
+
+  private treadBridges(dt: number): void {
+    const slab = this.slabBelow();
+    if (!this.astral.active) this.bridges.step(dt);
+    else if (slab && this.player.onGround) this.bridges.tread(slab.tx, slab.ty);
+  }
+
+  /** Where the astral stands, or is about to, the bridge takes the body. */
+  private overBridge(): boolean {
+    const slab = this.slabBelow() ?? this.slabBelow(20);
+    return slab !== null && this.bridges.holds(slab.tx, slab.ty);
+  }
+
   private canMaterialise(): boolean {
     // With the thread the body never moves with the astral: it can always return.
     if (this.run.rules.anchored) return true;
     if (this.embeddedInWall()) return false;
-    return this.standsOnStone() || this.padBelow() !== null || this.stoneJustBelow();
+    return this.standsOnStone() || this.padBelow() !== null || this.stoneJustBelow() || this.overBridge();
   }
 
   /** Skimming the ground is standing on it: nobody lets go on the exact pixel. */

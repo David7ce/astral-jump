@@ -6,7 +6,7 @@ import { isTouch } from '../core/device';
 import { gamepad } from '../core/gamepad';
 import { loadSettings } from '../core/save';
 
-const CARD = { w: 280, h: 160, gapX: 16, gapY: 14, top: 104 };
+const CARD = { w: 280, h: 176, gapX: 16, gapY: 12, top: 100 };
 
 /** Who has been met on the way up. The others are an outline and nothing else. */
 export class BestiaryScene extends Phaser.Scene {
@@ -41,16 +41,16 @@ export class BestiaryScene extends Phaser.Scene {
       const panel = this.add.graphics();
       panel.fillStyle(0x151029, 0.92).fillRoundedRect(x, y, CARD.w, CARD.h, 6);
       panel.lineStyle(1, known ? 0x5b6a94 : 0x2a2744, 1).strokeRoundedRect(x, y, CARD.w, CARD.h, 6);
-      const figure = this.add.image(x + 46, y + CARD.h / 2, kind).setScale(1.7);
+      const figure = this.add.image(x + CARD.w / 2, y + 52, kind).setScale(1.8);
       if (known) {
         this.add.image(figure.x, figure.y, 'glow').setTint(0x8fa0d8).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.35).setScale(1.5);
         figure.setDepth(1);
       } else figure.setTintFill(0x2a2744);
-      text(x + 92, y + 18, known ? name[lang] : '???', touch ? 18 : 16, known ? '#f2c46b' : '#7f8798');
-      if (known) text(x + 92, y + 46, words[lang], touch ? 15 : 13, '#d9d2c4').setWordWrapWidth(CARD.w - 104).setLineSpacing(3);
+      text(x + CARD.w / 2, y + 104, known ? name[lang] : '???', touch ? 18 : 16, known ? '#f2c46b' : '#7f8798').setOrigin(0.5);
+      if (known) text(x + CARD.w / 2, y + 118, words[lang], touch ? 14 : 12, '#d9d2c4').setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(CARD.w - 24).setLineSpacing(2);
     });
 
-    text(VIEW_W / 2, VIEW_H - 36, t(lang, 'times.back'), 14, '#8fe6ff').setOrigin(0.5).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.back());
+    text(VIEW_W / 2, VIEW_H - 30, t(lang, 'times.back'), 14, '#8fe6ff').setOrigin(0.5).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.back());
     for (const key of ['ESC', 'ENTER', 'SPACE', 'E']) {
       this.input.keyboard?.on(`keydown-${key}`, (event: KeyboardEvent) => {
         if (!event.repeat) this.back();

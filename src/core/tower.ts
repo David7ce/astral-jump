@@ -6,10 +6,9 @@ import { mulberry32 } from './rng';
 export const GROUND = 430;
 /** How far over the foot of the tower the picture goes: the camera climbs it. */
 export const SUMMIT = -470;
-export const CLOCK = { x: 650, y: 78, r: 52 };
-const BELL = { x: 650, y: -252 };
-export const LAMP = { x: 742, y: -206 };
-const TOWER = { left: 556, right: 744 };
+export const CLOCK = { x: 650, y: 42, r: 50 };
+export const LAMP = { x: 806, y: -76 };
+const TOWER = { left: 516, right: 784 };
 
 export type Hour = 'dusk' | 'night' | 'dawn' | 'sunset';
 
@@ -41,7 +40,7 @@ export class Outside {
     this.stone();
     this.hands = scene.add.graphics().setDepth(DEPTH.platforms + 2);
     this.time(0.25 + 6);
-    this.seat = scene.add.image(TOWER.right - 8, -206, 'stalker-seat').setOrigin(0.5, 1).setScale(0.8).setTint(0x1a1428).setDepth(DEPTH.platforms + 2).setVisible(false);
+    this.seat = scene.add.image(TOWER.right + 4, -65, 'stalker-seat').setOrigin(0.5, 1).setScale(0.9).setTint(0x5a4a64).setDepth(DEPTH.platforms + 2).setVisible(false);
     const glow = (scale: number, tint: number) => scene.add.image(LAMP.x, LAMP.y, 'glow').setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setScale(scale).setAlpha(0).setDepth(DEPTH.fx);
     this.lamp = [glow(1.5, 0xffb45c), glow(0.22, 0xfff0c8)];
     this.tint = scene.add.rectangle(0, SUMMIT, VIEW_W, VIEW_H - SUMMIT, 0x16225a, 0).setOrigin(0).setDepth(DEPTH.fog).setBlendMode(Phaser.BlendModes.MULTIPLY);
@@ -165,58 +164,119 @@ export class Outside {
     branch(892, GROUND + 4, -1.65, 46, 9);
     for (let i = 0; i < 74; i += 1) {
       const x = (i * 13.1 + rng() * 9) % VIEW_W;
-      if (x > TOWER.left - 34 && x < TOWER.right + 34) continue;
+      if (x > TOWER.left - 26 && x < TOWER.right + 26) continue;
       const blade = scene.add.triangle(x, GROUND + 3, 0, 0, 4, 0, 2, -9 - rng() * 15, 0x15111f).setOrigin(0, 0).setDepth(DEPTH.player + 1);
       this.wind.push(scene.tweens.add({ targets: blade, angle: { from: -7, to: 9 }, duration: 1300 + rng() * 900, delay: x * 1.6, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }));
     }
   }
 
+  /** Old, wide and square, of the kind that calls a whole valley. The bell is what it is for. */
   private stone(): void {
     const { scene } = this;
     const g = scene.add.graphics().setDepth(DEPTH.tiles + 1);
     const { left, right } = TOWER;
-    const wide = right - left;
-    const top = -190;
-    const rng = mulberry32(19);
-    g.fillStyle(0x151026, 1).fillRect(left, top, wide, GROUND - top);
-    // Courses of stone, lit from the side of the sun.
-    for (let y = top + 8; y < GROUND; y += 14) {
-      for (let x = left + ((y / 14) % 2 ? 0 : 13); x < right - 8; x += 26) {
-        const shade = rng();
-        if (shade > 0.72) g.fillStyle(0x231a38, 1).fillRect(x + 1, y + 1, Math.min(24, right - x - 2), 12);
-        else if (shade < 0.12) g.fillStyle(0x0e0a1a, 1).fillRect(x + 1, y + 1, Math.min(24, right - x - 2), 12);
-      }
-      g.fillStyle(0x0e0a1a, 0.7).fillRect(left, y, wide, 1);
-    }
-    g.fillStyle(0x3d2a48, 0.8).fillRect(left, top, 5, GROUND - top);
-    g.fillStyle(0x0a0714, 0.55).fillRect(right - 34, top, 34, GROUND - top);
-    // Buttresses and foot.
-    for (const [x, w] of [[left - 22, 26], [right - 4, 26]]) {
-      g.fillStyle(0x120d20, 1).fillRect(x, 130, w, GROUND - 130).fillTriangle(x, 130, x + w, 130, x < left ? x + w : x, 84);
-      g.fillStyle(0x2a1f3c, 1).fillRect(x, 130, 3, GROUND - 130);
-    }
-    g.fillStyle(0x0f0b1b, 1).fillRect(left - 40, GROUND - 22, wide + 80, 26);
-    g.fillStyle(0x2a1f3c, 1).fillRect(left - 40, GROUND - 22, wide + 80, 2);
-    // The door: dark, with its step.
     const mid = (left + right) / 2;
-    g.fillStyle(0x2a1f3c, 1).fillRect(mid - 29, GROUND - 92, 58, 72).fillCircle(mid, GROUND - 92, 29);
-    g.fillStyle(0x05030b, 1).fillRect(mid - 22, GROUND - 90, 44, 70).fillCircle(mid, GROUND - 90, 22);
-    // Narrow windows, and nobody behind them.
-    for (const y of [-110, -40, 190, 256]) g.fillStyle(0x05030b, 1).fillRect(mid - 50, y, 8, 26).fillRect(mid + 42, y + 34, 8, 26);
-    // Ivy on the foot: the last that lives.
-    for (let i = 0; i < 9; i += 1) {
-      const x = left - 6 + i * 9 + rng() * 5;
-      const high = 40 + rng() * 90;
-      for (let y = 0; y < high; y += 6) g.fillStyle(rng() > 0.5 ? 0x24301f : 0x1a2418, 1).fillRect(x + Math.sin(y / 14 + i) * 5, GROUND - 22 - y, 5, 5);
+    const rng = mulberry32(19);
+    const wall = (x: number, y: number, w: number, h: number) => {
+      g.fillStyle(0x171128, 1).fillRect(x, y, w, h);
+      for (let by = y; by < y + h; by += 15) {
+        let bx = x - rng() * 14;
+        while (bx < x + w) {
+          const long = 18 + rng() * 20;
+          const from = Math.max(x, bx);
+          const size = Math.min(bx + long, x + w) - from - 2;
+          const shade = rng();
+          if (size > 3 && by + 13 <= y + h) {
+            g.fillStyle(shade > 0.78 ? 0x32264a : shade > 0.45 ? 0x241b38 : shade < 0.1 ? 0x0f0b1b : 0x1d1630, 1).fillRect(from + 1, by + 1, size, 13);
+            if (shade > 0.86) g.fillStyle(0x46365c, 1).fillRect(from + 1, by + 1, size, 1);
+          }
+          bx += long;
+        }
+      }
+      g.fillStyle(0x0a0714, 0.4).fillRect(x + w * 0.74, y, w * 0.26, h);
+    };
+    const cornice = (y: number, out: number, h: number) => {
+      g.fillStyle(0x2c2142, 1).fillRect(left - out, y, right - left + out * 2, h);
+      g.fillStyle(0x54416a, 1).fillRect(left - out, y, right - left + out * 2, 2);
+      g.fillStyle(0x0a0714, 0.6).fillRect(left - out, y + h, right - left + out * 2, 3);
+    };
+    const quoins = (from: number, to: number) => {
+      for (let y = from, i = 0; y < to - 16; y += 22, i += 1) {
+        const w = i % 2 ? 24 : 14;
+        g.fillStyle(0x3b2d54, 1).fillRect(left, y, w, 19);
+        g.fillStyle(0x2c2142, 1).fillRect(right - w, y, w, 19);
+      }
+    };
+    // Three bodies, each a little narrower in its lines than the one below.
+    wall(left, 148, right - left, GROUND - 148);
+    wall(left, -62, right - left, 210);
+    quoins(156, GROUND - 20);
+    quoins(-54, 146);
+    cornice(140, 12, 10);
+    // A foot that spreads into the ground, with two steps.
+    g.fillStyle(0x221a36, 1);
+    for (let i = 0; i < 20; i += 1) g.fillRect(left - 20 + i * 0.9, GROUND - 4 - i * 2, right - left + 40 - i * 1.8, 3);
+    g.fillStyle(0x2c2142, 1).fillRect(mid - 52, GROUND - 8, 104, 12).fillRect(mid - 42, GROUND - 16, 84, 9);
+    g.fillStyle(0x54416a, 1).fillRect(mid - 52, GROUND - 8, 104, 1).fillRect(mid - 42, GROUND - 16, 84, 1);
+    // The door, under its arch of stones.
+    for (let i = 0; i <= 10; i += 1) {
+      const a = Math.PI + (i / 10) * Math.PI;
+      g.fillStyle(i % 2 ? 0x4a3a62 : 0x3a2d52, 1).fillRect(mid + Math.cos(a) * 37 - 7, GROUND - 88 + Math.sin(a) * 37 - 7, 14, 14);
     }
-    // The belfry: an open terrace with the bell between its pillars.
-    g.fillStyle(0x1a1330, 1).fillRect(left - 24, top - 16, wide + 48, 18);
-    g.fillStyle(0x3d2a48, 1).fillRect(left - 24, top - 16, wide + 48, 3);
-    for (const x of [left - 2, left + 44, right - 58, right - 12]) g.fillStyle(0x17112a, 1).fillRect(x, top - 128, 14, 114);
-    g.fillStyle(0x1a1330, 1).fillRect(left - 16, top - 142, wide + 32, 16);
-    g.fillStyle(0x120d20, 1).fillTriangle(left - 30, top - 142, right + 30, top - 142, mid, top - 262);
-    g.fillStyle(0x2a1f3c, 1).fillTriangle(left - 30, top - 142, mid, top - 262, left - 4, top - 142);
-    scene.add.image(BELL.x, BELL.y - 60, 'bell').setOrigin(0.5, 0).setScale(1.9).setTint(0x9a7a5a).setDepth(DEPTH.tiles + 1);
+    g.fillStyle(0x3a2d52, 1).fillRect(mid - 42, GROUND - 88, 12, 72).fillRect(mid + 30, GROUND - 88, 12, 72);
+    g.fillStyle(0x05030b, 1).fillRect(mid - 30, GROUND - 88, 60, 72).fillCircle(mid, GROUND - 88, 30);
+    // Narrow windows, and nobody behind them.
+    for (const [x, y] of [[mid - 76, 186], [mid + 68, 214], [mid - 8, 168]]) {
+      g.fillStyle(0x3a2d52, 1).fillRect(x - 3, y - 3, 14, 36);
+      g.fillStyle(0x05030b, 1).fillRect(x, y, 8, 30);
+    }
+    // Ivy on the foot: the last that lives.
+    for (let i = 0; i < 15; i += 1) {
+      const x = left - 8 + i * 8 + rng() * 6;
+      const high = (30 + rng() * 150) * (1 - i / 22);
+      for (let y = 0; y < high; y += 5) {
+        const leaf = rng();
+        g.fillStyle(leaf > 0.66 ? 0x4a6040 : leaf > 0.33 ? 0x33482f : 0x243424, 1).fillRect(x + Math.sin(y / 15 + i) * 7, GROUND - 10 - y, 5, 4);
+      }
+    }
+    // The bell house: one great arch, open to the sky on both sides.
+    const floor = -62;
+    const spring = -190;
+    const reach = 92;
+    const roof = -318;
+    for (let dx = left - mid; dx < right - mid; dx += 2) {
+      const inner = Math.abs(dx) < reach ? spring - Math.sqrt(reach * reach - dx * dx) : floor;
+      g.fillStyle(0x1d1630, 1).fillRect(mid + dx, roof, 2, inner - roof);
+    }
+    for (const side of [-1, 1]) {
+      const x = side < 0 ? left : mid + reach;
+      const w = right - mid - reach;
+      wall(x, spring, w, floor - spring);
+      g.fillStyle(0x3b2d54, 1).fillRect(x - 3, spring - 6, w + 6, 9);
+      g.fillStyle(0x54416a, 1).fillRect(x - 3, spring - 6, w + 6, 2);
+    }
+    for (let i = 0; i <= 14; i += 1) {
+      const a = Math.PI + (i / 14) * Math.PI;
+      g.fillStyle(i === 7 ? 0x6a5480 : i % 2 ? 0x4a3a62 : 0x3a2d52, 1).fillRect(mid + Math.cos(a) * (reach + 9) - 9, spring + Math.sin(a) * (reach + 9) - 9, 18, 18);
+    }
+    quoins(roof + 8, spring);
+    cornice(floor - 4, 14, 12);
+    g.fillStyle(0x3b2d54, 1);
+    for (let x = left - 8; x < right + 8; x += 20) g.fillRect(x, floor + 8, 9, 7);
+    cornice(roof - 8, 18, 12);
+    // A low roof of old tiles, with its vane.
+    for (let i = 0; i < 12; i += 1) {
+      const y = roof - 14 - i * 7;
+      const half = (right - left) / 2 + 28 - i * 11.5;
+      g.fillStyle(i % 2 ? 0x4a2a34 : 0x3c222e, 1).fillRect(mid - half, y, half * 2, 8);
+      for (let x = mid - half + (i % 2 ? 4 : 10); x < mid + half - 6; x += 13) g.fillStyle(0x5e3840, 1).fillRect(x, y, 8, 2);
+    }
+    g.fillStyle(0x150f22, 1).fillRect(mid - 1, roof - 138, 3, 50).fillRect(mid - 15, roof - 128, 30, 2).fillTriangle(mid + 15, roof - 133, mid + 15, roof - 121, mid + 27, roof - 127);
+    // The bell, as big as the arch lets it be.
+    scene.add.image(mid, spring + 14, 'glow').setTint(0xffb45c).setBlendMode(Phaser.BlendModes.ADD).setScale(3.4).setAlpha(0.2).setDepth(DEPTH.tiles);
+    scene.add.image(mid, spring - 74, 'yoke').setScale(1.1).setDepth(DEPTH.tiles + 1);
+    scene.add.image(mid, spring - 72, 'great-bell').setOrigin(0.5, 0).setScale(1.42).setDepth(DEPTH.tiles + 1);
+    scene.add.image(mid, spring + 84, 'clapper').setOrigin(0.5, 0.3).setScale(1.2).setDepth(DEPTH.tiles);
     // The clock.
     const { x, y, r } = CLOCK;
     scene.add.image(x, y, 'glow').setTint(0xffc878).setBlendMode(Phaser.BlendModes.ADD).setScale(3.2).setAlpha(0.28).setDepth(DEPTH.tiles + 1);

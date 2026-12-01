@@ -48,7 +48,8 @@ test('the status is one line: life, energy and its key, none over the other', ()
     const middle = (box: { y: number; h: number }) => box.y + box.h / 2;
     for (const box of [bolt, bar, key]) assert.ok(Math.abs(middle(box) - middle(hearts)) <= 1.5, 'same line');
     assert.ok(hearts.x + hearts.w < bolt.x && bolt.x + bolt.w < bar.x && bar.x + bar.w + 6 <= key.x);
-    assert.ok(key.x + key.w < 480, 'half the screen at most');
+    assert.ok(Math.abs(bar.x + bar.w / 2 - 480) <= 1, 'the energy is in the middle');
+    assert.ok(key.x + key.w < 720, 'and leaves the right end to the room, the shards and the clock');
   }
 });
 

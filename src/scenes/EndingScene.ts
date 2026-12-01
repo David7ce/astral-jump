@@ -92,7 +92,7 @@ export class EndingScene extends Phaser.Scene {
       this.time.delayedCall(1600, () => newcomer.walk(BODY_X, 3200));
       look(SUMMIT, 5600, 4200);
       this.time.delayedCall(9600, () => {
-        this.add.text(270, VIEW_H - 46, t(lang, 'story.ending'), { fontFamily: 'monospace', fontSize: '18px', color: '#f2c46b' }).setOrigin(0.5).setLetterSpacing(8).setScrollFactor(0).setDepth(DEPTH.hud);
+        this.add.text(250, VIEW_H - 46, t(lang, 'story.ending'), { fontFamily: 'monospace', fontSize: '18px', color: '#f2c46b' }).setOrigin(0.5).setLetterSpacing(8).setScrollFactor(0).setDepth(DEPTH.hud);
       });
       this.time.delayedCall(12400, () => this.leave());
     });

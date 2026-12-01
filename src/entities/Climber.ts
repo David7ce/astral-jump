@@ -5,7 +5,7 @@ import { lights, type Solid } from '../systems/light';
 import type { Point } from '../systems/thread';
 
 /** Pixels a second: it never runs. */
-const WALK = 84;
+const WALK = 92;
 
 /**
  * The stalker once it is no longer an enemy: it comes up by the lanterns the player

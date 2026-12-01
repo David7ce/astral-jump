@@ -109,10 +109,10 @@ export class IntroScene extends Phaser.Scene {
     // Round the tower and up, to where the bell hangs.
     const path = new Phaser.Curves.Spline([
       new Phaser.Math.Vector2(HAND.x, GROUND - 120),
-      new Phaser.Math.Vector2(430, 180),
-      new Phaser.Math.Vector2(505, -20),
-      new Phaser.Math.Vector2(520, -180),
-      new Phaser.Math.Vector2(610, -238),
+      new Phaser.Math.Vector2(400, 180),
+      new Phaser.Math.Vector2(455, -20),
+      new Phaser.Math.Vector2(470, -150),
+      new Phaser.Math.Vector2(588, -120),
     ]);
     this.tweens.addCounter({ from: 0, to: 1, delay: 1100, duration: 3900, ease: 'Sine.easeInOut', onUpdate: (tween) => {
       const at = path.getPoint(tween.getValue() ?? 0);
