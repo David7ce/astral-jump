@@ -6,7 +6,7 @@ import { hudLayout, type ShiftState } from './layout';
 import type { Lang } from '../types';
 import { t } from '../content/strings';
 import { totalShards } from '../content/chapters';
-import { isTouch } from '../core/device';
+import { hudScale, isTouch } from '../core/device';
 import { formatTime } from '../core/time';
 
 const CREAM = '#f2e8d5';
@@ -14,10 +14,22 @@ const CYAN = '#8fe6ff';
 const AMBER = '#f2c46b';
 const BAD = '#ff8a8a';
 
-const { hearts: HEARTS, bar: BAR, key: KEY } = hudLayout();
-const { x: BAR_X, y: BAR_Y, w: BAR_W, h: BAR_H } = BAR;
-const { x: HEART_X, y: HEART_Y } = HEARTS;
-const HEART_STEP = 26;
+/** Everything of the status is drawn this much bigger; set when the HUD is built. */
+let K = 1;
+let { hearts: HEARTS, bar: BAR, key: KEY } = hudLayout();
+let { x: BAR_X, y: BAR_Y, w: BAR_W, h: BAR_H } = BAR;
+let { x: HEART_X, y: HEART_Y } = HEARTS;
+let HEART_STEP = 26;
+
+function measure(): void {
+  K = hudScale();
+  ({ hearts: HEARTS, bar: BAR, key: KEY } = hudLayout(K));
+  ({ x: BAR_X, y: BAR_Y, w: BAR_W, h: BAR_H } = BAR);
+  ({ x: HEART_X, y: HEART_Y } = HEARTS);
+  HEART_STEP = Math.round(26 * K);
+}
+
+const px = (size: number): string => `${Math.round(size * K)}px`;
 
 /** The HUD is drawn in the scene (not DOM) so it scales with the canvas. */
 export class Hud {
@@ -30,7 +42,7 @@ export class Hud {
   private readonly keyCap: Phaser.GameObjects.Graphics;
   private readonly keyText: Phaser.GameObjects.Text;
   private readonly keyNote: Phaser.GameObjects.Text;
-  private keyX = KEY.x;
+  private keyX = hudLayout(hudScale()).key.x;
   private keyState: ShiftState | null = null;
   private readonly toastBack: Phaser.GameObjects.Rectangle;
   private readonly toastText: Phaser.GameObjects.Text;
@@ -52,17 +64,18 @@ export class Hud {
 
   constructor(scene: Phaser.Scene, lang: Lang) {
     this.lang = lang;
+    measure();
 
     this.strip = scene.add
-      .rectangle(0, 0, VIEW_W, 116, 0x05040c, 0.5)
+      .rectangle(0, 0, VIEW_W, 116 * K, 0x05040c, 0.5)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud - 1);
 
     this.chapterText = scene.add
-      .text(BAR_X, 12, '', {
+      .text(BAR_X, Math.round(12 * K), '', {
         fontFamily: 'monospace',
-        fontSize: '15px',
+        fontSize: px(15),
         color: CREAM,
       })
       .setScrollFactor(0)
@@ -70,9 +83,9 @@ export class Hud {
       .setShadow(2, 2, '#000000', 2);
 
     this.levelText = scene.add
-      .text(VIEW_W - BAR_X, 12, '', {
+      .text(VIEW_W - BAR_X, Math.round(12 * K), '', {
         fontFamily: 'monospace',
-        fontSize: '14px',
+        fontSize: px(14),
         color: AMBER,
       })
       .setOrigin(1, 0)
@@ -85,7 +98,7 @@ export class Hud {
     this.energyLabel = scene.add
       .text(BAR_X, BAR_Y + BAR_H + 5, '', {
         fontFamily: 'monospace',
-        fontSize: '10px',
+        fontSize: px(10),
         color: CYAN,
       })
       .setScrollFactor(0)
@@ -93,9 +106,9 @@ export class Hud {
       .setAlpha(0.85);
 
     this.shardText = scene.add
-      .text(VIEW_W - BAR_X, 46, '', {
+      .text(VIEW_W - BAR_X, Math.round(46 * K), '', {
         fontFamily: 'monospace',
-        fontSize: '13px',
+        fontSize: px(13),
         color: AMBER,
       })
       .setOrigin(1, 0)
@@ -104,9 +117,9 @@ export class Hud {
       .setShadow(2, 2, '#000000', 2);
 
     this.timeText = scene.add
-      .text(VIEW_W - BAR_X, 66, '', {
+      .text(VIEW_W - BAR_X, Math.round(66 * K), '', {
         fontFamily: 'monospace',
-        fontSize: '13px',
+        fontSize: px(13),
         color: CREAM,
       })
       .setOrigin(1, 0)
@@ -118,11 +131,11 @@ export class Hud {
     this.keyCap = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH.hud);
     const keyLabel = (x: number, y: number, size: number) =>
       scene.add
-        .text(x, y, '', { fontFamily: 'monospace', fontSize: `${size}px`, color: CREAM })
+        .text(x, y, '', { fontFamily: 'monospace', fontSize: px(size), color: CREAM })
         .setOrigin(0.5)
         .setScrollFactor(0)
         .setDepth(DEPTH.hud + 1);
-    this.keyText = keyLabel(KEY.x + KEY.w / 2, KEY.y + KEY.h / 2, isTouch() ? 8 : 9).setText(t(lang, 'hud.hint'));
+    this.keyText = keyLabel(KEY.x + KEY.w / 2, KEY.y + KEY.h / 2, 9).setText(t(lang, 'hud.hint'));
     this.keyNote = keyLabel(KEY.x + KEY.w / 2, KEY.y + KEY.h + 9, 10);
     this.setKey('up');
 
@@ -134,7 +147,7 @@ export class Hud {
     this.toastText = scene.add
       .text(VIEW_W / 2, VIEW_H - 96, '', {
         fontFamily: 'monospace',
-        fontSize: '15px',
+        fontSize: isTouch() ? '17px' : '15px',
         color: CREAM,
         align: 'left',
       })
@@ -177,7 +190,7 @@ export class Hud {
           this.strip.scene.add
             .image(HEART_X + i * HEART_STEP, HEART_Y, 'heart')
             .setOrigin(0, 0)
-            .setScale(1.7)
+            .setScale(1.7 * K)
             .setScrollFactor(0)
             .setDepth(DEPTH.hud)
         );

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH } from '../config';
 
-const ZOOM = 1.25;
+const ZOOM = 1.4;
 
 /**
  * On a phone the room is seen from closer. The interface has a camera of its own,

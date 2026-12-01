@@ -661,7 +661,7 @@ export class GameScene extends Phaser.Scene {
   private buildPauseButton(): void {
     // A finger needs more room than a pointer.
     const [w, h] = isTouch() ? [64, 50] : [36, 30];
-    const at: [number, number] = isTouch() ? [VIEW_W - 34, 112] : [VIEW_W - 32, 98];
+    const at: [number, number] = isTouch() ? [VIEW_W - 36, 132] : [VIEW_W - 32, 98];
     const icon = this.add.graphics().setPosition(VIEW_W - 32, 98).setScrollFactor(0).setDepth(DEPTH.hud);
     drawIcon(icon, 'pause', 0x98a6c4);
     if (isTouch()) icon.setScale(1.7);

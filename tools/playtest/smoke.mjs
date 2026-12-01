@@ -691,9 +691,9 @@ try {
   check('phone: a blow wakes up, with SHIFT still held', await run('return !s.astral.active'));
   await finger(1, null);
   await wait(100);
-  check('phone: the room is closer and the interface is not', await run("return s.cameras.main.zoom === 1.25 && s.cameras.getCamera('ui').zoom === 1"));
+  check('phone: the room is closer and the interface is not', await run("return s.cameras.main.zoom === 1.4 && s.cameras.getCamera('ui').zoom === 1"));
   check('phone: fullscreen is offered', await run("return getComputedStyle(document.getElementById('full')).display !== 'none'"));
-  const pauseAt = await toPage(926, 112);
+  const pauseAt = await toPage(924, 132);
   await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pauseAt] });
   await wait(60);
   await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -719,7 +719,7 @@ try {
     await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await wait(300);
   };
-  await tap(926, 112);
+  await tap(924, 132);
   await shot('phone-upright-pause');
   const music = await run('return s.pauseMenu.rows[3].y + 20');
   await tap(530, music);
@@ -744,6 +744,12 @@ try {
   await wait(700);
   check('phone lying down: nothing turned', await run(`return !document.body.classList.contains('is-turned') && window.__game.canvas.getBoundingClientRect().width > 650`));
   await shot('phone-back-down');
+  await room('2-3', 48);
+  await wait(1600);
+  await shot('phone-2-3');
+  await room('3-1', 5);
+  await wait(1200);
+  await shot('phone-dialogue');
   check('the interface raises no errors', errors.length === 0, errors.join(' | '));
   ws.close();
 } finally {

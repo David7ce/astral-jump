@@ -12,3 +12,8 @@ export function isTouch(): boolean {
 export function markTouch(on = true): void {
   touched = on;
 }
+
+/** A phone is small: its status and its words are drawn bigger. */
+export function hudScale(): number {
+  return isTouch() ? 1.35 : 1;
+}

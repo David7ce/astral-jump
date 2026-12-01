@@ -56,7 +56,7 @@ body {
 
 /* Sizes follow the short side: the same pad fits a small phone and a tablet. */
 .touch {
-  --pad: clamp(52px, 18vmin, 96px);
+  --pad: clamp(44px, 14vmin, 76px);
   position: absolute;
   inset: 0;
   z-index: 5;
@@ -91,7 +91,7 @@ body {
 }
 
 .stick {
-  --base: calc(var(--pad) * 1.9);
+  --base: calc(var(--pad) * 1.85);
   display: grid;
   place-items: center;
   width: var(--base);
@@ -102,8 +102,8 @@ body {
 }
 
 .stick i {
-  width: 48%;
-  height: 48%;
+  width: 46%;
+  height: 46%;
   border-radius: 50%;
   border: 2px solid rgba(143, 230, 255, 0.65);
   background: radial-gradient(circle at 50% 35%, rgba(96, 116, 170, 0.85), rgba(24, 28, 58, 0.85) 75%);
@@ -144,8 +144,8 @@ body {
 .touch__act button {
   border-color: rgba(242, 196, 107, 0.55);
   color: #f2c46b;
-  width: calc(var(--pad) * 1.2);
-  height: calc(var(--pad) * 1.2);
+  width: calc(var(--pad) * 1.1);
+  height: calc(var(--pad) * 1.1);
   font-size: calc(var(--pad) * 0.26);
 }
 

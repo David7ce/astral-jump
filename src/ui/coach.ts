@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { DEPTH, TILE, VIEW_W } from '../config';
 import { t, type StringKey } from '../content/strings';
-import { isTouch } from '../core/device';
+import { hudScale, isTouch } from '../core/device';
 import { gamepad } from '../core/gamepad';
 import { LESSONS, lessonAt, type Lesson } from '../systems/tutorial';
 import type { Lang } from '../types';
@@ -19,7 +19,8 @@ const KEYS: Record<Lesson, Record<Device, string[]>> = {
   door: { keys: ['D'], pad: ['→'], touch: ['▶'] },
 };
 
-const TOP = 124;
+/** Right under the status strip. */
+let TOP = 124;
 
 /** The card that teaches: one lesson at a time, with the keys of what is being used. */
 export class Coach {
@@ -55,6 +56,8 @@ export class Coach {
   private draw(id: Lesson, device: Device, letGo: boolean): void {
     const { scene, lang } = this;
     this.card?.destroy(true);
+    const big = isTouch();
+    TOP = Math.round(116 * hudScale()) + 8;
     const key: StringKey = letGo
       ? device === 'touch'
         ? 'tutorial.backTouch'
@@ -63,17 +66,17 @@ export class Coach {
     const text = scene.add
       .text(0, 0, t(lang, key), {
         fontFamily: 'monospace',
-        fontSize: '15px',
+        fontSize: big ? '19px' : '15px',
         color: '#f2e8d5',
         align: 'center',
-        wordWrap: { width: 560 },
+        wordWrap: { width: big ? 640 : 560 },
       })
       .setOrigin(0.5);
-    const keys = letGo ? null : keyRow(scene, KEYS[id][device], 13);
+    const keys = letGo ? null : keyRow(scene, KEYS[id][device], big ? 16 : 13);
     const skip = scene.add
       .text(0, 0, t(lang, device === 'keys' ? 'tutorial.skipKey' : 'tutorial.skip'), {
         fontFamily: 'monospace',
-        fontSize: '13px',
+        fontSize: big ? '17px' : '13px',
         color: '#8fe6ff',
         backgroundColor: '#1b1636',
         padding: { x: 12, y: 7 },

@@ -7,12 +7,15 @@ export interface Box {
 }
 
 /** Life on top, energy below, the key that spends it right next to the bar. */
-export function hudLayout(): { hearts: Box; bar: Box; key: Box } {
-  return {
-    hearts: { x: 24, y: 42, w: 72, h: 20 },
-    bar: { x: 24, y: 76, w: 140, h: 8 },
-    key: { x: 174, y: 73, w: 36, h: 13 },
-  };
+export function hudLayout(k = 1): { hearts: Box; bar: Box; key: Box } {
+  const box = (x: number, y: number, w: number, h: number): Box => ({
+    x,
+    y: Math.round(y * k),
+    w: Math.round(w * k),
+    h: Math.round(h * k),
+  });
+  const bar = box(24, 76, 140, 8);
+  return { hearts: box(24, 42, 72, 20), bar, key: box(bar.x + bar.w + 10, 73, 36, 13) };
 }
 
 /**

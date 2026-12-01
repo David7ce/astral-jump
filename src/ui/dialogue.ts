@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH, VIEW_H, VIEW_W } from '../config';
 import { audio } from '../audio/engine';
 import { Typewriter } from './typewriter';
+import { isTouch } from '../core/device';
 import type { Lang } from '../types';
 import { t } from '../content/strings';
 
@@ -29,16 +30,16 @@ export class Dialogue {
     this.panel = scene.add.graphics();
     const panel = this.panel;
 
-    this.speaker = scene.add.text(PAD_X, 8, '', { fontFamily: 'monospace', fontSize: '13px', color: '#f2c46b' });
-    this.body = scene.add.text(PAD_X, 27, '', {
+    this.speaker = scene.add.text(PAD_X, 8, '', { fontFamily: 'monospace', fontSize: isTouch() ? '16px' : '13px', color: '#f2c46b' });
+    this.body = scene.add.text(PAD_X, isTouch() ? 31 : 27, '', {
       fontFamily: 'monospace',
-      fontSize: '16px',
+      fontSize: isTouch() ? '20px' : '16px',
       color: '#f2e8d5',
-      wordWrap: { width: 640 },
+      wordWrap: { width: isTouch() ? 740 : 640 },
       lineSpacing: 3,
     });
     this.hint = scene.add
-      .text(0, 10, '', { fontFamily: 'monospace', fontSize: '10px', color: '#7f93b8' })
+      .text(0, 10, '', { fontFamily: 'monospace', fontSize: isTouch() ? '13px' : '10px', color: '#7f93b8' })
       .setOrigin(1, 0);
 
     this.box = scene.add
@@ -68,7 +69,7 @@ export class Dialogue {
     const line = this.lines[this.index] ?? '';
     this.body.setText(line);
     const width = Math.max(this.body.width, this.speaker.width + 220) + PAD_X * 2;
-    const height = this.body.height + 38;
+    const height = this.body.height + (isTouch() ? 43 : 38);
     this.body.setText('');
     this.writer.start(line);
     this.panel.clear();
