@@ -25,11 +25,29 @@ interface Foe {
   /** Does it touch a body with its feet there, in the material plane? */
   hitsBody(at: Point): boolean;
   hitsAstral(at: Point): boolean;
-  /** Sleeps if it stands on the ground; says whether it did. */
-  sleep(seconds: number, dozing?: boolean): boolean;
+  /** Stops if it stands on the ground; says whether it did. `light` makes it luminous. */
+  sleep(seconds: number, light?: boolean): boolean;
+  /** For good: the bell has rung. */
+  redeem(): void;
   readonly y: number;
   readonly awake: boolean;
 }
+
+const GOLD = 0xffe6a6;
+
+const haloFor = (scene: Phaser.Scene): Phaser.GameObjects.Image =>
+  scene.add
+    .image(0, 0, 'glow')
+    .setTint(0xffd27a)
+    .setBlendMode(Phaser.BlendModes.ADD)
+    .setScale(1.7)
+    .setDepth(DEPTH.actors - 1)
+    .setVisible(false);
+
+const shine = (halo: Phaser.GameObjects.Image): void => {
+  halo.setVisible(true).setAlpha(0);
+  halo.scene.tweens.add({ targets: halo, alpha: 0.9, scale: 2.3, duration: 900, ease: 'Sine.easeOut' });
+};
 
 const heart = (at: Point): Point => ({ x: at.x, y: at.y - 22 });
 
@@ -48,9 +66,9 @@ class GroundFoe implements Foe {
   private readonly height: number;
   private dir: 1 | -1;
   private asleep = 0;
-  /** Asleep by the light, and not only stopped after landing a hit. */
-  private dozing = false;
-  private readonly zzz: Phaser.GameObjects.Text;
+  /** Turned by the light into who it was, and not only stopped after landing a hit. */
+  private luminous = false;
+  private readonly halo: Phaser.GameObjects.Image;
   private mode: Charge;
   /** Turncoat: seconds since the player projected, and whether it has risen. */
   private rising = 0;
@@ -72,11 +90,7 @@ class GroundFoe implements Foe {
       .setDepth(DEPTH.actors);
     this.half = kind === 'walker' ? 9 : 12;
     this.height = this.view.height - 6;
-    this.zzz = scene.add
-      .text(0, 0, '', { fontFamily: 'monospace', fontSize: '18px', fontStyle: 'bold', color: '#cfe0ff' })
-      .setOrigin(0, 1)
-      .setStroke('#05040c', 4)
-      .setDepth(DEPTH.astralOverlay);
+    this.halo = haloFor(scene);
   }
 
   get x(): number {
@@ -98,16 +112,35 @@ class GroundFoe implements Foe {
       else this.turncoat(sight, slow);
     }
     const faded = sight.astral && sight.body === null && !this.flying;
-    this.view.setAlpha(this.dozing ? 0.6 : this.asleep > 0 ? 0.35 : faded ? 0.32 : 1);
-    this.snore();
+    this.view.setAlpha(this.luminous ? 1 : this.asleep > 0 ? 0.35 : faded ? 0.32 : 1);
+    this.glow();
   }
 
-  /** One letter fewer for each third of the sleep that is gone: it says when it wakes up. */
-  private snore(): void {
-    if (this.asleep === 0 || this.flying) this.dozing = false;
-    const letters = this.dozing ? 'Zzz'.slice(0, Math.ceil((this.asleep / FOE.asleep) * 3)) : '';
-    if (this.zzz.text !== letters) this.zzz.setText(letters);
-    if (letters) this.zzz.setPosition(this.view.x + 4, this.floor - this.view.height - 2 + Math.sin(this.asleep * 4) * 2);
+  /** A golden figure, at peace. It flickers in its last second, before the shadow is back. */
+  private glow(): void {
+    if (!this.luminous) return;
+    if (this.asleep === 0 || this.flying) {
+      this.luminous = false;
+      this.view.setTint(0xffffff);
+      this.halo.setVisible(false);
+      return;
+    }
+    const steady = this.asleep > 1 || Math.floor(this.asleep * 10) % 2 === 0;
+    if (steady) this.view.setTintFill(GOLD);
+    else this.view.setTint(0xffffff);
+    this.halo
+      .setVisible(true)
+      .setPosition(this.view.x, this.floor - this.view.height / 2)
+      .setAlpha((steady ? 0.85 : 0.3) * Math.min(1, 0.4 + this.asleep / FOE.asleep));
+  }
+
+  get shines(): boolean {
+    return this.luminous;
+  }
+
+  redeem(): void {
+    this.view.setAngle(0).setAlpha(1).setTintFill(GOLD);
+    shine(this.halo.setPosition(this.view.x, this.view.y - (this.flying ? 0 : this.view.height / 2)));
   }
 
   get awake(): boolean {
@@ -210,9 +243,9 @@ class GroundFoe implements Foe {
     return Phaser.Math.Distance.Between(this.view.x, this.view.y, x, y) < 24;
   }
 
-  sleep(seconds: number, dozing = false): boolean {
+  sleep(seconds: number, light = false): boolean {
     this.asleep = Math.max(this.asleep, seconds);
-    if (dozing && !this.flying) this.dozing = true;
+    if (light && !this.flying) this.luminous = true;
     this.mode = { mode: 'patrol', left: 0, dir: this.mode.dir };
     this.view.setAngle(0);
     return !this.flying;
@@ -287,6 +320,11 @@ class AirFoe implements Foe {
     return this.spent === 0 && Phaser.Math.Distance.Between(this.view.x, this.view.y, x, y) < 26;
   }
 
+  redeem(): void {
+    this.view.setAlpha(1).setTintFill(GOLD);
+    shine(haloFor(this.view.scene).setPosition(this.view.x, this.view.y));
+  }
+
   sleep(seconds: number): boolean {
     this.spent = seconds;
     return false;
@@ -334,12 +372,17 @@ export class Foes {
     );
   }
 
-  /** The light of the body: puts to sleep whoever walks in front of it. */
+  /** The bell of the tower: everyone remembers, and stays so. */
+  redeem(): void {
+    for (const foe of this.all) foe.redeem();
+  }
+
+  /** The light of the body: for a moment, whoever walks in front remembers who it was. */
   dazzle(from: Point, dir: 1 | -1): number {
     return this.ahead(from, dir).filter((foe) => foe.sleep(FOE.asleep, true)).length;
   }
 
-  /** Would the light put anyone to sleep from there? */
+  /** Would the light reach anyone from there? */
   inLight(from: Point, dir: 1 | -1): boolean {
     return this.ahead(from, dir).some((foe) => foe.awake);
   }

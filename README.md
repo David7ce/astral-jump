@@ -21,7 +21,7 @@ slows to a crawl, the walls stop being walls, and a bar pays for every second.
 - A new game opens with a short intro and, the first time, an **interactive tutorial**; both can be skipped (`T`, the button or the pause menu). The title menu brings the tutorial back and lists every control.
 - `↓` or `S` — crouch, dive in the air, twice (or with jump) to drop from a ledge. A phone held upright shows the game turned, filling the screen.
 - Scroll through each room to its door: every room, passage included, ends at a door.
-- `E` — light, from chapter 2: puts to sleep whoever walks ahead, for a little energy (X on a pad, LIGHT on a phone)
+- `E` — shine, from chapter 2: whoever walks ahead turns into a luminous, harmless being for four seconds, for a little energy (X on a pad, ☀ on a phone)
 - `Esc` — pause and settings (language, mute, restart, title) · `R` — restart the room · `M` — mute
 - Title menu: `↑` `↓` choose, `←` `→` body, `Enter` activate. Shortcuts: `C` continue, `L` language (the game opens in English), `V` world map, `B` times, `T` the attic once unlocked, `P` players
 - **Players.** The first time you open the game it asks for a name; that name keeps

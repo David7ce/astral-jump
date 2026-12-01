@@ -598,6 +598,8 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.pan(x, y - 120, 700, 'Sine.easeInOut');
     const stroke = (index: number) => {
       audio.sfx('bell');
+      // Nobody is beaten at the end: they are all woken up.
+      if (index === 0) this.foes.redeem();
       this.cameras.main.shake(160, 0.003);
       this.tweens.add({
         targets: bell,

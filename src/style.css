@@ -155,7 +155,7 @@ body {
 .touch__act [data-touch='light'] {
   width: var(--pad);
   height: var(--pad);
-  font-size: calc(var(--pad) * 0.22);
+  font-size: calc(var(--pad) * 0.5);
 }
 
 .touch.no-light [data-touch='light'] {

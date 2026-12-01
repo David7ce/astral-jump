@@ -48,8 +48,8 @@ export const TOWER_LEVELS: LevelDef[] = [
         ['Mira tu cordón. Es lo que te deja volver.', 'Yo solté el mío para llegar más lejos. Llegué. Pero ya no tengo a dónde volver.'],
         ['Look at your cord. It is what lets you come back.', 'I let go of mine to get further. I did. But there is nowhere left to come back to.']),
       ally(37, 7, 'Oria',
-        ['Te vi pasar por mi pared. Nadie lo había hecho en años.', 'Los que acechan tu cuerpo fueron personas. Buscan uno vacío para volver. No los odies: la luz solo los duerme.'],
-        ['I saw you pass through my wall. Nobody had done that in years.', 'Those who stalk your body were people. They want an empty one to come back to. Do not hate them: the light only puts them to sleep.']),
+        ['Te vi pasar por mi pared. Nadie lo había hecho en años.', 'Los que acechan tu cuerpo fueron personas. Buscan uno vacío para volver. No los odies: con tu luz, por un momento, recuerdan quiénes eran.'],
+        ['I saw you pass through my wall. Nobody had done that in years.', 'Those who stalk your body were people. They want an empty one to come back to. Do not hate them: in your light, for a moment, they remember who they were.']),
     ],
   },
   {

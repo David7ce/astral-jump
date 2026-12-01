@@ -15,7 +15,7 @@ const ROWS: ReadonlyArray<readonly [StringKey, string[], string[], string[]]> = 
   ['controls.blink', ['SHIFT', '+', 'W', 'W'], ['B', '+', 'A', 'A'], ['SHIFT', '+', '▲', '▲']],
   ['controls.down', ['S'], ['↓'], ['▼']],
   ['controls.drop', ['S', 'S'], ['↓', '↓'], ['▼', '▼']],
-  ['controls.light', ['E'], ['X'], ['Zzz']],
+  ['controls.light', ['E'], ['X'], ['☀\uFE0E']],
   ['controls.pause', ['ESC'], ['START'], ['II']],
   ['controls.restart', ['R'], [], []],
 ];
