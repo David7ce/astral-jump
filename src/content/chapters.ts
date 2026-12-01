@@ -199,7 +199,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
     story: {
       es: [
         'En lo alto, la puerta astral espera a quien recuerde su nombre.',
-        'No estás solo: otros proyectores dejaron faroles encendidos en la escalera.',
+        'No subes sin compañía: otros proyectores dejaron faroles encendidos en la escalera.',
         'Aquí un cordón de oro te ata al cuerpo: solo un farol puede llevarlo más lejos.',
       ],
       en: [
