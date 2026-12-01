@@ -10,6 +10,7 @@ run with the Playwright MCP tool `browser_run_code_unsafe` against `npm run dev`
 | `title.js` | Title menu, board of times, confirmation, languages |
 | `players.js` | Player cards: create, rename, delete, cancel |
 | `smoke.mjs` | Runs alone with `node`, headless: every room, each enemy in its plane, the thread, Midnight, the ending |
+| `media.mjs` | Runs alone with `node`: the screenshots and the GIF of the itch page. Needs ffmpeg |
 | `record-gif.js` | Records the wall crossing; needs `node tools/playtest/serve.cjs <dir>` to receive it |
 | `serve.cjs` | Serves a folder on port 8917, the way itch serves a subfolder |
 
