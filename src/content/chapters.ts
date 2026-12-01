@@ -277,6 +277,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
             tx: 11,
             ty: 15,
             name: 'El Archivista',
+            nameEn: 'The Archivist',
             gift: 35,
             lines: {
               es: [

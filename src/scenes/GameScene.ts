@@ -1108,7 +1108,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.pause();
     // One text at a time: what the hud was saying gives way.
     this.hud.hush();
-    this.dialogue.show(spec.name, lines(this.lang, spec.lines), () => {
+    this.dialogue.show((this.lang === 'en' && spec.nameEn) || spec.name, lines(this.lang, spec.lines), () => {
       this.hud.toast(t(this.lang, 'toast.voice'), 'good');
       this.physics.resume();
       this.keys.flush();

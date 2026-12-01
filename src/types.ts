@@ -73,7 +73,9 @@ export interface AllySpec {
   type: 'ally';
   tx: number;
   ty: number;
+  /** Also the key of what was said: the Spanish one is in saved games. */
   name: string;
+  nameEn?: string;
   lines: LocalizedLines;
   /** Energy restored the first time the player talks to them. */
   gift?: number;
