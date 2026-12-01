@@ -49,22 +49,22 @@ export const CHAPTERS: readonly ChapterDef[] = [
         id: '1-1',
         name: name('El muro que no estaba', 'The wall that was not there'),
         map: map(`
-          .
-          .
-          .
-          .
-          .
-          .
-          .
-          .
-          .
-          .
-          ...............*
-          ..............====
+          .....................WW.......
+          .....................WW.......
+          .....................WW.......
+          .....................WW.......
+          .....................WW.......
+          .....................WW.......
+          .....................WW.......
+          .....................WW.......
+          .....................WW.......
+          .....................WW.......
+          ...............*.....WW.......
+          ..............====...WW.......
           ..........p..........WW.......................
           ........====.........WW.....................===
-          .....................WW
-          ...P..S..............WW..............^^..........D..
+          .....................WW.......
+          ...P..S..............WW....n.........^^..........D..
           #############################~~~.~~#####################
           #############################......#####################
           #############################......#####################
@@ -72,6 +72,17 @@ export const CHAPTERS: readonly ChapterDef[] = [
         `),
         objects: [
           { type: 'sign', tx: 17, text: name('Mantén SHIFT para salir del cuerpo', 'Hold SHIFT to leave your body') },
+          {
+            type: 'ally',
+            tx: 27,
+            ty: 15,
+            name: 'Lumen',
+            astral: true,
+            lines: {
+              es: ['Cuando no sepas qué es luz, mira a quién alumbra.'],
+              en: ['When you cannot tell what is light, look at who it shines on.'],
+            },
+          },
         ],
       },
       {
@@ -284,12 +295,10 @@ export const CHAPTERS: readonly ChapterDef[] = [
               es: [
                 'Anoto a quien sube, no a quien llega.',
                 'No has traído nada. Por eso pesabas tan poco.',
-                'Aquí está tu farol.',
               ],
               en: [
                 'I write down who climbs, not who arrives.',
                 'You brought nothing. That is why you weighed so little.',
-                'Here is your lantern.',
               ],
             },
           },
@@ -297,19 +306,13 @@ export const CHAPTERS: readonly ChapterDef[] = [
             type: 'ally',
             tx: 43,
             ty: 6,
-            name: 'Nadir',
+            name: 'El Archivista',
+            nameEn: 'The Archivist',
+            again: true,
             gift: 60,
             lines: {
-              es: [
-                'Llegaste. Yo subí primero, hace tanto que ya no recuerdo mi cuerpo.',
-                'El ático no es una sala: es la torre recordándose.',
-                'Deja algo tuyo aquí y la puerta de abajo se abrirá para el siguiente.',
-              ],
-              en: [
-                'You made it. I climbed first, so long ago that I no longer remember my body.',
-                'The attic is not a room: it is the tower remembering itself.',
-                'Leave something of yours here and the door below will open for the next one.',
-              ],
+              es: ['Aquí está tu farol.'],
+              en: ['Here is your lantern.'],
             },
           },
         ],

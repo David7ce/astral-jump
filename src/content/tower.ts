@@ -11,6 +11,10 @@ const sign = (tx: number, es: string, en: string): LevelObject => ({ type: 'sign
 const ally = (tx: number, ty: number, who: string, es: string[], en: string[]): LevelObject => ({
   type: 'ally', tx, ty, name: who, gift: 50, lines: { es, en },
 });
+/** A soul with no body: only the astral hears it. */
+const lumen = (tx: number, ty: number, es: string[], en: string[]): LevelObject => ({
+  type: 'ally', tx, ty, name: 'Lumen', astral: true, gift: 50, lines: { es, en },
+});
 const cutter = (tx: number, from: number, to: number, period: number): LevelObject => ({ type: 'cutter', tx, from, to, period });
 const plate = (tx: number, ty: number, gate: string): LevelObject => ({ type: 'plate', tx, ty, gate });
 const gate = (tx: number, id: string): LevelObject => ({ type: 'gate', tx, id });
@@ -44,7 +48,7 @@ export const TOWER_LEVELS: LevelDef[] = [
     objects: [
       sign(6, 'Tu cuerpo ya no te sigue: suelta SHIFT junto a un farol e irá a él', 'Your body no longer follows: let go of SHIFT by a lantern and it goes there'),
       sign(38, 'Los buscadores solo ven tu astral. Vuelve al cuerpo y te pierden', 'Seekers only see your astral. Go back to your body and they lose you'),
-      ally(5, 15, 'Lumen',
+      lumen(5, 15,
         ['Soltar no es caer. Depende de dónde.'],
         ['Letting go is not falling. It depends on where.']),
       ally(37, 7, 'Oria',
@@ -71,7 +75,7 @@ export const TOWER_LEVELS: LevelDef[] = [
       ..........................WW............................
       ............*.............WW............................
       ..........................WW............................
-      ..P...S...........L....h..WW..L..n........L.....g....D..
+      ..P...S...........L....h..WW..L..p........L.....g....D..
       ###########.......#################.......##############
       ###########.......#################.......##############
       ###########.......#################.......##############
@@ -82,9 +86,6 @@ export const TOWER_LEVELS: LevelDef[] = [
       sign(42, 'El cambiante anda en tu mundo y vuela en el otro', 'The turncoat walks in your world and flies in the other'),
       cutter(14, 8, 18, 4),
       cutter(38, 8, 18, 3.4),
-      ally(33, 15, 'Sella',
-        ['La puerta cuenta las esquirlas que llevas, no las que te faltan.', 'Nada puede romper tu cordón. A ti sí: espera a que la sierra suba.'],
-        ['The door counts the shards you carry, not the ones you miss.', 'Nothing can break your cord. But the saw can break you: wait for it to rise.']),
     ],
   },
   {
@@ -106,7 +107,7 @@ export const TOWER_LEVELS: LevelDef[] = [
       ..............WW....................V.......WW....................WW............
       ..............WW....................V.......WW....................WW............
       ..............WW....................V.......WW....................WW............
-      ..P...S...p...WW..L..e.........L..e.V...h...WW..L.........L.n.....WW..L..c..D...
+      ..P...S...p...WW..L..e.........L..e.V...h...WW..L.........L.p.....WW..L..c..D...
       ###################################################.......######################
       ###################################################.......######################
       ###################################################.......######################
@@ -117,9 +118,6 @@ export const TOWER_LEVELS: LevelDef[] = [
       plate(25, 15, 'a'),
       gate(28, 'a'),
       cutter(54, 8, 18, 3.4),
-      ally(60, 15, 'Lumen',
-        ['Has llegado más lejos que mi farol.', 'Junto a este muro vive tu eco. Hace lo mismo que tú, un instante después. No te quedes quieto.'],
-        ['You got further than my lantern ever did.', 'Your echo lives by this wall. It does what you do, a moment later. Do not stand still.']),
       { type: 'echo', from: 59, to: 67, delay: 1 },
     ],
   },
@@ -153,7 +151,7 @@ export const TOWER_LEVELS: LevelDef[] = [
       gate(37, 'a'),
       cutter(26, 9, 18, 3.6),
       cutter(56, 9, 18, 3),
-      ally(69, 15, 'Lumen',
+      lumen(69, 15,
         ['No todo lo que brilla te espera.'],
         ['Not everything that shines is waiting for you.']),
     ],
@@ -177,7 +175,7 @@ export const TOWER_LEVELS: LevelDef[] = [
       .........WW.....................V.............WW.......======...........V................WW.....
       .........WW.....................V.............WW........................V................WW.....
       .........WW.....................V.............WW........................V................WW.....
-      ..P..S...WW..L....h.........L.p.V........L....WW..L.....................V..............n.WWL.D..
+      ..P..S...WW..L....h.........L.p.V........L....WW..L.....................V................WWLnD..
       #####################.......#########################...................V.............##########
       #####################.......#########################...................V.............##########
       #####################.......#########################...................V.............##########
@@ -188,7 +186,7 @@ export const TOWER_LEVELS: LevelDef[] = [
       gate(38, 'a'),
       cutter(24, 8, 18, 3.2),
       { type: 'echo', from: 42, to: 46, delay: 0.9 },
-      ally(87, 15, 'Lumen',
+      lumen(92, 15,
         ['Toca. Quien quiera, oirá.'],
         ['Ring it. Whoever wants to will hear.']),
     ],

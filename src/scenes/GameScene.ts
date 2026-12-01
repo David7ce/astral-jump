@@ -57,6 +57,7 @@ interface Pickup {
 interface AllyRuntime {
   spec: AllySpec;
   image: Phaser.GameObjects.Image;
+  glow: Phaser.GameObjects.Image;
 }
 
 /** How much of a veil shows while it does not block. */
@@ -449,21 +450,19 @@ export class GameScene extends Phaser.Scene {
               object.type === 'ally' && object.tx === spawn.tx && object.ty === spawn.ty
           );
           if (!spec) break;
-          this.add
+          const glow = this.add
             .image(x, y - 34, 'glow')
-            .setTint(0x8fe6ff)
+            .setTint(spec.astral ? 0xdfe6ff : 0x8fe6ff)
             .setAlpha(0.32)
-            .setScale(1)
+            .setScale(spec.astral ? 1.8 : 1)
             .setBlendMode(Phaser.BlendModes.ADD)
-            .setDepth(DEPTH.astralGlow);
-          this.allies.push({
-            spec,
-            image: this.add
-              .image(x, y, 'ally')
-              .setOrigin(0.5, 1)
-              .setScale(1.3)
-              .setDepth(DEPTH.actors),
-          });
+            .setDepth(spec.astral ? DEPTH.actors : DEPTH.astralGlow);
+          const image = this.add
+            .image(x, y, spec.astral ? 'lumen' : 'ally')
+            .setOrigin(0.5, 1)
+            .setScale(1.3)
+            .setDepth(DEPTH.actors);
+          this.allies.push({ spec, image, glow });
           break;
         }
       }
@@ -1002,6 +1001,12 @@ export class GameScene extends Phaser.Scene {
     for (const tile of this.wallTiles) tile.setTint(paint(tile, 0.5, 1) ? 0xa8ecff : stone);
     for (const tile of this.slabTiles) paint(tile, 1, 0.16);
     for (const tile of this.veilTiles) paint(tile, 1, VEIL_ALPHA);
+    for (const { spec, image, glow } of this.allies) {
+      if (!spec.astral) continue;
+      const whole = this.sphere.holds(image.x, image.y - 24);
+      image.setAlpha(whole ? 1 : 0.16);
+      glow.setAlpha(whole ? 0.7 : 0.2);
+    }
   }
 
   /**
@@ -1131,9 +1136,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private checkAllies(): void {
-    // Talking needs both feet on the ground: no conversations while flying.
-    if (!this.player.onGround || this.astral.active) return;
     for (const ally of this.allies) {
+      // With a body, talking needs both feet on the ground; a soul without one hears in flight.
+      if (ally.spec.astral ? !this.astral.active : this.astral.active || !this.player.onGround) continue;
       const near =
         Phaser.Math.Distance.Between(
           this.player.x,
@@ -1142,11 +1147,14 @@ export class GameScene extends Phaser.Scene {
           ally.image.y - 24
         ) < 54;
       if (!near) continue;
-      const key = `ally:${this.run.level.id}:${ally.spec.name}`;
+      const { again } = ally.spec;
+      const key = `${again ? 'again' : 'ally'}:${this.run.level.id}:${ally.spec.name}`;
       if (this.run.seen.has(key)) continue;
       this.run.seen.add(key);
-      this.vitals.grow(VOICE_BAR);
-      this.showCapacity();
+      if (!again) {
+        this.vitals.grow(VOICE_BAR);
+        this.showCapacity();
+      }
       if (ally.spec.gift) {
         this.vitals.refillEnergy(ally.spec.gift);
         audio.sfx('save');
@@ -1157,12 +1165,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   private talk(spec: AllySpec): void {
-    this.astral.forceExit('level');
+    // Who speaks to the astral does not send it back to its body.
+    if (!spec.astral) this.astral.forceExit('level');
     this.physics.pause();
     // One text at a time: what the hud was saying gives way.
     this.hud.hush();
     this.dialogue.show((this.lang === 'en' && spec.nameEn) || spec.name, lines(this.lang, spec.lines), () => {
-      this.hud.toast(t(this.lang, 'toast.voice'), 'good');
+      if (!spec.again) this.hud.toast(t(this.lang, 'toast.voice'), 'good');
       this.physics.resume();
       this.keys.flush();
     });

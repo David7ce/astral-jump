@@ -77,6 +77,10 @@ export interface AllySpec {
   name: string;
   nameEn?: string;
   lines: LocalizedLines;
+  /** Seen pale from the body, whole from the astral, and heard only by the astral. */
+  astral?: boolean;
+  /** Someone already met in the room: a second talk, which does not lengthen the bar. */
+  again?: boolean;
   /** Energy restored the first time the player talks to them. */
   gift?: number;
 }

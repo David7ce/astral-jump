@@ -297,8 +297,49 @@ try {
 
   await room('3-1', 5);
   await wait(700);
+  check('3-1 the body does not hear Lumen', !(await run('return s.dialogue.isOpen')));
+  await shot('lumen-pale');
+  await key('Shift', true);
+  await wait(700);
   await shot('dialogue');
-  check('3-1 the dialogue opens', await run('return s.dialogue.isOpen'));
+  check('3-1 the astral does, and stays out', await run('return s.dialogue.isOpen && s.astral.active'));
+  await key('Shift', false);
+
+  await room('1-1', 25);
+  await wait(300);
+  check('1-1 the body passes Lumen in silence', !(await run('return s.dialogue.isOpen')));
+  await key('Shift', true);
+  await key('ArrowRight', true);
+  for (let i = 0; i < 40 && !(await run('return s.dialogue.isOpen')); i += 1) await wait(30);
+  await key('ArrowRight', false);
+  check('1-1 the astral hears Lumen', await run('return s.dialogue.isOpen && s.astral.active'));
+  await wait(400);
+  await shot('lumen-1-1');
+  for (let i = 0; i < 4 && (await run('return s.dialogue.isOpen')); i += 1) {
+    await key('e', true);
+    await key('e', false);
+    await wait(300);
+  }
+  check('1-1 the astral goes on after the talk', await run('return !s.dialogue.isOpen && s.astral.active && !s.physics.world.isPaused'));
+  await key('Shift', false);
+
+  await room('3-5', 87);
+  await key('Shift', true);
+  await key('ArrowRight', true);
+  for (let i = 0; i < 60 && !(await run('return s.dialogue.isOpen')); i += 1) await wait(30);
+  await key('ArrowRight', false);
+  check('3-5 the astral hears Lumen by the last lantern', await run('return s.dialogue.isOpen && !s.finishing'));
+  await shot('lumen-3-5');
+  for (let i = 0; i < 4 && (await run('return s.dialogue.isOpen')); i += 1) {
+    await key('e', true);
+    await key('e', false);
+    await wait(300);
+  }
+  await run('s.placeBody({ x: 91 * 32 + 16, y: 512 }); return 1');
+  await wait(60);
+  await key('Shift', false);
+  const last = await until((n) => !n.astral, 2000);
+  check('3-5 the last lantern takes the body without ringing the bell', last?.tx === 91 && !(await run('return s.finishing')), JSON.stringify(last));
 
   await room('3-5', 52);
   await key('Shift', true);
@@ -784,8 +825,10 @@ try {
   check('phone: SHIFT is level with the stick', offLevel < 2, offLevel);
   check('phone: no SHIFT key in the status', await run('return !s.hud.showsKey'));
   await room('3-1', 5);
+  await finger(1, 'astral');
   await wait(1200);
   await shot('phone-dialogue');
+  await finger(1, null);
   check('the interface raises no errors', errors.length === 0, errors.join(' | '));
   ws.close();
 } finally {

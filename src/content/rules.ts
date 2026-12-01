@@ -37,9 +37,9 @@ const RULES = [LEARN, WHEELS, THREAD, ATTIC];
 export const MAX_BAR = Math.max(...RULES.map((rules) => rules.bar));
 
 /** What each voice heard along the way adds to the bar, for the rest of the run. */
-export const VOICE_BAR = 6;
+export const VOICE_BAR = 7;
 /** Voices of the tower, to draw the bar to scale. */
-export const VOICES_HEARD_MAX = 6;
+export const VOICES_HEARD_MAX = 5;
 
 /** Midnight forgives nothing: the body is in danger from the first room. */
 export function rulesFor(chapterIndex: number, midnight = false): ChapterRules {
