@@ -42,12 +42,14 @@ test('an astral jump is not cheaper than flying the same distance', () => {
   assert.ok(ASTRAL.blinkCost >= (ASTRAL.blinkTiles / tilesPerSecond) * ASTRAL.drain * 0.95);
 });
 
-test('life and energy are stacked, aligned and do not touch', () => {
-  const { hearts, bar, key } = hudLayout();
-  assert.equal(hearts.x, bar.x);
-  assert.ok(hearts.y >= 29 + 12, 'air under the title');
-  assert.ok(hearts.y + hearts.h + 12 <= bar.y, 'air between life and energy');
-  assert.ok(key.x >= bar.x + bar.w + 6, 'the key sits beside the bar');
+test('the status is one line: life, energy and its key, none over the other', () => {
+  for (const k of [1, 1.35]) {
+    const { hearts, bolt, bar, key } = hudLayout(k);
+    const middle = (box: { y: number; h: number }) => box.y + box.h / 2;
+    for (const box of [bolt, bar, key]) assert.ok(Math.abs(middle(box) - middle(hearts)) <= 1.5, 'same line');
+    assert.ok(hearts.x + hearts.w < bolt.x && bolt.x + bolt.w < bar.x && bar.x + bar.w + 6 <= key.x);
+    assert.ok(key.x + key.w < 480, 'half the screen at most');
+  }
 });
 
 test('the key shows whether shift is up, held, or cannot work', () => {

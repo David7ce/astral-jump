@@ -6,16 +6,23 @@ export interface Box {
   h: number;
 }
 
-/** Life on top, energy below, the key that spends it right next to the bar. */
-export function hudLayout(k = 1): { hearts: Box; bar: Box; key: Box } {
-  const box = (x: number, y: number, w: number, h: number): Box => ({
-    x,
-    y: Math.round(y * k),
+/** Centre of the only line of the status. */
+export const LINE = 24;
+/** What the pause button takes from the right end. */
+export const PAUSE_ROOM = 54;
+
+/** One line: life, the energy next to it and, while it is taught, its key. */
+export function hudLayout(k = 1): { hearts: Box; bolt: Box; bar: Box; key: Box } {
+  const box = (x: number, w: number, h: number): Box => ({
+    x: Math.round(x),
+    y: Math.round(LINE * k - (h * k) / 2),
     w: Math.round(w * k),
     h: Math.round(h * k),
   });
-  const bar = box(24, 76, 140, 8);
-  return { hearts: box(24, 42, 72, 20), bar, key: box(bar.x + bar.w + 10, 73, 36, 13) };
+  const hearts = box(20, 68, 17);
+  const bolt = box(hearts.x + hearts.w + 12 * k, 10, 16);
+  const bar = box(bolt.x + bolt.w + 7 * k, 140, 9);
+  return { hearts, bolt, bar, key: box(bar.x + bar.w + 10, 36, 13) };
 }
 
 /**

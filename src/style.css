@@ -198,6 +198,13 @@ body {
   display: block;
 }
 
+/* No side band to sit in: under the status line, not over the pause. */
+@media (orientation: landscape) and (max-aspect-ratio: 19 / 10), (orientation: portrait) and (min-aspect-ratio: 10 / 19) {
+  .full {
+    top: calc(58px + var(--top));
+  }
+}
+
 /* The player-name field is a real input, scaled with the canvas by Phaser. */
 .name-input {
   width: 320px;

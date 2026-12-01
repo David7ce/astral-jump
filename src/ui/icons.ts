@@ -12,6 +12,11 @@ export function drawIcon(g: Phaser.GameObjects.Graphics, icon: Icon, colour: num
       g.fillTriangle(-5, -8, -5, 8, 8, 0);
       break;
     case 'pause':
+      // Over the open sky, without a band behind it.
+      g.fillStyle(0x05040c, 1);
+      g.fillRect(-8, -9, 8, 18);
+      g.fillRect(0, -9, 8, 18);
+      g.fillStyle(colour, 1);
       g.fillRect(-6, -7, 4, 14);
       g.fillRect(2, -7, 4, 14);
       break;

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { ASTRAL, VIEW_H, VIEW_W, DEPTH } from '../config';
 import { audio } from '../audio/engine';
 import { Typewriter } from './typewriter';
-import { hudLayout, type ShiftState } from './layout';
+import { hudLayout, LINE, PAUSE_ROOM, type ShiftState } from './layout';
 import type { Lang } from '../types';
 import { t } from '../content/strings';
 import { totalShards } from '../content/chapters';
@@ -16,39 +16,40 @@ const BAD = '#ff8a8a';
 
 /** Everything of the status is drawn this much bigger; set when the HUD is built. */
 let K = 1;
-let { hearts: HEARTS, bar: BAR, key: KEY } = hudLayout();
+let { hearts: HEARTS, bolt: BOLT, bar: BAR, key: KEY } = hudLayout();
 let { x: BAR_X, y: BAR_Y, w: BAR_W, h: BAR_H } = BAR;
-let { x: HEART_X, y: HEART_Y } = HEARTS;
-let HEART_STEP = 26;
+let HEART_STEP = 24;
+let MID = LINE;
 
 function measure(): void {
   K = hudScale();
-  ({ hearts: HEARTS, bar: BAR, key: KEY } = hudLayout(K));
+  ({ hearts: HEARTS, bolt: BOLT, bar: BAR, key: KEY } = hudLayout(K));
   ({ x: BAR_X, y: BAR_Y, w: BAR_W, h: BAR_H } = BAR);
-  ({ x: HEART_X, y: HEART_Y } = HEARTS);
-  HEART_STEP = Math.round(26 * K);
+  HEART_STEP = Math.round(24 * K);
+  MID = Math.round(LINE * K);
 }
 
 const px = (size: number): string => `${Math.round(size * K)}px`;
 
 /** The HUD is drawn in the scene (not DOM) so it scales with the canvas. */
 export class Hud {
-  private readonly lang: Lang;
-  private readonly strip: Phaser.GameObjects.Rectangle;
-  private readonly chapterText: Phaser.GameObjects.Text;
-  private readonly levelText: Phaser.GameObjects.Text;
+  private readonly scene: Phaser.Scene;
+  private readonly roomText: Phaser.GameObjects.Text;
+  /** The drawings of the line: the diamond and the clock. */
+  private readonly marks: Phaser.GameObjects.Graphics;
+  private readonly showsKey: boolean;
   private readonly shardText: Phaser.GameObjects.Text;
   private readonly timeText: Phaser.GameObjects.Text;
   private readonly keyCap: Phaser.GameObjects.Graphics;
   private readonly keyText: Phaser.GameObjects.Text;
-  private readonly keyNote: Phaser.GameObjects.Text;
   private keyX = hudLayout(hudScale()).key.x;
   private keyState: ShiftState | null = null;
   private readonly toastBack: Phaser.GameObjects.Rectangle;
   private readonly toastText: Phaser.GameObjects.Text;
   private readonly energyBar: Phaser.GameObjects.Graphics;
-  private readonly energyLabel: Phaser.GameObjects.Text;
   private hearts: Phaser.GameObjects.Image[] = [];
+  /** The dark outline of each heart: it stays when the heart is lost. */
+  private sockets: Phaser.GameObjects.Image[] = [];
 
   /** Length of the bar, 1 being the widest one. */
   private capacity = 1;
@@ -62,71 +63,25 @@ export class Hud {
   private readonly writer = new Typewriter(() => audio.sfx('type'), 70);
   private shownSecond = -1;
 
-  constructor(scene: Phaser.Scene, lang: Lang) {
-    this.lang = lang;
+  /** `key`: the SHIFT key beside the bar, only while it is being learned. */
+  constructor(scene: Phaser.Scene, lang: Lang, { key = false } = {}) {
+    this.scene = scene;
+    this.showsKey = key;
     measure();
 
-    this.strip = scene.add
-      .rectangle(0, 0, VIEW_W, 116 * K, 0x05040c, 0.5)
-      .setOrigin(0, 0)
-      .setScrollFactor(0)
-      .setDepth(DEPTH.hud - 1);
-
-    this.chapterText = scene.add
-      .text(BAR_X, Math.round(12 * K), '', {
-        fontFamily: 'monospace',
-        fontSize: px(15),
-        color: CREAM,
-      })
-      .setScrollFactor(0)
-      .setDepth(DEPTH.hud)
-      .setShadow(2, 2, '#000000', 2);
-
-    this.levelText = scene.add
-      .text(VIEW_W - BAR_X, Math.round(12 * K), '', {
-        fontFamily: 'monospace',
-        fontSize: px(14),
-        color: AMBER,
-      })
-      .setOrigin(1, 0)
-      .setScrollFactor(0)
-      .setDepth(DEPTH.hud)
-      .setShadow(2, 2, '#000000', 2);
-
+    // No band behind: each thing carries its own dark outline.
+    const word = (color: string) =>
+      scene.add
+        .text(0, MID, '', { fontFamily: 'monospace', fontSize: px(15), color })
+        .setOrigin(1, 0.5)
+        .setStroke('#05040c', Math.round(4 * K))
+        .setScrollFactor(0)
+        .setDepth(DEPTH.hud);
     this.energyBar = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH.hud);
-
-    this.energyLabel = scene.add
-      .text(BAR_X, BAR_Y + BAR_H + 5, '', {
-        fontFamily: 'monospace',
-        fontSize: px(10),
-        color: CYAN,
-      })
-      .setScrollFactor(0)
-      .setDepth(DEPTH.hud)
-      .setAlpha(0.85);
-
-    this.shardText = scene.add
-      .text(VIEW_W - BAR_X, Math.round(46 * K), '', {
-        fontFamily: 'monospace',
-        fontSize: px(13),
-        color: AMBER,
-      })
-      .setOrigin(1, 0)
-      .setScrollFactor(0)
-      .setDepth(DEPTH.hud)
-      .setShadow(2, 2, '#000000', 2);
-
-    this.timeText = scene.add
-      .text(VIEW_W - BAR_X, Math.round(66 * K), '', {
-        fontFamily: 'monospace',
-        fontSize: px(13),
-        color: CREAM,
-      })
-      .setOrigin(1, 0)
-      .setScrollFactor(0)
-      .setDepth(DEPTH.hud)
-      .setAlpha(0.85)
-      .setShadow(2, 2, '#000000', 2);
+    this.marks = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH.hud);
+    this.roomText = word(CREAM);
+    this.shardText = word(AMBER);
+    this.timeText = word(CREAM);
 
     this.keyCap = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH.hud);
     const keyLabel = (x: number, y: number, size: number) =>
@@ -135,8 +90,7 @@ export class Hud {
         .setOrigin(0.5)
         .setScrollFactor(0)
         .setDepth(DEPTH.hud + 1);
-    this.keyText = keyLabel(KEY.x + KEY.w / 2, KEY.y + KEY.h / 2, 9).setText(t(lang, 'hud.hint'));
-    this.keyNote = keyLabel(KEY.x + KEY.w / 2, KEY.y + KEY.h + 9, 10);
+    this.keyText = keyLabel(KEY.x + KEY.w / 2, KEY.y + KEY.h / 2, 9).setText(t(lang, 'hud.hint')).setVisible(key);
     this.setKey('up');
 
     this.toastBack = scene.add
@@ -160,21 +114,53 @@ export class Hud {
     this.drawEnergy();
   }
 
-  setChapter(text: string, level: string): void {
-    this.chapterText.setText(text);
-    this.levelText.setText(level);
+  setRoom(id: string): void {
+    this.roomText.setText(id);
+    this.arrange();
   }
 
   setShards(count: number): void {
-    this.shardText.setText(t(this.lang, 'hud.shards', { n: `${count}/${totalShards()}` }));
+    this.shardText.setText(`${count}/${totalShards()}`);
+    this.arrange();
   }
 
-  /** Only rewrites the label when the visible second changes. */
+  /** Only rewrites the clock when the visible second changes. */
   setTime(ms: number): void {
     const second = Math.floor(ms / 1000);
     if (second === this.shownSecond) return;
     this.shownSecond = second;
-    this.timeText.setText(t(this.lang, 'hud.time', { time: formatTime(ms) }));
+    const wide = this.timeText.text.length;
+    this.timeText.setText(formatTime(ms));
+    if (this.timeText.text.length !== wide) this.arrange();
+  }
+
+  /** From the right: the pause, the clock, the shards and the room, each with its drawing. */
+  private arrange(): void {
+    const g = this.marks;
+    const r = 7 * K;
+    const gap = 16 * K;
+    g.clear();
+    let x = VIEW_W - PAUSE_ROOM * K;
+    this.timeText.setX(x);
+    x -= this.timeText.width + r + 2;
+    g.fillStyle(0x05040c, 1).fillCircle(x, MID, r + 2);
+    g.fillStyle(0xf2e8d5, 1).fillCircle(x, MID, r);
+    g.fillStyle(0x05040c, 1).fillCircle(x, MID, r - 2 * K);
+    g.lineStyle(Math.max(1.5, 1.5 * K), 0xf2e8d5, 1);
+    g.lineBetween(x, MID, x, MID - 4 * K);
+    g.lineBetween(x, MID, x + 3 * K, MID);
+    x -= r + gap;
+    this.shardText.setX(x);
+    x -= this.shardText.width + r + 2;
+    const diamond = (size: number, colour: number) => {
+      g.fillStyle(colour, 1);
+      g.fillTriangle(x - size * 0.75, MID, x + size * 0.75, MID, x, MID - size);
+      g.fillTriangle(x - size * 0.75, MID, x + size * 0.75, MID, x, MID + size);
+    };
+    diamond(r + 4, 0x05040c);
+    diamond(r + 1, 0xf2c46b);
+    x -= r + gap;
+    this.roomText.setX(x);
   }
 
   setHp(hp: number, max: number): void {
@@ -183,22 +169,20 @@ export class Hud {
     this.maxHp = max;
 
     if (this.hearts.length !== max) {
-      for (const heart of this.hearts) heart.destroy();
-      this.hearts = [];
-      for (let i = 0; i < max; i += 1) {
-        this.hearts.push(
-          this.strip.scene.add
-            .image(HEART_X + i * HEART_STEP, HEART_Y, 'heart')
-            .setOrigin(0, 0)
-            .setScale(1.7 * K)
-            .setScrollFactor(0)
-            .setDepth(DEPTH.hud)
-        );
-      }
+      for (const heart of [...this.hearts, ...this.sockets]) heart.destroy();
+      const draw = (i: number, scale: number) =>
+        this.scene.add
+          .image(HEARTS.x + i * HEART_STEP + 10 * K, MID, 'heart')
+          .setScale(scale * K)
+          .setScrollFactor(0)
+          .setDepth(DEPTH.hud);
+      const each = Array.from({ length: max }, (_, i) => i);
+      this.sockets = each.map((i) => draw(i, 1.75).setTintFill(0x05040c));
+      this.hearts = each.map((i) => draw(i, 1.35));
     }
     this.hearts.forEach((heart, index) => {
       const full = index < hp;
-      heart.setAlpha(full ? 1 : 0.28);
+      heart.setAlpha(full ? 1 : 0.35);
       heart.setTint(full ? 0xffffff : 0x5a4a5e);
     });
   }
@@ -234,13 +218,13 @@ export class Hud {
     const g = this.energyBar;
     const ratio = Math.max(0, this.energyRatio);
     g.clear();
-    g.fillStyle(0x080a16, 0.8);
+    g.fillStyle(0x05040c, 1);
     g.fillRect(BAR_X - 2, BAR_Y - 2, width + 4, BAR_H + 4);
     g.lineStyle(1, 0x4b5f8a, 0.9);
     g.strokeRect(BAR_X - 2, BAR_Y - 2, width + 4, BAR_H + 4);
 
     const fill = Math.round((width - 4) * ratio);
-    const colour = this.low ? 0x7a4a63 : ratio < 0.25 ? 0xd98a52 : 0x4fd6e6;
+    const colour = this.low ? 0xd0405a : ratio < 0.25 ? 0xd98a52 : 0x4fd6e6;
     g.fillStyle(colour, this.astral ? 1 : 0.9);
     g.fillRect(BAR_X, BAR_Y, fill, BAR_H);
     if (this.astral) {
@@ -257,15 +241,26 @@ export class Hud {
     g.fillStyle(0xf2c46b, 1);
     if (this.reserve < 1) g.fillRect(mark - 1, BAR_Y - 2, 2, BAR_H + 4);
 
-    this.energyLabel
-      .setText(
-        this.low
-          ? `${t(this.lang, 'hud.energy')} · ${t(this.lang, 'hud.locked')}`
-          : this.astral
-            ? `${t(this.lang, 'hud.energy')} · ${t(this.lang, 'hud.astral')}`
-            : `${t(this.lang, 'hud.energy')} ${Math.round(ratio * 100)}%`
-      )
-      .setColor(this.low ? BAD : this.astral ? CYAN : '#7f93b8');
+    // A bolt, or a padlock while the astral is spent: shape and colour both say it.
+    const tint = this.low ? 0xff6a7a : this.astral ? 0xd8fbff : 0x8fe6ff;
+    const bolt = (grow: number, colour: number) => {
+      const cx = BOLT.x + BOLT.w / 2;
+      const w = BOLT.w / 2 + grow;
+      const h = BOLT.h / 2 + grow;
+      g.fillStyle(colour, 1);
+      if (this.low) {
+        g.fillRect(cx - w, MID - 1 - grow, w * 2, h + 1 + grow);
+        g.lineStyle(2 * K + grow * 2, colour, 1);
+        g.beginPath();
+        g.arc(cx, MID - 1, BOLT.w * 0.32, Math.PI, 0);
+        g.strokePath();
+        return;
+      }
+      g.fillTriangle(cx + w * 0.5, MID - h, cx - w, MID + h * 0.2, cx + w * 0.15, MID + h * 0.2);
+      g.fillTriangle(cx - w * 0.5, MID + h, cx + w, MID - h * 0.2, cx - w * 0.15, MID - h * 0.2);
+    };
+    bolt(2, 0x05040c);
+    bolt(0, tint);
   }
 
   /** A key that sinks when pressed: state by shape and word, not only by colour. */
@@ -273,9 +268,9 @@ export class Hud {
     if (state === this.keyState) return;
     this.keyState = state;
     const down = state === 'down' ? 2 : 0;
+    if (!this.showsKey) return;
     const centre = this.keyX + KEY.w / 2;
     this.keyText.setX(centre);
-    this.keyNote.setX(centre);
     const look = {
       up: { face: 0x2a2745, edge: 0x6d7fa8, text: CREAM },
       down: { face: 0x8fe6ff, edge: 0xd8fbff, text: '#081020' },
@@ -292,10 +287,6 @@ export class Hud {
     g.strokeRoundedRect(this.keyX, KEY.y + down, KEY.w, KEY.h, 3);
     if (state === 'blocked') g.lineBetween(this.keyX + 4, KEY.y + KEY.h - 3, this.keyX + KEY.w - 4, KEY.y + 3);
     this.keyText.setY(KEY.y + KEY.h / 2 + down).setColor(look.text);
-    this.keyNote
-      .setText(state === 'up' || state === 'down' ? '' : t(this.lang, `hud.key.${state}`))
-      .setColor(state === 'blocked' ? BAD : CYAN)
-      .setY(KEY.y + KEY.h + 11);
   }
 
   /** A soft dark band behind the words: they sit over ground and sky alike. */
@@ -333,19 +324,17 @@ export class Hud {
   }
 
   destroy(): void {
-    this.strip.destroy();
-    this.chapterText.destroy();
-    this.levelText.destroy();
+    this.roomText.destroy();
+    this.marks.destroy();
     this.energyBar.destroy();
-    this.energyLabel.destroy();
     this.shardText.destroy();
     this.timeText.destroy();
     this.keyCap.destroy();
     this.keyText.destroy();
-    this.keyNote.destroy();
     this.toastBack.destroy();
     this.toastText.destroy();
-    for (const heart of this.hearts) heart.destroy();
+    for (const heart of [...this.hearts, ...this.sockets]) heart.destroy();
     this.hearts = [];
+    this.sockets = [];
   }
 }

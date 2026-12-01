@@ -393,7 +393,7 @@ try {
   await room('1-1', 40);
   await wait(500);
   check('the camera has moved', (await run('return s.cameras.main.scrollX')) > 300);
-  await click(928, 98);
+  await click(932, 24);
   check('the pause button opens the menu', (await state()).paused);
   await shot('pause');
   await click(400, await rowAt('keys'));
@@ -409,10 +409,10 @@ try {
   await click(300, await rowAt('lang'));
   await tapKey('Escape');
   check('escape closes the pause', !(await state()).paused);
-  await click(928, 98);
+  await click(932, 24);
   await click(300, await rowAt('play'));
   check('pause: resume with the mouse', !(await state()).paused);
-  await click(928, 98);
+  await click(932, 24);
   await click(300, await rowAt('map'));
   await wait(300);
   check('pause: the map with the mouse', await scene('world-map'));
@@ -424,6 +424,7 @@ try {
   await key('ArrowRight', true);
   await until((n) => n.tx >= 26, 4000);
   await shot('cord');
+  check('the SHIFT key shows in 1-1', await run('return s.hud.showsKey'));
   await key('ArrowRight', false);
   await key('Shift', false);
 
@@ -693,7 +694,7 @@ try {
   await wait(100);
   check('phone: the room is closer and the interface is not', await run("return s.cameras.main.zoom === 1.4 && s.cameras.getCamera('ui').zoom === 1"));
   check('phone: fullscreen is offered', await run("return getComputedStyle(document.getElementById('full')).display !== 'none'"));
-  const pauseAt = await toPage(924, 132);
+  const pauseAt = await toPage(922, 32);
   await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pauseAt] });
   await wait(60);
   await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -719,7 +720,7 @@ try {
     await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await wait(300);
   };
-  await tap(924, 132);
+  await tap(922, 32);
   await shot('phone-upright-pause');
   const music = await run('return s.pauseMenu.rows[3].y + 20');
   await tap(530, music);
@@ -747,6 +748,7 @@ try {
   await room('2-3', 48);
   await wait(1600);
   await shot('phone-2-3');
+  check('phone: no SHIFT key in the status', await run('return !s.hud.showsKey'));
   await room('3-1', 5);
   await wait(1200);
   await shot('phone-dialogue');

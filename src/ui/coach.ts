@@ -19,7 +19,7 @@ const KEYS: Record<Lesson, Record<Device, string[]>> = {
   door: { keys: ['D'], pad: ['→'], touch: ['▶'] },
 };
 
-/** Right under the status strip. */
+/** Right under the status line. */
 let TOP = 124;
 
 /** The card that teaches: one lesson at a time, with the keys of what is being used. */
@@ -57,7 +57,7 @@ export class Coach {
     const { scene, lang } = this;
     this.card?.destroy(true);
     const big = isTouch();
-    TOP = Math.round(116 * hudScale()) + 8;
+    TOP = Math.round(46 * hudScale()) + 8;
     const key: StringKey = letGo
       ? device === 'touch'
         ? 'tutorial.backTouch'

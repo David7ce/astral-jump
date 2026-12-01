@@ -5,7 +5,7 @@ import { CHAPTERS, totalShards } from '../content/chapters';
 import { decorColumns } from '../content/decor';
 import { nextVolume } from '../core/volume';
 import { blinkTo, DoubleTap } from '../systems/blink';
-import { shiftState } from '../ui/layout';
+import { LINE, shiftState } from '../ui/layout';
 import { MAX_BAR, VOICE_BAR, VOICES_HEARD_MAX } from '../content/rules';
 import { voiceFor } from '../content/voices';
 import { parseLevel, standable, type ParsedLevel, type SpawnPoint, type TileKind } from '../content/level';
@@ -35,7 +35,7 @@ import { Coach } from '../ui/coach';
 import { drawIcon } from '../ui/icons';
 import { CloseUp } from '../ui/closeup';
 import { showTouchPad } from '../ui/touch';
-import { isTouch } from '../core/device';
+import { hudScale, isTouch } from '../core/device';
 import type { AllySpec, Lang, LevelObject, SignSpec } from '../types';
 
 interface GameData {
@@ -160,7 +160,7 @@ export class GameScene extends Phaser.Scene {
     this.signs = [];
     this.pickups = [];
     this.allies = [];
-    this.pauseMenu = new PauseMenu(this, () => this.lang, () => this.pauseEntries());
+    this.pauseMenu = new PauseMenu(this, () => this.lang, () => this.pauseEntries(), () => `${this.run.level.id} · ${this.run.level.name[this.lang]}`);
 
     this.calmWorld();
     this.tap = new DoubleTap(0.28);
@@ -611,17 +611,16 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(5000, done);
   }
 
+  /** The SHIFT key is drawn until it has been learned; a phone has it under the thumb. */
+  private teachesKey(): boolean {
+    return !isTouch() && (this.run.tutorial || this.run.level.id === '1-1');
+  }
+
   private buildUi(): void {
-    this.hud = new Hud(this, this.lang);
+    this.hud = new Hud(this, this.lang, { key: this.teachesKey() });
     this.dialogue = new Dialogue(this, this.lang);
 
-    this.hud.setChapter(
-      (this.run.midnight ? '☾ ' : '') + t(this.lang, 'hud.chapter', {
-        n: `${this.run.chapterIndex + 1}`,
-        name: this.run.chapter.name[this.lang],
-      }),
-      `${this.run.level.id} · ${this.run.level.name[this.lang]}`
-    );
+    this.hud.setRoom(this.run.tutorial ? '' : (this.run.midnight ? '☾ ' : '') + this.run.level.id);
     this.hud.setShards(this.run.shards.size);
     this.hud.setTime(this.run.timeMs);
     this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
@@ -660,19 +659,19 @@ export class GameScene extends Phaser.Scene {
 
   private buildPauseButton(): void {
     // A finger needs more room than a pointer.
-    const [w, h] = isTouch() ? [64, 50] : [36, 30];
-    const at: [number, number] = isTouch() ? [VIEW_W - 36, 132] : [VIEW_W - 32, 98];
-    const icon = this.add.graphics().setPosition(VIEW_W - 32, 98).setScrollFactor(0).setDepth(DEPTH.hud);
-    drawIcon(icon, 'pause', 0x98a6c4);
-    if (isTouch()) icon.setScale(1.7);
-    icon.setPosition(...at);
+    const [w, h] = isTouch() ? [70, 64] : [44, 44];
+    const k = hudScale();
+    const at: [number, number] = [VIEW_W - 28 * k, LINE * k];
+    const icon = this.add.graphics().setScrollFactor(0).setDepth(DEPTH.hud);
+    drawIcon(icon, 'pause', 0xf2e8d5);
+    icon.setScale(k).setPosition(...at);
     this.add
       .zone(...at, w, h)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud)
       .setInteractive({ useHandCursor: true })
       .on('pointerover', () => drawIcon(icon, 'pause', 0x8fe6ff))
-      .on('pointerout', () => drawIcon(icon, 'pause', 0x98a6c4))
+      .on('pointerout', () => drawIcon(icon, 'pause', 0xf2e8d5))
       .on('pointerdown', () => {
         if (!this.pauseMenu.isOpen && !this.dialogue.isOpen && !this.dead && !this.finishing) this.openPause();
       });
@@ -1481,15 +1480,9 @@ export class GameScene extends Phaser.Scene {
     const ratio = this.vitals.ratio;
     this.hud.destroy();
     this.dialogue.destroy();
-    this.hud = new Hud(this, this.lang);
+    this.hud = new Hud(this, this.lang, { key: this.teachesKey() });
     this.dialogue = new Dialogue(this, this.lang);
-    this.hud.setChapter(
-      (this.run.midnight ? '☾ ' : '') + t(this.lang, 'hud.chapter', {
-        n: `${this.run.chapterIndex + 1}`,
-        name: this.run.chapter.name[this.lang],
-      }),
-      `${this.run.level.id} · ${this.run.level.name[this.lang]}`
-    );
+    this.hud.setRoom(this.run.tutorial ? '' : (this.run.midnight ? '☾ ' : '') + this.run.level.id);
     this.hud.setShards(this.run.shards.size);
     this.hud.setTime(this.run.timeMs);
     this.hud.setHp(this.vitals.hp, this.vitals.maxHp);

@@ -47,7 +47,11 @@ export class PauseMenu {
   private readonly lang: () => Lang;
   private readonly entries: () => PauseEntry[];
 
-  constructor(scene: Phaser.Scene, lang: () => Lang, entries: () => PauseEntry[]) {
+  /** Under the title: which room this is. */
+  private readonly place: () => string;
+
+  constructor(scene: Phaser.Scene, lang: () => Lang, entries: () => PauseEntry[], place: () => string) {
+    this.place = place;
     this.scene = scene;
     this.lang = lang;
     this.entries = entries;
@@ -102,7 +106,7 @@ export class PauseMenu {
     frame.fillStyle(0x0d0b1a, 0.98).fillRoundedRect(X - 20, top, W + 40, height, 8);
     frame.lineStyle(2, 0x5b6a94, 1).strokeRoundedRect(X - 20, top, W + 40, height, 8);
     const title = scene.add
-      .text(VIEW_W / 2, top + 36, t(this.lang(), 'pause.title'), {
+      .text(VIEW_W / 2, top + 28, t(this.lang(), 'pause.title'), {
         fontFamily: 'monospace',
         fontSize: '26px',
         color: '#f2e8d5',
@@ -116,7 +120,10 @@ export class PauseMenu {
         color: '#98a6c4',
       })
       .setOrigin(0.5);
-    const objects: Phaser.GameObjects.GameObject[] = [shade, frame, title, hint];
+    const place = scene.add
+      .text(VIEW_W / 2, top + 54, this.place(), { fontFamily: 'monospace', fontSize: '14px', color: '#f2c46b' })
+      .setOrigin(0.5);
+    const objects: Phaser.GameObjects.GameObject[] = [shade, frame, title, place, hint];
 
     let y = top + 68;
     entries.forEach((entry, index) => {

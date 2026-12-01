@@ -64,15 +64,7 @@ const ES = {
   'players.needName': 'Escribe un nombre para empezar',
   'players.hint': 'Cada jugador guarda su partida, su récord y su ático en este navegador',
 
-  'hud.chapter': '{n} · {name}',
-  'hud.time': 'TIEMPO {time}',
-  'hud.shards': 'ESQUIRLAS {n}',
-  'hud.astral': 'ASTRAL',
-  'hud.energy': 'ENERGÍA',
-  'hud.locked': 'AGOTADA',
   'hud.hint': 'SHIFT',
-  'hud.key.pending': 'busca suelo',
-  'hud.key.blocked': 'sin energía',
 
   'toast.saved': 'Guardado · zona segura',
   'toast.savedHeal': 'Guardado · zona segura · +1 corazón',
@@ -222,15 +214,7 @@ const EN: Record<keyof typeof ES, string> = {
   'players.needName': 'Type a name to start',
   'players.hint': 'Each player keeps its run, its record and its attic in this browser',
 
-  'hud.chapter': '{n} · {name}',
-  'hud.time': 'TIME {time}',
-  'hud.shards': 'SHARDS {n}',
-  'hud.astral': 'ASTRAL',
-  'hud.energy': 'ENERGY',
-  'hud.locked': 'SPENT',
   'hud.hint': 'SHIFT',
-  'hud.key.pending': 'find ground',
-  'hud.key.blocked': 'no energy',
 
   'toast.saved': 'Saved · safe place',
   'toast.savedHeal': 'Saved · safe place · +1 heart',
