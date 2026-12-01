@@ -74,6 +74,32 @@ export class Outside {
     for (const tween of this.wind) tween.pause();
   }
 
+  /**
+   * Up there, the shade that climbed behind: it appears by the lantern, asleep, the
+   * sun comes up in front of it, and it wakes, in a body of light.
+   */
+  wake(): void {
+    const { scene, seat } = this;
+    const sun = scene.add.container(884, 60).setDepth(DEPTH.sky + 1);
+    sun.add([
+      scene.add.image(0, 0, 'glow').setTint(0xffb066).setBlendMode(Phaser.BlendModes.ADD).setScale(8).setAlpha(0.3),
+      scene.add.image(0, 0, 'glow').setTint(0xffd890).setBlendMode(Phaser.BlendModes.ADD).setScale(3.4).setAlpha(0.35),
+      scene.add.circle(0, 0, 34, 0xffe2a0),
+    ]);
+    // The lamp is low: it is the sun that lights it.
+    for (const lamp of this.lamp) lamp.setScale(lamp.scale * 0.5);
+    seat.setVisible(true).setAlpha(0).setScale(1.15);
+    scene.tweens.add({ targets: seat, alpha: 1, delay: 700, duration: 1100 });
+    scene.tweens.add({ targets: sun, y: -190, delay: 1200, duration: 4600, ease: 'Sine.easeOut' });
+    scene.time.delayedCall(4300, () => {
+      const flash = scene.add.image(seat.x, seat.y - 16, 'glow').setTint(0xffe2a0).setBlendMode(Phaser.BlendModes.ADD).setScale(0.3).setAlpha(0.7).setDepth(DEPTH.fx);
+      scene.tweens.add({ targets: flash, scale: 1.8, alpha: 0, duration: 1100, onComplete: () => flash.destroy() });
+      // It gets up to look.
+      seat.clearTint().setTexture('stalker-lit');
+      scene.tweens.add({ targets: seat, y: seat.y - 5, duration: 260, yoyo: true, ease: 'Sine.easeOut' });
+    });
+  }
+
   /** The lantern left up there, and the one who sits beside it. */
   light(delay = 0): void {
     this.seat.setVisible(true);

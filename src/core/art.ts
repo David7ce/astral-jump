@@ -736,7 +736,7 @@ export function makeProps(scene: Phaser.Scene): void {
   }
 
   // What the light leaves of each enemy: the same figure, in a body of pale gold.
-  for (const key of ['walker', 'charger', 'stalker', 'stalker-up', 'turncoat', 'wisp', 'seeker'] as const) {
+  for (const key of ['walker', 'charger', 'stalker', 'stalker-up', 'stalker-seat', 'turncoat', 'wisp', 'seeker'] as const) {
     const { rows, palette } = SPRITES[key];
     const light = Object.fromEntries(Object.entries(palette).map(([char, color]) => [char, char === '#' ? '#a8793a' : warm(color)]));
     makeTexture(scene, `${key}-lit`, Math.max(...rows.map((row) => row.length)), rows.length, (pen) => {

@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
 import { audio } from '../audio/engine';
 import { music } from '../audio/music';
-import { DEPTH, VIEW_H, VIEW_W } from '../config';
 import { t, type StringKey } from '../content/strings';
 import { ensureBackdropTextures } from '../core/backdrop';
 import { Run } from '../core/run';
 import { loadSettings } from '../core/save';
+import { narrate } from '../ui/voice';
 import { CLOCK, Outside, SUMMIT } from '../core/tower';
 import type { Lang } from '../types';
 
@@ -45,12 +45,7 @@ export class IntroScene extends Phaser.Scene {
     const outside = new Outside(this, 'dusk');
     const camera = this.cameras.main;
     camera.setScroll(0, 0).fadeIn(900, 5, 4, 12);
-    this.caption = this.add
-      .text(VIEW_W / 2, VIEW_H - 46, '', { fontFamily: 'monospace', fontSize: '19px', color: '#f2e8d5', align: 'center', wordWrap: { width: 800 } })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(DEPTH.hud)
-      .setShadow(2, 2, '#05040c', 4);
+    this.caption = narrate(this);
 
     // They come along the path and look at the tower.
     const body = this.data_.run.character.id;

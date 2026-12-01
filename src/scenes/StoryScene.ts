@@ -10,6 +10,7 @@ import { gamepad } from '../core/gamepad';
 import type { Run } from '../core/run';
 import { VIEW_H, VIEW_W } from '../config';
 import type { Lang } from '../types';
+import { NARRATOR } from '../ui/voice';
 
 interface StoryData {
   run: Run;
@@ -118,9 +119,8 @@ export class StoryScene extends Phaser.Scene {
       if (!line) return;
       const object = this.add
         .text(VIEW_W / 2, startY + index * gap, line, {
-          fontFamily: 'monospace',
+          ...NARRATOR,
           fontSize: '19px',
-          color: '#d9d2c4',
           align: 'center',
           wordWrap: { width: 720 },
         })

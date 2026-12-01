@@ -511,7 +511,7 @@ try {
   check('the first ending plays whole', (await active()) === 'ending', await active());
   await wait(4000);
   await shot('ending-wake');
-  for (let i = 0; i < 80 && (await active()) === 'ending'; i += 1) await wait(300);
+  for (let i = 0; i < 110 && (await active()) === 'ending'; i += 1) await wait(300);
   await wait(1200);
   check('the ending leads to the credits', (await active()) === 'credits', await active());
   await shot('credits');

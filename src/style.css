@@ -158,8 +158,23 @@ body {
   font-size: calc(var(--pad) * 0.5);
 }
 
+/* Always there: what cannot be used yet is dim, never gone. */
 .touch.no-light [data-touch='light'] {
-  display: none;
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.touch.is-idle {
+  opacity: 0.35;
+}
+
+.touch.is-idle .touch__move {
+  visibility: hidden;
+}
+
+.touch.is-idle button,
+.touch.is-idle .touch__move {
+  pointer-events: none;
 }
 
 .touch__act button.is-down {
@@ -171,6 +186,18 @@ body {
   background: rgba(143, 230, 255, 0.4);
   border-color: var(--cyan);
   color: #fff;
+}
+
+.light-learn [data-touch='light'] {
+  animation: light-beat 1s ease-in-out infinite;
+}
+
+@keyframes light-beat {
+  50% {
+    border-color: #ffe9a8;
+    background: rgba(242, 196, 107, 0.45);
+    box-shadow: 0 0 18px 6px rgba(255, 226, 168, 0.7);
+  }
 }
 
 .light-ready [data-touch='light'] {

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { ASTRAL, VIEW_W, DEPTH } from '../config';
 import { audio } from '../audio/engine';
 import { Typewriter } from './typewriter';
+import { Voice } from './voice';
 import { hudLayout, LINE, PAUSE_ROOM, type ShiftState, NOTICE } from './layout';
 import type { Lang } from '../types';
 import { t } from '../content/strings';
@@ -60,12 +61,14 @@ export class Hud {
   private hp = -1;
   private maxHp = -1;
   private toastTimer = 0;
+  private readonly voice: Voice;
   private readonly writer = new Typewriter(() => audio.sfx('type'), 70);
   private shownSecond = -1;
 
   /** `key`: the SHIFT key beside the bar, only while it is being learned. */
   constructor(scene: Phaser.Scene, lang: Lang, { key = false } = {}) {
     this.scene = scene;
+    this.voice = new Voice(scene);
     this.showsKey = key;
     measure();
 
@@ -267,6 +270,11 @@ export class Hud {
   }
 
   /** A key that sinks when pressed: state by shape and word, not only by colour. */
+  /** Where the bar ends, and the SHIFT key if there is one. */
+  get afterBar(): { x: number; y: number } {
+    return { x: this.keyX + (this.showsKey ? KEY.w + 10 : 4), y: MID };
+  }
+
   setKey(state: ShiftState): void {
     if (state === this.keyState) return;
     this.keyState = state;
@@ -314,13 +322,25 @@ export class Hud {
     this.toastTimer = Math.max(2.4, 1.2 + text.length * 0.06);
   }
 
+  /** What the one who plays thinks. */
+  speak(line: string): void {
+    this.voice.say(line);
+  }
+
+  /** Someone else is going to talk, in the same place. */
+  quiet(): void {
+    this.voice.stop();
+  }
+
   hush(): void {
+    this.voice.stop();
     this.toastTimer = 0;
     this.writer.finish();
     this.backToast(0);
   }
 
   update(dt: number): void {
+    this.voice.update(dt);
     if (this.toastTimer <= 0) return;
     if (!this.writer.done) this.toastText.setText(this.writer.step(dt));
     this.toastTimer -= dt;
@@ -328,6 +348,7 @@ export class Hud {
   }
 
   destroy(): void {
+    this.voice.stop();
     this.roomText.destroy();
     this.marks.destroy();
     this.energyBar.destroy();

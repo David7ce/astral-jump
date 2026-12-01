@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH, VIEW_H, VIEW_W } from '../config';
 import { audio } from '../audio/engine';
 import { Typewriter } from './typewriter';
+import { bottomMargin, speechBox } from './voice';
 import { isTouch } from '../core/device';
 import type { Lang } from '../types';
 import { t } from '../content/strings';
@@ -35,8 +36,9 @@ export class Dialogue {
       fontFamily: 'monospace',
       fontSize: isTouch() ? '20px' : '16px',
       color: '#f2e8d5',
-      wordWrap: { width: isTouch() ? 740 : 640 },
+      wordWrap: { width: isTouch() ? 580 : 640 },
       lineSpacing: 3,
+      padding: { y: 2 },
     });
     this.hint = scene.add
       .text(0, 10, '', { fontFamily: 'monospace', fontSize: isTouch() ? '13px' : '10px', color: '#7f93b8' })
@@ -69,16 +71,12 @@ export class Dialogue {
     const line = this.lines[this.index] ?? '';
     this.body.setText(line);
     const width = Math.max(this.body.width, this.speaker.width + 220) + PAD_X * 2;
-    const height = this.body.height + (isTouch() ? 43 : 38);
+    const height = this.body.height + (isTouch() ? 47 : 41);
     this.body.setText('');
     this.writer.start(line);
-    this.panel.clear();
-    this.panel.fillStyle(0x070610, 0.92);
-    this.panel.fillRoundedRect(0, 0, width, height, 4);
-    this.panel.lineStyle(1, 0x5b6a94, 0.9);
-    this.panel.strokeRoundedRect(0, 0, width, height, 4);
+    speechBox(this.panel, width, height);
     this.hint.setX(width - PAD_X);
-    this.box.setPosition(Math.round((VIEW_W - width) / 2), VIEW_H - height - 40);
+    this.box.setPosition(Math.round((VIEW_W - width) / 2), VIEW_H - height - bottomMargin());
   }
 
   /** Returns true when the advance input was consumed. */

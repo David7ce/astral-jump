@@ -1,8 +1,14 @@
 import Phaser from 'phaser';
 import { RECITAL } from '../audio/engine';
 import { DEPTH, VIEW_H, VIEW_W } from '../config';
+import { t } from '../content/strings';
 import { makeRawTexture } from '../core/art';
+import { loadSettings } from '../core/save';
+import { narrate } from '../ui/voice';
 import { mulberry32 } from '../core/rng';
+
+/** Those the bell wakes, in the body its light gives them. */
+const WOKEN = ['walker-lit', 'charger-lit', 'turncoat-lit', 'wisp-lit', 'stalker-lit', 'seeker-lit'];
 
 /** The top of the tower: an open terrace, a stone arch, and the great bell under it. */
 export class Belfry {
@@ -81,6 +87,7 @@ export class Belfry {
   play(heard: (nth: number) => void): void {
     const { scene, at } = this;
     this.sunrise();
+    this.tell();
     for (const when of RECITAL.strokes) scene.time.delayedCall(when * 1000, () => this.stroke());
     for (let nth = 0; nth < RECITAL.chimes; nth += 1) {
       scene.time.delayedCall(RECITAL.chime(nth) * 1000, () => {
@@ -145,11 +152,27 @@ export class Belfry {
   private answer(nth: number): void {
     const { scene, at } = this;
     const x = at.x - 360 + ((nth * 263) % 720);
-    const spark = scene.add.image(x, at.y + 190, 'glow').setTint(0xffe2a0).setBlendMode(Phaser.BlendModes.ADD).setScale(0.55).setDepth(DEPTH.fx);
+    const spark = scene.add.image(x, at.y + 190, 'glow').setTint(0xffe2a0).setBlendMode(Phaser.BlendModes.ADD).setScale(0.55).setDepth(DEPTH.platforms - 3);
     const sky = at.y - 300 + ((nth * 97) % 150);
     scene.tweens.add({ targets: spark, y: sky, duration: 3400, ease: 'Sine.easeOut' });
     scene.tweens.add({ targets: spark, x: x + (nth % 2 ? 26 : -26), duration: 850, yoyo: true, repeat: 1, ease: 'Sine.easeInOut' });
-    scene.tweens.add({ targets: spark, scale: 0.26, delay: 2600, duration: 900 });
+    scene.tweens.add({ targets: spark, scale: 0.42, delay: 2600, duration: 900 });
+    // Who it is: the same figure as below, made of light, that goes up inside it.
+    const who = scene.add.image(x, at.y + 190, WOKEN[nth % WOKEN.length]).setScale(1.3).setAlpha(0.95).setDepth(DEPTH.platforms - 2);
+    scene.tweens.add({ targets: who, y: sky, duration: 3400, ease: 'Sine.easeOut' });
+    scene.tweens.add({ targets: who, x: x + (nth % 2 ? 26 : -26), duration: 850, yoyo: true, repeat: 1, ease: 'Sine.easeInOut' });
+    // And the light that went down from the bell to wake it.
+    const thread = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.fx);
+    const from = { x: this.bell.x, y: this.bell.y + 130 };
+    for (const [width, alpha] of [[10, 0.18], [3, 0.8]]) thread.lineStyle(width, 0xffe2a0, alpha).lineBetween(from.x, from.y, x, at.y + 190);
+    scene.tweens.add({ targets: thread, alpha: 0, duration: 900, ease: 'Sine.easeOut', onComplete: () => thread.destroy() });
+  }
+
+  /** What is happening, in words: most of them are further down, out of the picture. */
+  private tell(): void {
+    const { scene } = this;
+    const words = narrate(scene, t(loadSettings().language, 'bell.reaches')).setAlpha(0);
+    scene.tweens.add({ targets: words, alpha: 1, delay: RECITAL.chime(0) * 1000, duration: 900, hold: 5200, yoyo: true, onComplete: () => words.destroy() });
   }
 
   /** The sun comes up past the edge of the terrace, in one smooth light. */

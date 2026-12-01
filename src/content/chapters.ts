@@ -23,12 +23,12 @@ export const CHAPTERS: readonly ChapterDef[] = [
     subtitle: name('donde el cuerpo deja de mandar', 'where the body stops deciding'),
     story: {
       es: [
-        'La torre parece vacía. El atardecer que ves es el último que recuerdas.',
+        'Por dentro, la torre guarda las horas que se pararon. Este atardecer es una de ellas.',
         'Tu cuerpo no cruza muros. Tú sí.',
         'Ahí se queda, quieto. No lo has perdido: te sigue.',
       ],
       en: [
-        'The tower looks empty. The sunset you see is the last one you remember.',
+        'Inside, the tower keeps the hours that stopped. This sunset is one of them.',
         'Your body cannot cross walls. You can.',
         'There it stays, still. You have not lost it: it follows you.',
       ],
@@ -174,7 +174,6 @@ export const CHAPTERS: readonly ChapterDef[] = [
           { type: 'spinner', tx: 15, ty: 13, radius: 2.6, pads: 4, period: 7 },
           { type: 'spinner', tx: 32, ty: 13, radius: 2.6, pads: 4, period: -8 },
           { type: 'mover', tx: 47, ty: 15, axis: 'x', distance: 4, period: 5, length: 2 },
-          { type: 'sign', tx: 5, text: name('E: ilumina a quien esté cerca, y no te hará daño', 'E: shine on whoever is near, and they will not hurt you') },
         ],
       },
       {
@@ -452,8 +451,8 @@ CHAPTERS[1].levels.push({
 });
 
 export const ENDING = {
-  es: ['Vine a oír la campana.', 'Dejé una luz.'],
-  en: ['I came to hear the bell.', 'I left a light.'],
+  es: ['Vine a oír la campana.', 'Dejé una luz.', 'Alguien se quedó a cuidarla.'],
+  en: ['I came to hear the bell.', 'I left a light.', 'Someone stayed to look after it.'],
 };
 
 export function levels(): LevelDef[] {

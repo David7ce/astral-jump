@@ -22,7 +22,7 @@ export function hudLayout(k = 1): { hearts: Box; bolt: Box; bar: Box; key: Box }
     w: Math.round(w * k),
     h: Math.round(h * k),
   });
-  const bar = box(480 - 95 * k, 190, 12);
+  const bar = box(480 - 70 * k, 140, 12);
   return { hearts: box(20, 68, 17), bolt: box(bar.x - 22 * k, 13, 20), bar, key: box(bar.x + bar.w + 10, 36, 13) };
 }
 

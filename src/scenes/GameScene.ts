@@ -38,6 +38,7 @@ import { Hud } from '../ui/hud';
 import { Dialogue } from '../ui/dialogue';
 import { PauseMenu, type PauseEntry } from '../ui/pause';
 import { Coach } from '../ui/coach';
+import { LightGuide } from '../ui/lightguide';
 import { drawIcon } from '../ui/icons';
 import { CloseUp } from '../ui/closeup';
 import { Belfry } from '../entities/Belfry';
@@ -147,6 +148,7 @@ export class GameScene extends Phaser.Scene {
   private footing: Phaser.GameObjects.Ellipse | null = null;
   private pauseMenu!: PauseMenu;
   private coach: Coach | null = null;
+  private lightGuide: LightGuide | null = null;
   /** A click or a tap since the last frame: it moves the dialogue on. */
   private clicked = false;
 
@@ -680,7 +682,7 @@ export class GameScene extends Phaser.Scene {
     const after = (seconds: number, what: () => void) => this.time.delayedCall(450 + seconds * 1000, what);
     after(9.4, () => {
       const words = voiceFor(this.run.character.id, 'bell');
-      if (words) this.hud.toast(words[this.lang], 'plain', true);
+      if (words) this.hud.speak(words[this.lang]);
     });
     // Not lit by you, like the others: left, as someone left them for you.
     after(13.2, () => this.hangLantern(x - 46, y));
@@ -734,7 +736,7 @@ export class GameScene extends Phaser.Scene {
 
   /** The SHIFT key is drawn until it has been learned; a phone has it under the thumb. */
   private teachesKey(): boolean {
-    return !isTouch() && (this.run.tutorial || this.run.level.id === '1-1');
+    return !isTouch();
   }
 
   private buildUi(): void {
@@ -747,6 +749,7 @@ export class GameScene extends Phaser.Scene {
     this.hud.setHp(this.vitals.hp, this.vitals.maxHp);
     this.hud.setEnergy(this.vitals.ratio, false, this.astral.locked);
     this.buildPauseButton();
+    this.lightGuide = new LightGuide(this);
     this.coach = this.run.tutorial ? new Coach(this, this.lang, () => this.leaveLessons()) : null;
 
     this.astralVeil = this.add
@@ -774,7 +777,8 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(500, () => {
       const voice = voiceFor(this.run.character.id, this.run.level.id);
       const title = t(this.lang, 'toast.level', { name: this.run.level.name[this.lang] });
-      this.hud.toast(voice ? `${title}\n${voice[this.lang]}` : title, 'plain');
+      this.hud.toast(title, 'plain');
+      if (voice && !this.dialogue.isOpen) this.hud.speak(voice[this.lang]);
     });
   }
 
@@ -853,15 +857,17 @@ export class GameScene extends Phaser.Scene {
     this.hud.update(dt);
     const clicked = this.clicked;
     this.clicked = false;
-    showTouchPad(
-      !this.pauseMenu.isOpen && !this.dialogue.isOpen && !this.dead && !this.finishing,
-      this.run.rules.light,
+    const playing = !this.pauseMenu.isOpen && !this.dialogue.isOpen && !this.dead && !this.finishing;
+    const ready =
       this.run.rules.light &&
-        !this.astral.active &&
-        this.lightWait === 0 &&
-        this.vitals.energy >= FOE.light.cost &&
-        this.foes.inLight(this.heart(), this.opaque)
-    );
+      !this.astral.active &&
+      this.lightWait === 0 &&
+      this.vitals.energy >= FOE.light.cost &&
+      this.foes.inLight(this.heart(), this.opaque);
+    // The first room that has light teaches it, until it is used once.
+    const learning = this.run.level.id === '2-1' && !this.run.seen.has('lesson:light');
+    showTouchPad(!this.pauseMenu.isOpen, { light: this.run.rules.light, ready, learning, idle: !playing });
+    this.lightGuide?.update(this.lang, { unlocked: this.run.rules.light, playing, ready, learning, after: this.hud.afterBar });
 
     if (this.pauseMenu.isOpen) {
       this.updatePause();
@@ -1468,6 +1474,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.pause();
     // One text at a time: what the hud was saying gives way.
     this.hud.hush();
+    this.hud.quiet();
     this.dialogue.show((this.lang === 'en' && spec.nameEn) || spec.name, lines(this.lang, spec.lines).map((line) => line.replace('{name}', activeProfile()?.name ?? '')), () => {
       if (!spec.again) this.hud.toast(t(this.lang, 'toast.voice'), 'good');
       // The moon, as if it answered.
@@ -1521,7 +1528,10 @@ export class GameScene extends Phaser.Scene {
       },
     });
     const seen = this.climber?.shine(from, radius, this.opaque) === true;
-    audio.illume(this.foes.dazzle(from, this.opaque) + (seen ? 1 : 0));
+    const reached = this.foes.dazzle(from, this.opaque) + (seen ? 1 : 0);
+    // Learned when it reaches someone, not when it is wasted on nobody.
+    if (reached > 0) this.run.seen.add('lesson:light');
+    audio.illume(reached);
   }
 
   private heart(): Point {
