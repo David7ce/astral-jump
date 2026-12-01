@@ -5,6 +5,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { createServer } from 'vite';
 
 const out = resolve(process.argv[2] ?? 'test-artifacts/media');
@@ -153,10 +154,8 @@ try {
 
   await run(`window.__game.scene.getScenes(true).forEach((x) => window.__game.scene.stop(x.scene.key)); window.__game.scene.start('title', {}); return 1`);
   await wait(800);
-  await shot('check-title');
   await run(`window.__game.scene.getScenes(true).forEach((x) => window.__game.scene.stop(x.scene.key)); window.__game.scene.start('credits', {}); return 1`);
   await wait(800);
-  await shot('check-credits');
 
   // The GIF: into the wall, out of the body, through it, and a flight on the cord.
   await view(960, 540);
@@ -201,6 +200,25 @@ try {
     '-vf', 'fps=12,scale=600:338:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle',
     join(out, 'sphere-and-cord.gif')]);
   console.log('sphere-and-cord.gif', frames.length, 'frames');
+  // The cover and the frame of the page: the flight without its interface.
+  await view(960, 540);
+  await room('3-5', 52);
+  await climb(10);
+  await run('s.children.list.filter((o) => o.depth >= 98 || ["seeker", "wisp"].includes(o.texture?.key)).forEach((o) => o.setVisible(false)); return 1');
+  await wait(60);
+  const cover = resolve('itch-release/.cover');
+  const { result: back } = await send('Page.captureScreenshot', { format: 'png' });
+  await free();
+  writeFileSync(join(cover, 'bg.png'), Buffer.from(back.data, 'base64'));
+  const card = async (page, name, width, height, scale = 1) => {
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false });
+    await send('Page.navigate', { url: pathToFileURL(join(cover, page)).href });
+    await wait(900);
+    await shot(name);
+  };
+  await card('cover.html', 'cover-630x500', 630, 500);
+  await card('cover.html', 'cover-1260x1000', 630, 500, 2);
+  await card('embed.html', 'embed-bg-960x540', 960, 540);
   ws.close();
 } finally {
   browser.kill();
