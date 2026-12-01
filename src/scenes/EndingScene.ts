@@ -9,13 +9,13 @@ import { finishRun } from '../core/finish';
 import { gamepad } from '../core/gamepad';
 import type { Run } from '../core/run';
 import { loadSettings } from '../core/save';
-import { GROUND, Outside, SUMMIT } from '../core/tower';
+import { CLOCK, Outside, SUMMIT } from '../core/tower';
 
 const BODY_X = 300;
 
 /**
- * To cross the door is to wake up: it dawns at the foot of the tower, and far up
- * there is a light. Then another sunset, and someone else. Skipped only from the
+ * Whoever rang the bell comes out on foot: it dawns at the foot of the tower, and far
+ * up there is a light. Then another sunset, and someone else. Skipped only from the
  * second time on.
  */
 export class EndingScene extends Phaser.Scene {
@@ -51,8 +51,8 @@ export class EndingScene extends Phaser.Scene {
     const camera = this.cameras.main;
     camera.setScroll(0, SUMMIT).fadeIn(1400, 255, 240, 200);
     const body = this.run.character.id;
-    const sleeper = outside.walker(body, BODY_X);
-    sleeper.image.setTint(0x9ab0e6);
+    const climber = outside.walker(body, CLOCK.x);
+    climber.image.setAlpha(0);
     const caption = this.add
       .text(VIEW_W / 2, VIEW_H - 46, '', { fontFamily: 'monospace', fontSize: '19px', color: '#f2e8d5', align: 'center' })
       .setOrigin(0.5)
@@ -68,18 +68,14 @@ export class EndingScene extends Phaser.Scene {
 
     // From the lantern and the one who sits by it, down to the foot of the tower.
     look(0, 1800, 4200);
-    // Whoever slept on their feet opens their eyes, and looks up.
-    this.time.delayedCall(6300, () => {
-      const flash = this.add.image(BODY_X, GROUND - 40, 'glow').setTint(0xd9f7ff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.4).setDepth(DEPTH.fx);
-      this.tweens.add({ targets: flash, scale: 2.6, alpha: 0, duration: 900, onComplete: () => flash.destroy() });
-      sleeper.image.clearTint();
-      this.tweens.add({ targets: sleeper.image, scaleY: 1.78, duration: 260, yoyo: true, ease: 'Sine.easeOut' });
-    });
+    // They come out through the same door, and stop to look back.
+    this.time.delayedCall(5600, () => climber.door(false, 700));
+    this.time.delayedCall(6300, () => climber.walk(BODY_X, 2800, () => climber.image.setFlipX(false)));
     say(7000, first);
     say(10000, second);
     this.time.delayedCall(12900, () => {
       this.tweens.add({ targets: caption, alpha: 0, duration: 500 });
-      sleeper.walk(-60, 3600);
+      climber.walk(-60, 3600);
     });
 
     // Another sunset. Someone arrives at the tower and looks up: there is a light.

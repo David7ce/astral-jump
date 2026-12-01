@@ -89,7 +89,7 @@ export class CreditsScene extends Phaser.Scene {
     this.shown = false;
     this.lines = [];
     ensureBackdropTextures(this);
-    // The tower keeps company: from its lantern, slowly down to the one who sleeps no more.
+    // The tower keeps company: from its lantern, slowly down to its foot.
     const outside = new Outside(this, 'night');
     outside.light();
     outside.time(12);

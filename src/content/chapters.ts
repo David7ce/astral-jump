@@ -36,11 +36,11 @@ export const CHAPTERS: readonly ChapterDef[] = [
     outro: {
       es: [
         'Crees que nadie te ha visto.',
-        'Subiste igual.',
+        'Sigues subiendo.',
       ],
       en: [
         'You think nobody saw you.',
-        'You climbed anyway.',
+        'You keep climbing.',
       ],
     },
     theme: 'threshold',
@@ -452,8 +452,8 @@ CHAPTERS[1].levels.push({
 });
 
 export const ENDING = {
-  es: ['Vine a buscar algo.', 'Dejé una luz.'],
-  en: ['I came looking for something.', 'I left a light.'],
+  es: ['Vine a oír la campana.', 'Dejé una luz.'],
+  en: ['I came to hear the bell.', 'I left a light.'],
 };
 
 export function levels(): LevelDef[] {

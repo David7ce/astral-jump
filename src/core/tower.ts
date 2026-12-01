@@ -82,7 +82,7 @@ export class Outside {
   }
 
   /** Someone on foot, with their own steps. */
-  walker(body: string, x: number): { image: Phaser.GameObjects.Image; walk: (to: number, duration: number, then?: () => void) => void } {
+  walker(body: string, x: number): { image: Phaser.GameObjects.Image; walk: (to: number, duration: number, then?: () => void) => void; door: (into: boolean, duration: number) => void } {
     const { scene } = this;
     const foot = GROUND + 4;
     const shade = scene.add.ellipse(x, foot, 44, 8, 0x05030b, 0.5).setDepth(DEPTH.actors - 1);
@@ -114,7 +114,16 @@ export class Outside {
         },
       });
     };
-    return { image, walk };
+    // The steps of the door: up into the dark of it, or out of it.
+    const door = (into: boolean, duration: number) => {
+      const [inside, outside] = [{ y: foot - 20, alpha: 0 }, { y: foot, alpha: 1 }];
+      const [from, to] = into ? [outside, inside] : [inside, outside];
+      image.setPosition(image.x, from.y).setAlpha(from.alpha);
+      shade.setAlpha(from.alpha * 0.5);
+      scene.tweens.add({ targets: image, ...to, duration });
+      scene.tweens.add({ targets: shade, alpha: to.alpha * 0.5, duration });
+    };
+    return { image, walk, door };
   }
 
   private sky(hour: Hour): Phaser.GameObjects.Image {

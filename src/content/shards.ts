@@ -2,7 +2,7 @@ import type { Localized } from '../types';
 
 /** What is let go of on the way up, in the order the shards are found, wherever each one hangs. */
 const LET_GO: readonly Localized[] = [
-  { es: 'El miedo a no despertar.', en: 'The fear of not waking up.' },
+  { es: 'El miedo a no volver.', en: 'The fear of not coming back.' },
   { es: 'El miedo a caer.', en: 'The fear of falling.' },
   { es: 'Querer que alguien viniera a buscarme.', en: 'Wanting someone to come and find me.' },
   { es: 'Creer que nadie me veía.', en: 'Believing nobody saw me.' },
