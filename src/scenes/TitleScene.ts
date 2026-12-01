@@ -152,6 +152,14 @@ export class TitleScene extends Phaser.Scene {
       })
       .setOrigin(1, 0);
 
+    this.add
+      .text(VIEW_W - 24, 22, `© 2026 David7ce · v${__VERSION__}`, {
+        fontFamily: 'monospace',
+        fontSize: '12px',
+        color: '#6f7f9e',
+      })
+      .setOrigin(1, 0);
+
     if (this.bestMs > 0) {
       this.add
         .text(VIEW_W - 24, 58, t(this.lang, 'title.best', { time: formatTime(this.bestMs) }), {

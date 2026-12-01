@@ -1,0 +1,22 @@
+name: Bug
+description: Something does not work
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version and room
+      placeholder: v1.1.0 (top right of the title), room 2-3
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: Android, Chrome, touch
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did, what you expected, what happened
+    validations:
+      required: true

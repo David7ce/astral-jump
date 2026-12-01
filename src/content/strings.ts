@@ -106,7 +106,7 @@ const ES = {
   'story.credits': 'VER CRÉDITOS',
 
   'credits.title': 'CRÉDITOS',
-  'credits.by': 'Un juego de David7ce',
+  'credits.by': 'Un juego de David7ce · © 2026 · github.com/David7ce/astral-jump',
   'credits.role.design': 'Diseño, código y arte',
   'credits.role.music': 'Música y sonido',
   'credits.role.engine': 'Motor',
@@ -262,7 +262,7 @@ const EN: Record<keyof typeof ES, string> = {
   'story.credits': 'CREDITS',
 
   'credits.title': 'CREDITS',
-  'credits.by': 'A game by David7ce',
+  'credits.by': 'A game by David7ce · © 2026 · github.com/David7ce/astral-jump',
   'credits.role.design': 'Design, code and art',
   'credits.role.music': 'Music and sound',
   'credits.role.engine': 'Engine',

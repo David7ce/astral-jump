@@ -56,11 +56,19 @@ own.
   geometry is drawn over it (`DEPTH.astralOverlay`).
 - Comments and identifiers in English; player-facing copy in Spanish and English
   in `src/content/strings.ts` and next to the chapters.
+- **Fixed interface goes through `pin()`** (`src/ui/pin.ts`): Phaser tests the pointer
+  against each child's own scroll factor, so a pinned container with loose children
+  draws well and cannot be clicked.
+- **Scenes save only through `run.persists`**; the tutorial (`src/content/tutorial.ts`)
+  belongs to no chapter.
+- Every menu answers to arrows, WASD, `E`, Enter, mouse, touch and pad.
 - Commits: one line, imperative, lowercase after the type (`feat: ...`, `fix: ...`).
 
 ## Rules that keep the jam entry safe
 
 - The repository will be public: no credentials, no personal paths, no
   copyrighted assets, no AI-generated art with unclear provenance.
+- License: PolyForm Strict 1.0.0 plus `CONTRIBUTING.md`. Every build carries LICENSE and
+  THIRD-PARTY (`vite.config.ts`, `tools/single.mjs`); a new dependency goes in there.
 - The itch.io page and the public GitHub repository are the owner's to create.
   Ask before pushing anywhere.

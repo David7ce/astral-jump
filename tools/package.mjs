@@ -74,7 +74,8 @@ if (process.platform === 'win32') {
 }
 
 const names = entryNames(target);
-if (!names.includes('index.html') || names.some((name) => name.includes('\\'))) {
+const required = ['index.html', 'LICENSE.txt', 'THIRD-PARTY.txt'];
+if (required.some((name) => !names.includes(name)) || names.some((name) => name.includes('\\'))) {
   rmSync(target, { force: true });
   console.error(`bad zip layout, not kept: ${names.join(', ')}`);
   process.exit(1);

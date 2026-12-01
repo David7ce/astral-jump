@@ -36,6 +36,15 @@ if (/(?:src|href)="(?:\.\/|\/)?assets\//.test(html)) {
   process.exit(1);
 }
 
+// One file has nowhere else to carry the licenses.
+const notices = ['LICENSE.txt', 'THIRD-PARTY.txt'].map(read).join('\n\n');
+if (notices.includes('-->')) throw new Error('a license text would close the HTML comment.');
+html = html.replace(/^<!doctype html>/i, (doctype) => `${doctype}\n<!--\n${notices}\n-->`);
+if (!html.includes('Phaser Studio Inc.')) {
+  console.error('the license notices are missing.');
+  process.exit(1);
+}
+
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const target = join(root, `astral-jump-${pkg.version}.html`);
 writeFileSync(target, html);

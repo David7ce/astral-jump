@@ -7,7 +7,12 @@ You are an oneironaut climbing a tower that stopped at midnight. Your body canno
 cross its walls; your astral self can. Hold **Shift** to leave the body: the world
 slows to a crawl, the walls stop being walls, and a bar pays for every second.
 
-[Download the latest build](https://github.com/David7ce/astral-jump/releases/latest).
+**Play it on [itch.io](https://david7ce.itch.io/astral-jump)**, the only official page, or
+[download the latest build](https://github.com/David7ce/astral-jump/releases/latest).
+
+> © 2026 David7ce. Source-available, [not open source](LICENSE): copies, builds and
+> modified versions may not be published. [Contributions](CONTRIBUTING.md), translations
+> included, are welcome here and credited.
 
 ## Play
 
@@ -135,6 +140,7 @@ src/
     tower.ts             chapter 3, the rooms of the thread
     rules.ts             what each chapter asks for, and Midnight
     voices.ts            what each body thinks
+    tutorial.ts          the room of the lessons, outside the chapters
     level.ts             ASCII parser + which tiles are solid in each world
     characters.ts        the three bodies (palette + stat multipliers)
     strings.ts           every UI string, ES and EN, side by side
@@ -142,6 +148,7 @@ src/
     art.ts               every visible pixel, generated at boot
     backdrop.ts          parallax sky and the astral sky that fades in
     events.ts            typed emitter: systems talk without knowing each other
+    device.ts            touch or keyboard
     gamepad.ts           one poller for every pad, edges included
     input.ts             keyboard + pad + gamepad, edges vs held
     profiles.ts          local players: the book of names and which one is active
@@ -153,6 +160,7 @@ src/
     astral.ts            the projection state machine and its budget
     bestiary.ts          how every enemy thinks, no Phaser
     thread.ts            the leash, the lanterns and the echo
+    tutorial.ts          which lesson the player is in, no Phaser
   entities/
     Player.ts            movement, coyote time, jump buffer, poses
     Enemy.ts             the enemies of both planes
@@ -166,6 +174,7 @@ src/
   scenes/
     BootScene.ts         builds the textures and opens the right first card
     ProfileScene.ts      "who plays?": a card per player; create, rename or delete
+    IntroScene.ts        the night the tower stopped, before a new game
     TitleScene.ts        character select, language, continue
     StoryScene.ts        chapter cards and the ending
     CreditsScene.ts      the roll of names, the run summary and the record
@@ -174,6 +183,10 @@ src/
     hud.ts               chapter, level, energy, life, shards, clock, toasts
     typewriter.ts        letter by letter, with its tick
     pause.ts             the pause menu
+    controls.ts          the card of controls
+    coach.ts             the steps of the tutorial
+    keys.ts, icons.ts    drawn keys and icons
+    pin.ts               fixes a container and its children to the screen
     dialogue.ts          typewriter box used by the allies
     touch.ts             DOM pad -> the same input as the keyboard
 tests/

@@ -93,7 +93,7 @@ export class CreditsScene extends Phaser.Scene {
       .setShadow(4, 4, '#0a0812', 6);
 
     this.add
-      .text(VIEW_W / 2, 136, t(this.lang, 'credits.by'), {
+      .text(VIEW_W / 2, 128, t(this.lang, 'credits.by'), {
         fontFamily: 'monospace',
         fontSize: '15px',
         color: '#98a6c4',
