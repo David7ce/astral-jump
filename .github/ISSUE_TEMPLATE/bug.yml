@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: Version and room
-      placeholder: v1.1.0 (top right of the title), room 2-3
+      placeholder: v1.0.0 (top right of the title), room 2-3
     validations:
       required: true
   - type: input
