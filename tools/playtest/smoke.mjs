@@ -233,9 +233,10 @@ try {
   // Chapter 3: only a lantern takes the body.
   await room('3-1', 7);
   await key('Shift', true);
-  await key('ArrowRight', true);
-  await until((n) => n.tx >= 10);
-  await key('ArrowRight', false);
+  await wait(150);
+  // 128 pixels from the lantern: past its reach, which is 88.
+  await run('s.placeBody({ x: 272, y: 505 }); return 1');
+  await wait(60);
   await shot('3-1-thread');
   await key('Shift', false);
   const back = await until((n) => !n.astral);
