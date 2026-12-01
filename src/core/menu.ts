@@ -1,5 +1,5 @@
 /** The title menu as data, so its rules can be tested without a scene. */
-export type MenuId = 'continue' | 'new' | 'map' | 'times' | 'bestiary' | 'midnight' | 'players' | 'tutorial' | 'controls' | 'lang' | 'sound';
+export type MenuId = 'continue' | 'new' | 'map' | 'times' | 'bestiary' | 'midnight' | 'players' | 'tutorial' | 'controls' | 'lang' | 'sound' | 'credits';
 
 export interface MenuItem {
   id: MenuId;
@@ -10,14 +10,15 @@ export function titleMenu(state: { hasSave: boolean; midnight?: boolean }): Menu
   const items: MenuItem[] = [
     { id: 'new', enabled: true },
     { id: 'map', enabled: true },
-    { id: 'times', enabled: true },
-    { id: 'bestiary', enabled: true },
     { id: 'midnight', enabled: state.midnight === true },
     { id: 'tutorial', enabled: true },
-    { id: 'controls', enabled: true },
+    { id: 'times', enabled: true },
+    { id: 'bestiary', enabled: true },
     { id: 'players', enabled: true },
+    { id: 'controls', enabled: true },
     { id: 'lang', enabled: true },
     { id: 'sound', enabled: true },
+    { id: 'credits', enabled: true },
   ];
   if (state.hasSave) items.unshift({ id: 'continue', enabled: true });
   return items;

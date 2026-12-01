@@ -18,6 +18,8 @@ interface CreditsData {
   unlocked?: boolean;
   /** The first time the tower is finished. */
   midnight?: boolean;
+  /** Opened from the title, with this body chosen: nothing was played. */
+  selected?: number;
 }
 
 /**
@@ -26,6 +28,7 @@ interface CreditsData {
  */
 export class CreditsScene extends Phaser.Scene {
   private run?: Run;
+  private selected?: number;
   private lang: Lang = 'es';
   private ready = false;
   private shown = false;
@@ -42,6 +45,7 @@ export class CreditsScene extends Phaser.Scene {
 
   init(data: CreditsData = {}): void {
     this.run = data.run;
+    this.selected = data.selected;
     this.unlockedNow = data.unlocked === true;
     this.midnightNow = data.midnight === true;
     const settings = loadSettings();
@@ -188,7 +192,7 @@ export class CreditsScene extends Phaser.Scene {
       return;
     }
     this.ready = false;
-    this.scene.start('title', {});
+    this.scene.start('title', this.run ? {} : { selected: this.selected, focus: 'credits' });
   }
 
   update(): void {

@@ -29,9 +29,13 @@ const CARD_H = 236;
 const CARD_Y = 330;
 const CARD_STEP = CARD_W + 12;
 const CARDS_X = 644;
-const MENU_X = 48;
-const MENU_Y = 176;
-const MENU_STEP = 27;
+const MENU_X = 40;
+const MENU_Y = 172;
+const MENU_STEP = 26;
+const MENU_W = 306;
+/** A little air before each group: play, what was found, the rest. */
+const MENU_GAP = 7;
+const GROUP_STARTS: MenuId[] = ['times', 'players'];
 
 /** With fingers: big cards, two big buttons to play and a grid with the rest. */
 const TOUCH = {
@@ -157,8 +161,8 @@ export class TitleScene extends Phaser.Scene {
     });
 
     this.hint = this.add
-      .text(24, VIEW_H - (this.touch ? 10 : 16), '', { fontFamily: 'monospace', fontSize: '12px', color: '#98a6c4' })
-      .setOrigin(0, 1);
+      .text(VIEW_W / 2, VIEW_H - (this.touch ? 10 : 12), '', { fontFamily: 'monospace', fontSize: '12px', color: '#98a6c4' })
+      .setOrigin(0.5, 1);
 
     this.add
       .text(VIEW_W - 24, 40, t(this.lang, 'title.jam'), {
@@ -245,7 +249,10 @@ export class TitleScene extends Phaser.Scene {
   private buildRow(index: number): Phaser.GameObjects.Text {
     const text = (x: number, y: number, style: Phaser.Types.GameObjects.Text.TextStyle) =>
       this.add.text(x, y, '', { fontFamily: 'monospace', ...style });
-    if (!this.touch) return text(MENU_X, MENU_Y + index * MENU_STEP, { fontSize: '15px', fixedWidth: 270, padding: { x: 12, y: 5 } });
+    if (!this.touch) {
+      const groups = this.menu.slice(0, index + 1).filter((item) => GROUP_STARTS.includes(item.id)).length;
+      return text(MENU_X, MENU_Y + index * MENU_STEP + groups * MENU_GAP, { fontSize: '15px', fixedWidth: MENU_W, padding: { x: 12, y: 4 } });
+    }
     const button = (x: number, y: number, w: number, h: number, size: number) =>
       text(x, y, { fontSize: `${size}px`, fixedWidth: w, fixedHeight: h, align: 'center', padding: { x: 0, y: Math.round((h - size) / 2) - 2 } });
     const { play, grid } = TOUCH;
@@ -290,7 +297,9 @@ export class TitleScene extends Phaser.Scene {
       case 'controls':
         return t(this.lang, 'title.controls');
       case 'players':
-        return t(this.lang, 'title.players');
+        return t(this.lang, 'title.players', { name: activeProfile()?.name ?? '' });
+      case 'credits':
+        return t(this.lang, 'title.credits');
       case 'lang':
         return t(this.lang, 'title.langItem');
       case 'sound':
@@ -308,6 +317,11 @@ export class TitleScene extends Phaser.Scene {
         .setText(this.touch ? this.label(item.id) : `${focused ? '>' : ' '} ${this.label(item.id)}`)
         .setColor(!item.enabled ? '#7f8798' : focused ? '#ffffff' : '#f2c46b')
         .setBackgroundColor(focused ? '#354363' : '#151029');
+      if (item.id === 'players') {
+        // The longest name fits too: smaller beside the words, or under them with fingers.
+        if (this.touch) row.setText(row.text.replace(': ', ':\n')).setPadding(0, 18, 0, 0);
+        else if (row.text.length > 31) row.setFontSize(13).setPadding(12, 5, 12, 5);
+      }
       if (item.id !== 'sound') return;
       // The speaker beside its word, crossed out when there is no sound.
       this.soundIcon ??= this.add.graphics().setDepth(5);
@@ -369,6 +383,8 @@ export class TitleScene extends Phaser.Scene {
         return this.toggleLang();
       case 'sound':
         return this.toggleMute();
+      case 'credits':
+        return this.openCredits();
     }
   }
 
@@ -392,6 +408,13 @@ export class TitleScene extends Phaser.Scene {
     if (this.starting) return;
     this.starting = true;
     this.scene.start('bestiary', { selected: this.selected });
+  }
+
+  private openCredits(): void {
+    if (this.starting) return;
+    this.starting = true;
+    // Always with data: Phaser would keep that of the last run, and record it again.
+    this.scene.start('credits', { selected: this.selected });
   }
 
   private openTimes(): void {
