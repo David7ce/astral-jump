@@ -59,7 +59,7 @@ El juego arranca **en inglés** aunque el sistema esté en español; en el títu
 
 **Tags** (máximo 10; sin repetir género ni plataforma)
 ```
-pixel-art, 2d, singleplayer, short, atmospheric, time-manipulation, gamepad, game-off, astral, story-rich
+pixel-art, 2d, singleplayer, short, atmospheric, time-manipulation, gamepad, game-off, astral
 ```
 
 **AI generation disclosure** — `Yes`
