@@ -3,12 +3,11 @@
 A pixel-art platformer about **astral projection**, made for
 [Game Off 2026](https://itch.io/jam/game-off-2026) (theme **SHIFT**).
 
-You are an oneironaut climbing a tower that stopped at midnight. Your body cannot
-cross its walls; your astral self can. Hold **Shift** to leave the body: the world
+You came to a tower to hear its bell. At midnight it did not ring, and everything
+stopped. Your body cannot cross its walls; your astral self can. Hold **Shift** to leave the body: the world
 slows to a crawl, the walls stop being walls, and a bar pays for every second.
 
-**Play it on [itch.io](https://david7ce.itch.io/astral-jump)**, the only official page, or
-[download the latest build](https://github.com/David7ce/astral-jump/releases/latest).
+**Play it on [itch.io](https://david7ce.itch.io/astral-jump)**, the only official page.
 
 > © 2026 David7ce. Source-available, [not open source](LICENSE): copies, builds and
 > modified versions may not be published. [Contributions](CONTRIBUTING.md), translations
@@ -62,7 +61,7 @@ You cannot come back to the body inside a wall or in mid-air: the projection hol
 both worlds. If the bar runs out while you are somewhere impossible, the game
 nudges you to the nearest free tile.
 
-A blow to either half wakes you up in your body.
+A blow to either half takes you back to your body.
 
 ## What changes as you climb
 

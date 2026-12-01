@@ -875,7 +875,7 @@ try {
   await finger(1, null);
   await wait(100);
   check('phone: the room is closer and the interface is not', await run("return s.cameras.main.zoom === 1.4 && s.cameras.getCamera('ui').zoom === 1"));
-  check('phone: fullscreen is offered', await run("return getComputedStyle(document.getElementById('full')).display !== 'none'"));
+  check('phone: no fullscreen button of its own', await run("return document.getElementById('full') === null"));
   const pauseAt = await toPage(922, 32);
   await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pauseAt] });
   await wait(60);
